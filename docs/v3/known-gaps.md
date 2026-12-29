@@ -10,9 +10,10 @@ here. Every check that failed stays on this list, with what was changed after it
   the peaks to 0.91 of ours at DARTs and 0.975 at tide gauges. There is no inundation and no flow depth on land.
 - **The nonlinear check is small.** {{TIER2_N}} episodes per zone were run again with a nonlinear solver (GeoClaw,
   shallow-water equations) to see whether players rank the same way and the oracle stays calibrated: {{TIER2_RESULT}}
-  Even at 75 episodes a zone, that check notices a calibration miss of 0.03 about four times in five and one of 0.02
-  about half the time; below about 0.029 it cannot be relied on to see a miss. Smaller problems may exist and would
-  not have been seen.
+  At 55 episodes a zone, that check notices a calibration miss of 0.05 shared by every zone about four times in five,
+  and one of 0.03 about three times in ten. A miss of 0.05 in a single zone it notices about one time in twenty, and
+  one of 0.10 about three times in ten, so a pass says little about any single zone. Smaller problems may exist and
+  would not have been seen.
 - **Gauge noise after the earthquake is smooth.** Before the origin a gauge record is a real day's record. After it,
   the noise is drawn from the oracle's own Gaussian model, 1.0 to 1.35 times as strong as real noise in the tsunami
   band, and it has none of the spikes, jumps and drifts of real gauges. This is what makes the reference exact: when
