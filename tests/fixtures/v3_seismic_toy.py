@@ -23,6 +23,8 @@ import hub_seismic as SEIS
 
 STATIONS = REPO / "data" / "v3" / "seismic" / "stations_v1.json"
 SENS = {"w": 2.0e9, "p": 6.0e8}                        # counts per m/s, a round number
+RESP = {"poles": [[-0.037, 0.037], [-0.037, -0.037]], "zeros": [[0.0, 0.0], [0.0, 0.0]],   # a made-up flat response,
+        "transfer": "LAPLACE (RADIANS/SECOND)", "sensitivity_freq": 0.05, "polarity": 1.0}  # so W-phase gets records
 P_TABLE = ((0, 0), (5, 78), (10, 145), (20, 275), (30, 370), (40, 455), (50, 535), (60, 607), (70, 671), (80, 728),
            (90, 780))                                  # rough P times (s) by distance (deg)
 NOTE = "STAND-IN: made-up seismograms for testing the viewer and the builders; not data and not a result"
@@ -84,8 +86,8 @@ def add_seismograms(season_dir: Path) -> None:
         release, channels = {}, []
         dark = {(near[k][1]["id"], b) for k, bs in DARK.items() for b in bs}
         for deg, s in near:
-            bands = {b: {"channel": c, "units": "counts", "sensitivity": SENS[b], "full_scale_counts": 2**25}
-                     for b, c in (("w", "LHZ"), ("p", "BHZ"))}
+            bands = {b: {"channel": c, "units": "counts", "sensitivity": SENS[b], "full_scale_counts": 2**25,
+                         "response": RESP} for b, c in (("w", "LHZ"), ("p", "BHZ"))}
             st.append({"id": s["id"], "lat": s["lat"], "lon": s["lon"], "latency_s": round(float(rng.uniform(5, 30)), 1),
                        "bands": bands})
             release[s["id"]] = {"w": [10.0, st[-1]["latency_s"] + 5.0, 1.0], "p": [4.0, st[-1]["latency_s"], 0.5]}

@@ -309,6 +309,94 @@ def test_no_unmodelled_channel_reaches_the_shards_or_the_space(mods, standin, bu
         assert shown and not shown & dark
 
 
+class _Wphase:
+    """W-phase's stand-in for the desk: keeps every input record (channel, place, first time, interval, the samples'
+    bytes, so gaps compare too, full scale, response, dip), the hypocentre and the release time, and answers a fixed
+    summary."""
+
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, recs, hyp, t_release):
+        self.calls.append([(r.id, r.lat, r.lon, r.elevation, r.t0, r.dt, str(r.data.dtype), r.data.tobytes(),
+                            r.full_scale, repr(r.response), r.dip, r.azimuth) for r in recs]
+                          + [json.dumps(hyp, sort_keys=True), t_release])
+        return {"ok": True, "mww": 8.0, "n_records": len(recs)}
+
+
+def _every_call(desk, shown_origin: float, ids: list, hyp: dict) -> list:
+    """Every tool at several times (before the event to an hour after), on every station and band, an unknown
+    station among them: (tool, time, arguments, output or the refusal's text)."""
+    from tsunamisim_core import data as D
+
+    o, out = shown_origin, []
+
+    def one(name, now, args):
+        try:
+            res = desk.call(name, now, args)
+        except ValueError as e:
+            res = ("refused", str(e))
+        out.append((name, now, json.dumps(args, sort_keys=True), json.dumps(res, sort_keys=True, default=str)))
+
+    iso = D.epoch_to_iso
+    for now in (o - 300.0, o + 120.0, o + 600.0, o + 1500.0, o + 3300.0):
+        one("list_seismic_stations", now, {})
+        for sid in [*ids, "XX.NONE"]:
+            for band in ("w", "p"):
+                one("get_seismogram", now, {"station": sid, "band": band, "minutes": 60})
+            one("pick_p", now, {"station": sid, "search_from_utc": iso(o + 60.0), "search_to_utc": iso(o + 1500.0)})
+            one("mwp", now, {**hyp, "picks": {sid: iso(o + 400.0)}})
+            one("wphase", now, {**hyp, "origin_utc": iso(o), "stations": [sid]})
+        one("predicted_arrivals", now, {**hyp, "stations": ids})
+        one("mwp", now, {**hyp, "picks": {sid: iso(o + 400.0) for sid in ids}})
+        one("wphase", now, {**hyp, "origin_utc": iso(o)})
+        one("wphase", now, {**hyp, "origin_utc": iso(o), "stations": ids})
+    return out
+
+
+def test_the_desk_serves_the_same_from_the_published_folder(mods, standin, built, tmp_path):
+    """End to end through the publish step: the desk opened on the published seismograms (the strip's output, and
+    the dataset's copy packed into its shards and unpacked) with the episode's hidden fields serves exactly what it
+    serves from the season's own folder with the same fields: every tool's output and refusal at every time, the
+    station list, and every record W-phase receives."""
+    from tsunamisim_core import data as D
+    from tsunamisim_v2 import present as P2
+    from tsunamisim_v3.seismic import desk as DK
+
+    S = mods["hub_seismic"]
+    season = Path(standin["season"])
+    mods["hub_seasons"].unpack(built / "dataset", "toy", tmp_path / "toy")
+    eids = sorted(p.parent.name for p in (season / "root" / "events").glob("*/seismic"))
+    assert len(eids) == 2
+    for eid in eids:
+        ev = D.get_event(season / "root", eid)
+        origin, shift = D.iso_to_epoch(ev["origin_utc"]), P2.origin_offset_s(eid)
+        fp = season / "seismic" / f"{eid}.json"
+        fields = json.loads(fp.read_text())
+        dark = DK.dark_channels(fields)
+        src = season / "root" / "events" / eid / "seismic"
+        S.strip_channels(src, tmp_path / "strip" / eid, dark, fields["release"])
+        ids = [s["id"] for s in S.read_stations(src)["stations"]]
+        hyp = {"lat": float(ev["lat"]), "lon": float(ev["lon"]), "depth_km": 20.0}
+        got = {}
+        for name, d in (("season", src), ("stripped", tmp_path / "strip" / eid),
+                        ("unpacked", tmp_path / "toy" / "root" / "events" / eid / "seismic")):
+            wp = _Wphase()
+            desk = DK.open_desk(d, fp, origin, b"s" * 16, eid, shift_s=shift, wphase_run=wp)
+            got[name] = (desk.stations, sorted(desk.traces), _every_call(desk, origin + shift, ids, hyp), wp.calls)
+        assert got["stripped"] == got["season"]
+        assert got["unpacked"] == got["season"]
+        # the comparison has teeth: data were served, the dark channels read as an outage, W-phase had records
+        _st, traces, calls, recs = got["season"]
+        assert not set(traces) & dark and len(traces) > 10
+        assert sum('"refused"' not in c[3] for c in calls if c[0] == "get_seismogram") > 50
+        for sid, b in dark:
+            assert any(f"no {b.upper()}-band data from {sid}" in c[3] for c in calls)
+        dark_w = {sid for sid, b in dark if b == "w"}
+        given = {".".join(r[0].split(".")[:2]) for call in recs for r in call[:-2]}      # NET.STA of NET.STA.LOC.CHA
+        assert dark_w and len(given) > 5 and given <= set(ids) and not given & dark_w
+
+
 def test_a_release_refuses_unfilled_placeholders_and_stand_in_data(mods, standin, tmp_path, monkeypatch):
     HSN, HD2, HS2 = mods["hub_seasons"], mods["hub_dataset_v2"], mods["hub_space_v2"]
     cfg = config(mods, standin, tmp_path / "c.json", release=True)

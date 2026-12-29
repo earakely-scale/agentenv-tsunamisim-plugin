@@ -717,10 +717,28 @@ def test_open_desk_leaves_out_the_unmodelled_channels_and_refuses_fields_without
     f.write_text(json.dumps({"episode_id": s.event_id, "release": RELEASE5}))
     with pytest.raises(ValueError, match="no channels"):
         DK.open_desk(d, f, s.origin, b"s" * 16, s.event_id, shift_s=0)
-    with pytest.raises(ValueError, match="not a listed station's band"):
-        DK.SeismicDesk(d, s.origin, RELEASE5, KEY, dark={("G.CCC", "w")})
-    with pytest.raises(ValueError, match="not a listed station's band"):
+    with pytest.raises(ValueError, match="not a listed station"):
         DK.SeismicDesk(d, s.origin, RELEASE5, KEY, dark={("XX.NONE", "p")})
+    for bad in (("IU.AAA", "x"), ("IU.AAA", "W"), ("IU.AAA", ""), (None, "w"), ("IU.AAA", 1)):
+        with pytest.raises(ValueError, match="not a station id and a band"):
+            DK.SeismicDesk(d, s.origin, RELEASE5, KEY, dark={bad})
+
+
+def test_a_dark_band_the_folder_no_longer_lists_counts_as_already_stripped(tmp_path):
+    """The published folder (the dark channels stripped: an outage there) opened with the episode's dark list serves
+    exactly what the season's folder (the dark channels still in it) serves with the same list: every tool, every
+    time, every record W-phase receives. A station without any channel (G.CCC) may be named dark too."""
+    s = session()
+    (dark, fa), _out, _lit = _desks(tmp_path, s.origin)
+    fb = FakeWphase()
+    pub = DK.SeismicDesk(tmp_path / "outage", s.origin, RELEASE5, KEY, shift_s=37, dark=DARK, wphase_run=fb)
+    fc = FakeWphase()
+    also = DK.SeismicDesk(tmp_path / "outage", s.origin, RELEASE5, KEY, shift_s=37, dark=DARK | {("G.CCC", "w")},
+                          wphase_run=fc)
+    assert pub.stations == dark.stations == also.stations and set(pub.traces) == set(dark.traces)
+    ref = _all_calls(dark, s.origin)                     # once per desk: each W-phase run advances the session
+    assert _all_calls(pub, s.origin) == ref and _all_calls(also, s.origin) == ref
+    assert _records(fb) == _records(fa) == _records(fc) and fa.calls
 
 
 def test_the_wphase_run_times_keep_v3_desk_4s_key():

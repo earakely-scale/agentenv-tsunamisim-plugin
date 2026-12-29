@@ -3391,6 +3391,28 @@ Before option A, the desk served these channels like any other. Now:
 - The oracle's channels are the same from the stripped files as from the season's.
 - The shards and the Space hold no dark channel, and unpacking gives the stripped files.
 
+**A defect found and fixed (2026-12-29): the desk refused the published folder.** As first built, `SeismicDesk`
+checked each dark channel against the folder's `stations.json` and refused one whose band was not listed. The
+strip removes exactly those bands, so `open_desk` on a published (stripped) folder with the episode's hidden fields
+failed ("dark channel AU.S00 p: not a listed station's band"). The released path never reached the desk in the
+tests: they opened only the season's own folder, or a folder of outages with no dark list.
+- *The rule now.* A dark band that the folder's station no longer lists counts as already stripped and is
+  accepted. A dark channel whose data the folder still holds is hidden, as before. A dark channel of a station the
+  folder does not list, or whose band is not `w` or `p` (or is not a string), is refused.
+- *No version change.* Every input the desk accepted before gives the same output, so the desk stays `v3-desk-5`.
+  Only inputs it used to refuse now open.
+- *New tests:*
+  - `test_a_dark_band_the_folder_no_longer_lists_counts_as_already_stripped`: the outage folder opened with the
+    dark list serves what the full folder serves with it. That covers every tool at four times and every W-phase
+    record, plus a dark band on a station with no channel.
+  - `test_the_desk_serves_the_same_from_the_published_folder`, end to end through the publish step. On each
+    stand-in episode the desk is opened with the hidden fields on three folders: the season's own, the strip's
+    output, and the dataset's copy packed into shards and unpacked. All three must give identical station lists,
+    trace sets, outputs and refusals of every tool at five times on every station, and every W-phase input record
+    (samples compared by their bytes, so gaps count).
+  - The refusals of an unlisted station and of malformed names.
+  - The stand-in's band entries now carry a response, so W-phase receives records in the test.
+
 **The prompt** (p7-v3s1, unchanged) still holds. The desk lists "a fixed set of stations around the Pacific and
 beyond", all 144. Modelled stations per final season, at most: Kuril-Kamchatka 85, Japan Trench 92, Peru-Chile 35,
 Aleutians 71, Cascadia 79. Among them, outside the Pacific (roughly): 21, 21, 9, 17 and 15.

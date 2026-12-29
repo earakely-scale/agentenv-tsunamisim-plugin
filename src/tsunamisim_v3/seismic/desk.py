@@ -23,7 +23,10 @@ Rules (each has a test in tests/test_v3_seis_desk.py):
   band with no record: left out of the station's entry, its ``latency_s`` the remaining bands' (none if no band
   remains), no trace. So every tool skips or refuses them in the words it uses for a real outage, and nothing
   tells the two apart. The publish step strips the same traces from the files (scripts/hub_seismic.py
-  ``strip_channels``), so the published folder and the desk agree.
+  ``strip_channels``), so the published folder and the desk agree. The desk opens either folder with the same
+  hidden fields and serves the same: a dark band the folder's station no longer lists counts as already stripped,
+  and a dark channel whose data the folder still holds is hidden. A dark channel of a station the folder does not
+  list, or with a band that is not one of ``BANDS``, is refused.
 - **Full scale** (v3-desk-4). In format 3 every band names its digitizer's full scale (``full_scale_counts``); a
   folder without it is refused. The station list and the seismograms show it, and ``mwp`` and ``wphase`` receive
   each channel's full scale, so they leave out clipped channels (``tools.clip``: |counts| at 0.98 of full scale or
@@ -243,7 +246,8 @@ class SeismicDesk:
     """One episode's seismic desk. ``origin``: the internal origin (epoch), which the release schedule is measured
     from; ``release``: {station: {band: [span_s, delay_s, phase_s]}}; ``session_key``: the private key of the W-phase
     run times (16 bytes or more); ``shift_s``: the shown clock's offset (whole seconds, 0-599; the presenter's
-    origin offset); ``dark``: the (station, band) channels served as no data (each must be a listed station's band).
+    origin offset); ``dark``: the (station, band) channels served as no data (each a listed station's, with a band of
+    ``BANDS``; the band may be missing from the station's entry already, as in the published folder).
     ``wphase_run``: (records, hypocentre, t_release) -> ga-wphase's summary; None runs
     ``tools.wphase`` (job files under ``work_dir``, the Green's functions ``gf_h5``, ``python`` the runner's
     interpreter)."""
@@ -265,10 +269,13 @@ class SeismicDesk:
         self.origin = float(origin)
         self.format = meta["format"]
         listed = {s["id"]: s for s in meta["stations"]}
-        dark = {(str(sid), str(band)) for sid, band in dark}
-        for sid, band in sorted(dark):
-            if sid not in listed or band not in listed[sid]["bands"]:
-                raise ValueError(f"dark channel {sid} {band}: not a listed station's band")
+        dark = set(dark)
+        for sid, band in sorted(dark, key=repr):
+            if not isinstance(sid, str) or not isinstance(band, str) or band not in BANDS:
+                raise ValueError(f"dark channel {sid!r} {band!r}: not a station id and a band")
+            if sid not in listed:
+                raise ValueError(f"dark channel {sid} {band}: not a listed station")
+            # a listed station without the band: already stripped (the published folder), served the same way
         self.stations = [served_station(s, {b for (i, b) in dark if i == s["id"]}, release) for s in meta["stations"]]
         if self.format == FORMAT:
             for s in self.stations:
