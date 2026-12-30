@@ -169,6 +169,24 @@ def w_window_end(rec: Record, hypocentre: dict, wp_tw_factor: float) -> float | 
     return float(hypocentre["time"]) + min(tp.values()) + wp_tw_factor * dist
 
 
+def split_ready(records: list[Record], hypocentre: dict, t_release: float,
+                wp_tw_factor: float = DEFAULTS["wp_tw_factor"]) -> tuple[list[Record], list[Record], list[float]]:
+    """(ready, waiting, ends): a record is ready when its samples released by ``t_release`` reach the end of its
+    W-phase window (``w_window_end``: origin + first P + wp_tw_factor s per degree, from the caller's hypocentre and
+    origin time only). ga-wphase cuts each window at that end, so a record that stops short of it would enter the fit
+    truncated, and early fits read low. ``ends``: the window ends of every record that has one (iasp91 has a P),
+    sorted."""
+    ready, waiting, ends = [], [], []
+    for rec in records:
+        end = w_window_end(rec, hypocentre, wp_tw_factor)
+        x = cut_released(rec, t_release)
+        last = rec.t0 + (len(x) - 1) * rec.dt if len(x) else -np.inf
+        if end is not None:
+            ends.append(end)
+        (ready if end is not None and last >= end else waiting).append(rec)
+    return ready, waiting, sorted(ends)
+
+
 def screen_clipped(records: list[Record], hypocentre: dict, t_release: float,
                    wp_tw_factor: float = DEFAULTS["wp_tw_factor"]) -> tuple[list[Record], list[str]]:
     """(the records to invert, the lines for those left out): a record with a clipped sample between its start and

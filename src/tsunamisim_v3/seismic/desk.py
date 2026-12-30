@@ -15,7 +15,14 @@ Rules (each has a test in tests/test_v3_seis_desk.py):
   window) and ``wphase`` (the inversion's starting location and time) use only the latitude, longitude, depth and,
   for ``wphase``, the origin time the caller gives. A call without them is refused; nothing is filled in.
 - **W-phase time.** A ``wphase`` run takes ``tools.wphase.processing_time_s(key, n)`` seconds of desk time for the
-  session's n-th run, under the session's private key; every other tool takes the fixed time in ``COSTS_S``.
+  session's n-th run, under the session's private key; every other tool takes the fixed time in ``COSTS_S``. A
+  ``wphase`` call answered "too early" (below) runs no inversion: it takes ``WPHASE_EARLY_S`` and is not counted.
+- **W-phase windows** (v3-desk-6). ``wphase`` inverts only the stations whose whole W-phase window has been
+  released: P (iasp91) to P + 15 s per degree, from the hypocentre and origin time the caller gives
+  (``tools.wphase.split_ready``), as the published method waits for its windows. With fewer than
+  ``WPHASE_MIN_READY`` such stations it runs nothing and says it is too early, how many stations are ready and
+  when, at that hypocentre, enough windows close (``enough_windows_utc``, before data delays). Every reply gives
+  ``stations_given`` and ``stations_ready``.
 - **Station list.** Every station of the desk's fixed set is listed in the file's order whatever the source; a band
   with no record is listed as having no data.
 - **Dark channels** (v3-desk-5). The channels the episode does not model (``dark``: the hidden fields' channels with
@@ -66,7 +73,8 @@ from .tools import mwp as MWP
 from .tools import picker as PK
 from .tools import wphase as WP
 
-DESK_VERSION = "v3-desk-5"                   # 5: unmodelled channels served as no data (dark); 4: the full scale
+DESK_VERSION = "v3-desk-6"                   # 6: wphase inverts finished W windows only; 5: unmodelled channels
+#                                              served as no data (dark); 4: the full scale
 #                                              passed to mwp and wphase (clip checks); 3: full scale shown; 2: the shown
 #                                              clock (shift_s), the crop
 WPHASE_KEY_TAG = "v3-desk-4"                 # the W-phase run times' key tag: kept at 4 so that v3-desk-5's run times
@@ -84,6 +92,11 @@ MAX_MINUTES = 60
 DEFAULT_MINUTES = 10
 SHOW_ALIGN_S = 600.0                         # shown traces start and end on whole 10 minutes of the shown clock
 WPHASE_TIMEOUT_S = 1800.0
+WPHASE_MIN_READY = 10                        # finished windows needed for a run: ga-wphase's MINIMUM_FITTING_CHANNELS
+#                                              (10 well-fitting channels; the desk inverts verticals only)
+WPHASE_EARLY_S = 10                          # desk time of a reply that it is too early (no inversion is run)
+TOO_EARLY = ("Too early for a W-phase solution: {r} of {g} stations have their whole W-phase window (P to P + 15 s "
+             "per degree of distance, from your hypocentre and origin time); the inversion needs at least {n}.")
 
 
 def stream_release(span_s: float, delay_s: float, phase_s: float, t: np.ndarray) -> np.ndarray:
@@ -250,11 +263,11 @@ class SeismicDesk:
     ``BANDS``; the band may be missing from the station's entry already, as in the published folder).
     ``wphase_run``: (records, hypocentre, t_release) -> ga-wphase's summary; None runs
     ``tools.wphase`` (job files under ``work_dir``, the Green's functions ``gf_h5``, ``python`` the runner's
-    interpreter)."""
+    interpreter). ``wphase_min_ready``: the finished W windows a run needs (default ``WPHASE_MIN_READY``)."""
 
     def __init__(self, seismic_dir, origin: float, release: dict, session_key: bytes | str, *, shift_s: int = 0,
                  dark=(), wphase_run=None, gf_h5: str | None = None, python: str | None = None,
-                 work_dir: str | None = None):
+                 work_dir: str | None = None, wphase_min_ready: int | None = None):
         d = Path(seismic_dir)
         meta = json.loads((d / "stations.json").read_text())
         if meta.get("format") not in FORMATS:
@@ -305,6 +318,12 @@ class SeismicDesk:
                 self.traces[(sid, band)] = Trace(sid, band, cid, t0s, dt, x[i0:i1], rel[i0:i1] + self.shift_s,
                                                  st["bands"][band])
         self.n_wphase = 0
+        self._wphase_ran = False
+        if wphase_min_ready is None:
+            wphase_min_ready = WPHASE_MIN_READY
+        if isinstance(wphase_min_ready, bool) or not isinstance(wphase_min_ready, int) or wphase_min_ready < 1:
+            raise ValueError("wphase_min_ready must be a whole number of stations, 1 or more")
+        self._min_ready = int(wphase_min_ready)
         self._wphase_run = wphase_run
         self._gf, self._python, self._work = gf_h5, python, work_dir
 
@@ -344,9 +363,13 @@ class SeismicDesk:
             raise ValueError("arguments must be a JSON object")  # noqa: TRY004 (the session reports ValueError)
         shown = float(now) + self.shift_s
         if name == WPHASE:
+            self._wphase_ran = False
             out = self.wphase(shown, args)
-            cost = WP.processing_time_s(self._key, self.n_wphase)
-            self.n_wphase += 1
+            if self._wphase_ran:
+                cost = WP.processing_time_s(self._key, self.n_wphase)
+                self.n_wphase += 1
+            else:
+                cost = float(WPHASE_EARLY_S)
         else:
             out, cost = getattr(self, name)(shown, args), float(COSTS_S[name])
         if "now_utc" in out:
@@ -497,8 +520,18 @@ class SeismicDesk:
         if not recs:
             raise ValueError("no W-band data received from these stations")
         hyp = {"latitude": la, "longitude": lo, "depth": de, "time": t_origin}
-        res = self._wphase_run(recs, hyp, now) if self._wphase_run else self._run_wphase(recs, hyp, now)
-        return {"now_utc": iso_ms(now), "stations_given": len(recs), **res}
+        ready, _waiting, ends = WP.split_ready(recs, hyp, now)      # the caller's hypocentre and time only
+        base = {"now_utc": iso_ms(now), "stations_given": len(recs), "stations_ready": len(ready)}
+        if len(ready) < self._min_ready:
+            out = {**base, "ok": False, "error": TOO_EARLY.format(r=len(ready), g=len(recs), n=self._min_ready)}
+            if len(ends) >= self._min_ready:
+                out["enough_windows_utc"] = iso_ms(ends[self._min_ready - 1])
+            else:
+                out["error"] += (f" Only {len(ends)} of these stations are within reach of P from that hypocentre.")
+            return out
+        self._wphase_ran = True
+        res = self._wphase_run(ready, hyp, now) if self._wphase_run else self._run_wphase(ready, hyp, now)
+        return {**base, **res}
 
     def _run_wphase(self, recs, hyp: dict, now: float) -> dict:
         if not (self._gf and self._python):

@@ -419,6 +419,64 @@ bring the spread within a cell to 0.050 (pooled). What the cells still hold:
 - The jobs are not independent draws: each cell shares 18 epicentres, one station set and one pair of Earth models,
   so the cells' means and spreads describe this tool on these structures, not sampling errors around a true value.
 
+### 4.3 Finished windows only (desk `v3-desk-6`, 2026-12-30)
+
+The tool inverts only the stations whose whole W-phase window has arrived. The window is the method's own: from the
+first P arrival to P plus 15 s per degree of epicentral distance (Duputel, Rivera, Kanamori & Hayes 2012, GJI 190,
+1243–1256), as ga-wphase cuts it. Both ends come from the hypocentre and origin time the agent passes in the call,
+never from the truth. P comes from iasp91 at the agent's depth and distance (`tools/wphase.w_window_end`). A station
+whose released record stops short of the end of its window is left out (`tools/wphase.split_ready`).
+
+If fewer than 10 stations are ready, the tool runs nothing and takes 10 s of the agent's clock. It replies that it is
+too early, how many stations are ready, and when the 10th window closes (`enough_windows_utc`). If fewer than 10
+stations can be reached by P from that hypocentre at all, it says so. Every reply carries `stations_given` and
+`stations_ready`. Ten is ga-wphase's own minimum number of fitting channels (`MINIMUM_FITTING_CHANNELS`, vertical
+components only), so a run with fewer finished windows could not succeed anyway. In the check below, each of the
+1,797 successful runs had at least 10 finished windows.
+
+**Why.** Before this, the tool passed every released sample of every station to ga-wphase. In the minutes after the
+first ComCat hypocentre, most windows were still open. On 200 world-7 episodes (option A's station set),
+87 % of the first successes used more traces than had finished windows: median 13 used, 8 finished. The first
+Mww read 0.34 below the true Mw, against 0.13 at 60 minutes. A desk running the method uses finished windows only.
+Duputel et al. build their 22-minute data set that way, 5–50° from the epicentre. So the early low values came from
+data the method would not use.
+
+**The check.** The criteria were written before the 150 new runs. The data are the same 200 world-7 episodes and the
+same runner (`wpx_200.py`, a scratch script). View A passes every released sample on option A's station set. View C
+takes the same station set with the finished-window rule. Errors are Mww − true Mw (median, 95 % bootstrap interval
+over episodes); "held" is the latest successful solution at or before that minute.
+
+| | A (every released sample) | C (finished windows) |
+|---|---|---|
+| First success, minutes after origin | 14 [14, 15] | 17 [17, 17] |
+| Delay C − A, minutes (paired) | | median 2 [2, 3], mean 2.5 [2.2, 2.8]; 5–95 %: 0 to 6 |
+| Error at first success | −0.34 [−0.38, −0.31] | −0.14 [−0.18, −0.10] |
+| Held at 20 min | −0.20 [−0.22, −0.16] (191 episodes) | −0.13 [−0.15, −0.09] (185) |
+| At 30 min | −0.13 [−0.16, −0.11] | −0.12 [−0.14, −0.09] |
+| Held at 45 min | −0.13 [−0.16, −0.11] | −0.12 [−0.14, −0.09] |
+| At 60 min | −0.13 [−0.15, −0.11] | −0.13 [−0.15, −0.11] |
+| At 60 min, against the official Mww | −0.12 [−0.15, −0.10] | −0.12 [−0.16, −0.10] |
+
+The three criteria all hold:
+1. C's median error at first success is within 0.05 of C's own 60-minute median: −0.138 against −0.131, 0.008
+   apart. A paired bootstrap of the difference runs from −0.04 to +0.03.
+2. Every episode that succeeds under A by minute 60 also succeeds under C: 200 of 200.
+3. No new crash. C's non-solutions were runs before the first ComCat hypocentre, plain no-solutions, and 18 runs
+   with no finished window.
+
+So C became the tool's rule, as the coordinator's lead decision of 2026-12-30. In 7 episodes C succeeds earlier than
+A, because A's run at that minute failed. Labels do not depend on the rule: the oracle never calls the W-phase tool.
+
+**What remains: the 60-minute level.** The rule does not change it: 0.13 below the true Mw and 0.12 below the
+official Mww. Most of it is the method's trade-off between dip and moment on shallow, gently dipping ruptures. At 60
+minutes, the 200 view-A solutions find the shallower nodal plane 10.8° steeper than the true summed tensor's (27.8°
+against 16.9°). Holding M0 sin 2δ at the true dip (as in 3.2) takes the error from −0.130 to −0.037 [−0.052, −0.024].
+In the shallowest third (centroid above 20.2 km; true dip 10.7°) it goes from −0.215 to −0.056. Its rank correlation
+with depth falls from 0.53 to 0.20. The remaining −0.04 is the size of the tool's own error on simulated point-source
+thrusts in 4.2 (−0.032 and −0.035). That error comes from the two Earth models: the world's W store is QSSP on
+ak135-f with an ocean, and the tool's database is Mineos on PREM with an ocean. Their W-window amplitudes differ by
+0.81–1.13.
+
 ## 5. Real noise and outages
 
 ### 5.1 Design

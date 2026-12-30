@@ -52,6 +52,16 @@ BANNED = ("simulat", "synthetic", "oracle", "benchmark", "episode", "season", "g
 BANNED_WORDS = ("test", "row", "reference")
 
 
+@pytest.fixture(autouse=True)
+def _every_window_finished(monkeypatch, request):
+    """The tests written before v3-desk-6 check other rules: there every W window counts as finished and one
+    station is enough. The window rule's own tests (``test_window_rule_*``) use the real split, with arrivals given."""
+    if request.node.name.startswith("test_window_rule_"):
+        return
+    monkeypatch.setattr(DK, "WPHASE_MIN_READY", 1)
+    monkeypatch.setattr(DK.WP, "split_ready", lambda recs, hyp, t, *a, **k: (list(recs), [], []))
+
+
 def make_folder(d, origin: float) -> None:
     rng = np.random.default_rng(3)
     stations, traces = [], {"w": [], "p": []}
@@ -745,6 +755,71 @@ def test_the_wphase_run_times_keep_v3_desk_4s_key():
     import hashlib
     import hmac
 
-    assert DK.DESK_VERSION == "v3-desk-5" and DK.WPHASE_KEY_TAG == "v3-desk-4"
+    assert DK.DESK_VERSION == "v3-desk-6" and DK.WPHASE_KEY_TAG == "v3-desk-4"
     want = hmac.new(b"s" * 16, b"v3-desk-4|wphase|ev-1", hashlib.sha256).digest()
     assert DK.session_key(b"s" * 16, "ev-1") == want
+
+
+# ---------------------------------------------------------------- finished W windows only (v3-desk-6)
+
+def _window_arrivals(monkeypatch):
+    """IU.AAA at 10 degrees and II.BBB at 60 from any hypocentre; P at 60 s + 10 s per degree (no ObsPy needed). The
+    W windows then end 310 s (AAA) and 1,560 s (BBB) after the origin the caller gives."""
+    monkeypatch.setattr(DK.AR, "distance_azimuth", lambda la, lo, sla, slo: (10.0 if sla == 40.0 else 60.0, 0.0, 0.0))
+    monkeypatch.setattr(DK.AR, "travel_times", lambda dist, dep, ph=None: {"P": 60.0 + 10.0 * dist})
+
+
+def _args(origin: float) -> dict:
+    return {"lat": 40.0, "lon": 150.0, "depth_km": 20.0, "origin_utc": D.epoch_to_iso(origin)}
+
+
+def test_window_rule_only_finished_windows_reach_the_inversion(tmp_path, monkeypatch):
+    s = session()
+    d = tmp_path / "seismic"
+    make_folder(d, s.origin)
+    _window_arrivals(monkeypatch)
+    fake = FakeWphase()
+    desk = DK.SeismicDesk(d, s.origin, RELEASE, KEY, wphase_run=fake, wphase_min_ready=1)
+    out, cost = desk.call("wphase", s.origin + 900.0, _args(s.origin))
+    assert out["ok"] is True and out["stations_given"] == 2 and out["stations_ready"] == 1
+    assert [f"{r.net}.{r.sta}" for r in fake.calls[-1][0]] == ["IU.AAA"]      # BBB's window ends at 1,560 s
+    assert cost == pytest.approx(WP.processing_time_s(KEY, 0)) and desk.n_wphase == 1
+    out, _ = desk.call("wphase", s.origin + 2000.0, _args(s.origin))
+    assert out["stations_ready"] == 2 and {r.sta for r in fake.calls[-1][0]} == {"AAA", "BBB"}
+    tr = desk.traces[("II.BBB", "w")]
+    assert tr.t0 + (tr.n_released(s.origin + 2000.0) - 1) * tr.dt >= s.origin + 1560.0
+
+
+def test_window_rule_too_early_runs_nothing_and_says_when(tmp_path, monkeypatch):
+    s = session()
+    d = tmp_path / "seismic"
+    make_folder(d, s.origin)
+    _window_arrivals(monkeypatch)
+    fake = FakeWphase()
+    desk = DK.SeismicDesk(d, s.origin, RELEASE, KEY, wphase_run=fake, wphase_min_ready=2)
+    out, cost = desk.call("wphase", s.origin + 900.0, _args(s.origin))
+    assert out["ok"] is False and out["stations_given"] == 2 and out["stations_ready"] == 1
+    assert out["error"].startswith("Too early for a W-phase solution: 1 of 2 stations have their whole W-phase window")
+    assert "needs at least 2" in out["error"]
+    assert out["enough_windows_utc"] == DK.iso_ms(s.origin + 1560.0)
+    assert cost == DK.WPHASE_EARLY_S and desk.n_wphase == 0 and not fake.calls
+    assert not _banned(" ".join(_texts(out)))
+    three = DK.SeismicDesk(d, s.origin, RELEASE, KEY, wphase_run=fake, wphase_min_ready=3)
+    out, _ = three.call("wphase", s.origin + 900.0, _args(s.origin))
+    assert "enough_windows_utc" not in out and "Only 2 of these stations are within reach of P" in out["error"]
+    assert DK.WPHASE_MIN_READY == 10 and DK.SeismicDesk(d, s.origin, RELEASE, KEY)._min_ready == 10
+    with pytest.raises(ValueError):
+        DK.SeismicDesk(d, s.origin, RELEASE, KEY, wphase_min_ready=0)
+
+
+def test_window_rule_follows_the_callers_origin_time_only(tmp_path, monkeypatch):
+    """The windows are measured from the origin time and hypocentre the caller gives: an origin given 700 s early
+    makes BBB's window end at 860 s, ready at 1,000 s, where the event's own origin would not make it ready."""
+    s = session()
+    d = tmp_path / "seismic"
+    make_folder(d, s.origin)
+    _window_arrivals(monkeypatch)
+    fake = FakeWphase()
+    desk = DK.SeismicDesk(d, s.origin, RELEASE, KEY, wphase_run=fake, wphase_min_ready=1)
+    assert desk.call("wphase", s.origin + 1000.0, _args(s.origin))[0]["stations_ready"] == 1
+    assert desk.call("wphase", s.origin + 1000.0, _args(s.origin - 700.0))[0]["stations_ready"] == 2

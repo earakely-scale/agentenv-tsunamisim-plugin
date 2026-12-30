@@ -46,7 +46,10 @@ TOOL_DESCRIPTIONS = {
         "centroid and the channels used. Use the long-period "
         "channel below 10 mHz only. ga-wphase chooses its passband from a preliminary magnitude (1-5 mHz at Mw 8 "
         "and above). Channels clipped (|counts| at 0.98 of full_scale_counts or "
-        "more) before the end of their W-phase window (P + 15 s per degree) are not used; the result lists them. A run takes some seconds of desk time."),
+        "more) before the end of their W-phase window (P + 15 s per degree) are not used; the result lists them. "
+        "Only stations whose whole W-phase window (P to P + 15 s per degree of distance, from your hypocentre and "
+        "origin time) has arrived are inverted; with fewer than 10 the reply says it is too early, how many are "
+        "ready and when enough windows close, and runs nothing (10 s). A run takes some seconds of desk time."),
 }
 
 
