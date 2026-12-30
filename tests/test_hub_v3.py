@@ -354,7 +354,7 @@ def _every_call(desk, shown_origin: float, ids: list, hyp: dict) -> list:
     return out
 
 
-def test_the_desk_serves_the_same_from_the_published_folder(mods, standin, built, tmp_path):
+def test_the_desk_serves_the_same_from_the_published_folder(mods, standin, built, tmp_path, monkeypatch):
     """End to end through the publish step: the desk opened on the published seismograms (the strip's output, and
     the dataset's copy packed into its shards and unpacked) with the episode's hidden fields serves exactly what it
     serves from the season's own folder with the same fields: every tool's output and refusal at every time, the
@@ -363,6 +363,10 @@ def test_the_desk_serves_the_same_from_the_published_folder(mods, standin, built
     from tsunamisim_v2 import present as P2
     from tsunamisim_v3.seismic import desk as DK
 
+    # every W window counts as finished here (the window rule has its own tests in test_v3_seis_desk.py): this test
+    # compares what the desk serves from the three folders, and needs no travel times (no ObsPy)
+    monkeypatch.setattr(DK, "WPHASE_MIN_READY", 1)
+    monkeypatch.setattr(DK.WP, "split_ready", lambda recs, hyp, t, *a, **k: (list(recs), [], []))
     S = mods["hub_seismic"]
     season = Path(standin["season"])
     mods["hub_seasons"].unpack(built / "dataset", "toy", tmp_path / "toy")
