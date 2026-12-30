@@ -269,13 +269,18 @@ def build_samples(rows: Sequence[tuple[float, int, float]], origin: float, laten
     ``known_episodes`` ([{start, trigger, end}], epoch s; the DART emulator knows them) sets the 1-min release times
     from the episodes themselves. Without it they are inferred from the rows, and a re-trigger's back-fill that
     touches the episode before it reads as one run: those minutes would come out live, before the trigger that made
-    the buoy send them.
+    the buoy send them. A run whose 15-s burst is missing also takes its trigger (``trigger_utc``) from them, not from
+    the start of its back-fill.
     """
     w0, w1 = origin - WINDOW_BEFORE_S, origin + WINDOW_AFTER_S
     # episodes are found on rows with some margin so a run that starts before the window is seen whole
     margin = 6 * 3600.0
     near = [r for r in rows if w0 - margin <= r[0] <= w1 + margin]
     eps, blocks, blocks1 = event_mode_episodes(near)
+    for e in eps:       # a run whose burst is missing: its trigger is the known one, not the start of its back-fill
+        if e["basis"] != "15-s burst":
+            e["trigger"] = min((max(e["start"], k["trigger"]) for k in known_episodes or ()
+                                if k["start"] - 1.0 <= e["start"] <= k["end"] + 1.0), default=e["trigger"])
 
     def release(t: float, tt: int) -> float:
         if tt == 1:
