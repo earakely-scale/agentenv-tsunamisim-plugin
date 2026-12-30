@@ -573,6 +573,10 @@ The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_t
   on record as a failure. The corrected reading (0.997) was made after seeing it, so a second, independent filter has
   to agree; if it doesn't, the work stops again. Tier 2's DART files are rebuilt with dartsim-4 too.
 
+- **Release model round approved**, at the suggested budget: Claude Opus 5.6 and GPT-6.1 Terra on the same episodes,
+  hard cap $300 for everything in the round, smoke runs and reruns included. It starts after the joined gate, the
+  brute-force check and the task selection. A plan that doesn't fit in $300 comes back to the maintainer first.
+
 ## Held-out protocol HO-1 (fixed 2026-12-18, before the model's first run on the test scenario)
 
 **Test data.** Cabinet Office, カムチャツカ半島付近の地震に伴う津波に関する住民調査, 単純集計結果 (e-Stat
