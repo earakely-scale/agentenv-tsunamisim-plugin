@@ -242,6 +242,85 @@ the origin, the highest level; the models' three runs as ranges:
 
 The release round replaces the model rows with Claude Opus 5.6 and GPT-6.1 Terra, one run each; R0, R3 and R5 stay.
 
+## The held-out eval set (proposed 2026-12-30, before any candidate is looked at)
+
+Maintainer's direction (2026-12-30): a held-out eval set of about 50 tasks, checked far more closely than the rest,
+costing at most $500 to run once on one model. This section is the rule and the limits, written and pushed before any
+candidate is looked at and before any compute or model spending; a change to it is committed before candidates are
+looked at, and none after. No model result is used anywhere in it.
+
+**Disclosure.** Before this was written, one gate play row of `m3al2` (index 1103) was opened to read the rows' field
+names; it is a dropped task. It is left out of every pool below.
+
+**The set.** The 19 held-out real earthquakes (the eval split) and 31 simulated tasks of the two held-out regions:
+`m3al2` (Aleutians) 14 main-set tasks and 2 quiet ones, `m3pc2` (Peru–Chile) 14 main-set tasks and 1 quiet one. Two
+results, side by side and never averaged: the 0-1 score on the simulated part (main-set mean with its interval; the
+quiet tasks in their own row), and the real track's cost per event with PTWC's real warnings beside it.
+
+**The pool** of a season: its tasks with index 500–1499 (step 1's joined labels, the gate's sample) in the release
+selection (`v3_select_tasks.py`): its main set (R_idle ≥ 0.7) for the main picks, its quiet draw for the quiet picks.
+`m3al2` 1103 is excluded. If a season's pool has fewer than 42 main tasks, it extends to the season's other labelled
+main tasks in index order.
+
+**The selection rule** (`v3-evalsel-1`), per season, from the hidden truth and the final label only:
+
+- Features of each pool task: the truth's Mw; along-strike position (the epicentre's longitude for `m3al2`, latitude
+  for `m3pc2`); hypocentre depth; lead time (minutes from the origin to the earliest arrival T_z over the zones whose
+  truth level is advisory or above); reach (the number of such zones); and R_idle. Each feature is split into
+  quartiles within the season's main pool: 24 (feature, quartile) cells.
+- Order: the pool ranked by SHA-256 of `<seed>|eval|<season>|<episode id>`, lowest first; the seed is fixed and recorded
+  (hidden) before the rule is run.
+- Main picks, 14 per season, greedily: the next pick is the task that covers the most cells not yet covered (ties: the
+  ranking). Once every cell is covered, the next pick is the task farthest from the chosen ones (the largest minimum
+  distance over the six features as pool quantiles; ties: the ranking).
+- Near-duplicates: a task is skipped if a chosen one has |ΔMw| ≤ 0.1, an epicentre within 50 km and the same set of
+  zones at warning or above (at advisory or above when neither has a warning zone).
+- Quiet picks: the season's quiet tasks in the release draw's order.
+- List order: each season's picks in the order chosen (main, then quiet). The release model round takes its
+  held-out-region simulated tasks from this list in that order; its smoke task stays a training task (`m2r3`).
+
+**The checks**, on every simulated pick in list order. A pick that fails any check is replaced by the next task under
+the same rule (the greedy step again without it), and each replacement is logged with the check, the numbers and the
+reason. If more than a third of the tasks checked in a season fail checks 1–4, the checks stop and go to the
+coordinator: the limits or the labels may be wrong, and replacements would skew the set further.
+
+1. **Release and leak checks.** Every check the release build runs on the task passes: the public view and its
+   private-key scan, the `files.json` hashes of its gauge, DART (`dartsim-4`) and seismic files, the desk's own
+   checks, and the leak tests on what the agent sees. Every zone gauge, DART and seismic record the task lists is
+   present and complete; no stand-in data.
+2. **The label is stable.** A second label B with a new conditional-draw seed (recorded, hidden) and four times the
+   draw budgets (`COND_BUDGET`, `M_HIGH`, `TAIL_DRAWS` 256 → 1,024), everything else equal. Against B, label A (the
+   release's) must have:
+   - R_idle within 5 % of B's;
+   - the Bayes action's expected cost within max(15 % of B's, 0.02 × R_idle);
+   - the same Bayes level on at least 98 % of the zone-minutes where either label's Bayes level is above none, and
+     never two or more levels apart;
+   - R3's regret within max(10 % of B's, 0.02 × R_idle);
+   - the same set with a margin: a main task has R_idle ≥ 0.75 under both, a quiet task R_idle < 0.65 under both;
+   - the truth's row kept at every stage, and both labels complete.
+   Basis: under 0.8 the Bayes action's expected cost moved about 10 % per episode between two seeds at the same draw
+   budget (`docs/v2/oracle.md`, "Monte Carlo noise of the zone tables"); B at four times the draws has about half
+   A's noise. Not covered: the packed prior draws of rows outside the top 1e-4 of the posterior, which B shares with A
+   unless they can be redrawn at small cost (checked in the code before the run; the result says which).
+3. **Not a near-tie.** For five fixed policies (R2; R3; the Bayes action 10 minutes late; one level lower where it is
+   above none; one level higher where it is below a major warning), the 0-1 score under label A and under label B
+   differ by at most 0.05.
+4. **The references replay end to end.** R0 and R3 played through `run_episode.py --world v3s1` (the desk on, no
+   model) and scored by `score-logs` on label A give the play row's R and score to 1e-9 (R0's R is R_idle); the
+   Bayes policy's play row has R = 0 and score 1 to 1e-9; no internal error; `log_issues` empty; the Space builds
+   both replays with no difference from their logs. A difference here on any task stops the checks (a pipeline
+   fault, not a task's).
+5. **A read-through of what the agent would see.** A fixed probe script played through the session (every list and
+   get tool, and the desk's requests, at minutes 2, 3, 5, 10, 20, 30, 60, 120, 240, 720 and 1,439) gives the
+   presented text, read against a written checklist: times and clock consistent; solutions, bulletins, DART
+   triggers, gauge and seismic records plausible for the hidden source and consistent with each other (no trigger
+   before the wave can arrive, P arrivals in distance order); nothing hidden, no future data, no mention of a
+   simulation. It is done by Claude (an AI agent) and recorded as an AI read-through, not human review.
+
+**What the set is not.** The stability and near-tie checks keep tasks whose labels are clear, so the set is not a
+random sample of the main set; its scores are reported as the eval set's, beside the main-set headline, never in
+place of it.
+
 ## Scored minutes
 
 A V3 label with the seismic desk starts at minute 2 after the origin (`integrated.SEIS_T_START_S`), a minute before the
