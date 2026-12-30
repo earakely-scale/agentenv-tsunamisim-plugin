@@ -873,6 +873,45 @@ So the gate sees a miscalibration that all zones share once it reaches about 0.0
 confined to a single zone unless it is about 0.10 or more. The write-up states plainly that a pass at 55 per zone says
 little about any single zone (power 0.06 against a miss of 0.05 in one zone).
 
+## The bank's result
+
+### Why the work stopped, and the confirmation it waits on (fixed 2026-12-30, before the confirmation is run)
+
+The bank ended on 2026-12-29 with all 275 runs complete. The twin comparison above read **loss** in one DART group,
+the far DARTs (> 1,500 km from the hypocentre): filtered first-wave median **0.692** over 9,849 pairs. The stop rule
+(a DART group stops the work) halted the work there, and the result went to the maintainer. A check made after that reading (post hoc) traced it to the
+filter: the 8-min FFT low-pass treats the 24-h series as periodic, the far DARTs' Tier-1 series still stand at a median
+13 % of their peak at 24 h, and the jump where the series wraps rings at t = 0 above the arrival rule's 5 % of the peak.
+In 61 % of the far pairs the filtered Tier-1 "arrival" fell in the first 30 minutes, hours before any wave, and the
+first-wave window held that ringing. With the filtered window put at the raw linear arrival instead, the far-DART
+median is **0.997** (post hoc).
+
+The maintainer chose to go on (option A, 2026-12-30) once a second filter, independent of the FFT and unable to ring,
+confirms that corrected reading. It is fixed here before it is run, and it is run once.
+
+- **The filter.** A finite, zero-phase smoother: Hann weights w_k = ½ (1 + cos(πk / 8)) for k = −8 … 8 minutes (15
+  non-zero taps), normalised to sum 1, applied by direct convolution to the 60-s series over 0–24 h, each series
+  extended past both ends by its own end value. No FFT and no wrap: a smoothed sample depends only on the samples
+  within 8 minutes of it, so a series that is flat before its wave stays flat until 8 minutes before the wave. Its
+  gain is 0 at an 8-min period, at most 0.027 (−31 dB) at any shorter period, 0.50 at 16 min, 0.85 at 32 min and 0.96
+  at 60 min.
+- **The same group and measure as pre-registered.** DART pairs more than 1,500 km from the hypocentre, every bank
+  episode against its Tier-1 twin; the dynamic part of both series (each minus its value at the origin); both smoothed
+  as above; `tier2.pair_metrics` on the smoothed pair: counted when the smoothed linear peak is at least 1 cm, the
+  first-wave ratio the peak |η| of Tier 2 over Tier 1 from the smoothed linear series' arrival (its first sample at
+  5 % of its peak) to 40 minutes after. The group statistic is the median, read at ≥ 20 pairs with the readings of the
+  twin comparison (≥ 0.90 no loss, 0.80–0.90 possible loss, < 0.80 loss, > 1.25 Tier 2 higher).
+- **Agreement** with the post hoc 0.997 needs all three:
+  1. the smoother does not ring where the FFT did: fewer than 5 % of the counted far pairs have their smoothed linear
+     arrival more than 60 minutes before the raw linear arrival;
+  2. the far-DART median reads no loss (≥ 0.90);
+  3. it lies within 0.05 of 0.997 (0.947–1.047).
+- **What follows.** Agreement: the work goes on to the approximate oracle's fit as planned above. Anything else: the
+  work stops and goes to the coordinator. Either way the full twin result is written below; 0.692 stays on record as
+  the pre-registered reading that failed and stopped the work, and every corrected reading is labelled post hoc. The
+  other groups (all DARTs, by zone, Mw and distance; gauges and zone points) are reported under the smoother too; they
+  change nothing.
+
 ## Licences and pins
 
 | Item | Licence | Pin |
