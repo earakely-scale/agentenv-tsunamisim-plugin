@@ -182,6 +182,13 @@ ids and for words that say simulated or exercise); `models/<label>/` (the logs, 
 `score.json` from `score-logs` on the public view). The real-event track goes under `real/` (the V1 builder's output),
 the pinned `data/v2` inputs under `data/v2/`, and `manifest.json` has one row per file (a shard is one row).
 
+**Seasons with the seismic desk.** A season with seismograms (the config's `seismic`) is shown as the agent of world
+v3s1 sees it (`hub_seasons.world_of`, `view_presenter`): prompt p7-v3s1 and `tsunamisim_v3.present`'s tools and
+pages, the desk's six tools included; other seasons as v2t1. The card's tools table is made from the same schemas
+(`agent_tools`, with the session's and the desk's request times), and the README's table of the seismic tools is
+`seismic_tools_md()`. `tests/test_hub_v3.py` keeps the card, `tasks/` and the Space's `data/prompts.json` equal to
+the tools a v3s1 agent is given.
+
 Shards are deterministic: tar members sorted, mtime 0, uid and gid 0, mode 0644, no user names; gzip with mtime 0
 and no file name. Same inputs, same bytes.
 
@@ -201,7 +208,8 @@ about 20 MB.
 
 Viewer: `hub/v2/space/` (`index.html`, `style.css`, `app.js`), V1's viewer extended. `data/index.json` lists events
 with `track` (`simulated` or `real`) and `season`; `data/prompts.json` holds each season's system prompt and tools as
-the agent saw them. A simulated replay (`schema: tsunamisim-replay/2`, `simulated: true`) adds to V1's keys:
+the agent saw them, in the season's world as in the dataset's `tasks/`. A simulated replay
+(`schema: tsunamisim-replay/2`, `simulated: true`) adds to V1's keys:
 
 | Key | What |
 |---|---|

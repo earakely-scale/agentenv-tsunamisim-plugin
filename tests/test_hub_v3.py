@@ -457,3 +457,42 @@ def test_public_pages_do_not_tell_a_version_history():
     for f in ("README.md", "hub/v3/dataset/README.md", "hub/v3/space/README.md", "hub/v3/space/index.html",
               "docs/v3/known-gaps.md"):
         assert not old.findall((ROOT / f).read_text()), f
+
+
+# ---------------------------------------------------------------- the tools the agent is given
+
+def _card_tools(card: str) -> list[str]:
+    import re
+
+    table = card.split("The tools of a simulated episode, as the agent sees them:", 1)[1].split("\n\n", 2)[1]
+    return [re.match(r"\| `([a-z_]+)\(", ln)[1] for ln in table.splitlines() if ln.startswith("| `")]
+
+
+def test_the_card_lists_every_tool_the_agent_is_given(built):
+    """The card's table is made from the schemas a v3s1 agent gets (tsunamisim_v3.present.tool_specs), the seismic
+    desk's six included, in the agent's order."""
+    from tsunamisim_v3 import present as P3
+    from tsunamisim_v3.seismic import desk as DK
+
+    want = [t["function"]["name"] for t in P3.tool_specs()]
+    assert set(DK.TOOLS) <= set(want)
+    assert _card_tools((built / "dataset" / "README.md").read_text()) == want
+
+
+def test_the_published_task_and_the_space_show_the_desk(built):
+    """A season with seismograms is published as a v3s1 agent sees it: prompt p7-v3s1 with the desk's paragraph, the
+    V3 presentation and its tools, in the dataset's task files and the Space's prompt view alike."""
+    from tsunamisim_core.prompt import PROMPT_VERSIONS
+    from tsunamisim_v3 import present as P3
+
+    want = [t["function"]["name"] for t in P3.tool_specs()]
+    common = json.loads((built / "dataset" / "seasons" / "toy" / "tasks" / "task_common.json").read_text())
+    assert (common["world"], common["prompt_version"], common["present_version"]) == \
+        ("v3s1", PROMPT_VERSIONS["v3s1"], P3.PRESENT_VERSION)
+    assert [t["function"]["name"] for t in common["tools"]] == want and "The seismic desk" in common["system_prompt"]
+    pr = json.loads((built / "space" / "data" / "prompts.json").read_text())["toy"]
+    assert pr["prompt_version"] == PROMPT_VERSIONS["v3s1"] and [t["name"] for t in pr["tools"]] == want
+
+
+def test_the_readme_seismic_table_is_made_from_the_desk_schemas(mods):
+    assert mods["hub_dataset_v2"].seismic_tools_md() in (ROOT / "README.md").read_text()

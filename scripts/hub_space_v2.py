@@ -130,13 +130,15 @@ def agent_view(root: Path, log: dict, origin: float) -> dict:
             "pages": pages}
 
 
-def prompt_of(root: Path, eid: str) -> dict:
+def prompt_of(root: Path, eid: str, world: str = "v2t1") -> dict:
+    """The system prompt and tools of the season's world as the agent is given them (v3s1: with the seismic desk's
+    paragraph and its six tools; hub_seasons.view_presenter)."""
     from tsunamisim_core.prompt import PROMPT_VERSIONS, system_prompt
     from tsunamisim_core.session import Session
-    from tsunamisim_v2 import present as PRES
 
+    PRES = HSN.presentation(world)
     s = Session(eid, root)
-    pres = PRES.Presenter(s)
+    pres = HSN.view_presenter(s, world)
     return {"prompt_version": PROMPT_VERSIONS[PRES.WORLD], "present_version": PRES.PRESENT_VERSION,
             "system_prompt": pres.text(system_prompt(s.zones, s.settings, 40, context_note=True, world=PRES.WORLD)),
             "tools": [{"name": t["function"]["name"], "description": t["function"]["description"]}
@@ -445,7 +447,7 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
             want = space.get("simulated_episodes")           # None: every episode with a model log
             eids = [e for e in (want or [r["episode_id"] for r in sel]) if e in by_ep]
             if eids:
-                prompts[spec.name] = prompt_of(stage / "root", eids[0])
+                prompts[spec.name] = prompt_of(stage / "root", eids[0], HSN.world_of(spec))
             n_zones = n_zones or len(D.load_zones(stage / "root"))
             for eid in eids:
                 logs = sorted(by_ep[eid], key=lambda lg: lg["tag"])

@@ -393,6 +393,49 @@ def labelled_report(season, cfg: dict) -> dict:
     return rp
 
 
+# ---------------------------------------------------------------- what the agent of a season sees
+
+def world_of(spec: SeasonSpec) -> str:
+    """The world a season's episodes are played on: "v3s1" (with the seismic desk) for a season with seismograms (the
+    config's ``seismic``), else "v2t1"."""
+    return "v3s1" if spec.seismic is not None else "v2t1"
+
+
+def presentation(world: str):
+    """The presentation module of a world: the agent's prompt version, tools and pages come from it."""
+    if world == "v2t1":
+        from tsunamisim_v2 import present
+    elif world == "v3s1":
+        from tsunamisim_v3 import present
+    else:
+        raise SystemExit(f"no presentation for world {world!r}")
+    return present
+
+
+class _DeskNotOpened:
+    """The desk of a presenter that only shows (the system prompt, the tools, a first page): none of them reads the
+    desk, and a desk request through it stops the build."""
+
+    n_wphase = 0
+
+    def __init__(self, shift_s: int):
+        self.shift_s = shift_s
+
+    def call(self, name, *_a, **_k):
+        raise SystemExit(f"{name}: the seismic desk is not opened here (the builders only show what the agent sees)")
+
+
+def view_presenter(s, world: str, anchor=None):
+    """The presenter of ``world`` for session ``s``, to show what the agent sees (prompt text, tools, pages) without
+    playing desk requests. v3s1's is tsunamisim_v3.present's own, on a desk that is not opened."""
+    P = presentation(world)
+    if world == "v3s1":
+        from tsunamisim_v2 import present as P2
+
+        return P.Presenter(s, _DeskNotOpened(P2.origin_offset_s(s.event_id)), anchor)
+    return P.Presenter(s, anchor)
+
+
 # ---------------------------------------------------------------- the public index and the public view
 
 def season_index(season: Season, selected: list[dict], report: dict) -> dict:

@@ -124,17 +124,18 @@ def size_category(n: int) -> str:
 
 # ---------------------------------------------------------------- what the agent sees, as published
 
-def _task_page(job: tuple[Path, dict]) -> tuple[dict, dict]:
-    """One episode's task: the settings, tools and system prompt as presented (the season's common part) and its first
-    page. Refuses any agent-visible word that says simulated or exercise, and any episode id in what the agent sees."""
+def _task_page(job: tuple[Path, dict, str]) -> tuple[dict, dict]:
+    """One episode's task: the settings, tools and system prompt as presented in the season's world (v2t1, or v3s1 with
+    the seismic desk; hub_seasons.view_presenter) and its first page. Refuses any agent-visible word that says
+    simulated or exercise, and any episode id in what the agent sees."""
     from tsunamisim_core.prompt import PROMPT_VERSIONS, system_prompt
     from tsunamisim_core.session import Session
-    from tsunamisim_v2 import present as PRES
 
-    root, r = job
+    root, r, world = job
+    PRES = HSN.presentation(world)
     eid = r["episode_id"]
     s = Session(eid, root)
-    pres = PRES.Presenter(s)
+    pres = HSN.view_presenter(s, world)
     system = pres.text(system_prompt(s.zones, s.settings, 40, context_note=True, world=PRES.WORLD))
     tools = pres.tool_specs()
     page = pres.digest(s, s.wakes[-1])
@@ -148,15 +149,16 @@ def _task_page(job: tuple[Path, dict]) -> tuple[dict, dict]:
     return c, {"episode_id": eid, "index": r["index"], "page_utc": pres.page_utc, "page_message": page}
 
 
-def season_tasks(stage: Path, selected: list[dict], mode) -> tuple[dict | None, list[dict]]:
+def season_tasks(stage: Path, selected: list[dict], mode, world: str = "v2t1") -> tuple[dict | None, list[dict]]:
     """task_common.json (system prompt, tools and settings as presented) and one row per episode with its first page
-    as presented (tsunamisim_v2.present), in the selection's order; episodes are presented in parallel processes
+    as presented in the season's world (tsunamisim_v2.present, or tsunamisim_v3.present for v3s1), in the selection's
+    order; episodes are presented in parallel processes
     ($HUB_WORKERS, default the CPU count up to 32), with the same result. Refuses any agent-visible word that says
     simulated or exercise, and any episode id in what the agent sees."""
     if mode == "none":
         return None, []
     sel = selected if mode == "all" else selected[: int(mode)]
-    jobs = [(stage / "root", r) for r in sel]
+    jobs = [(stage / "root", r, world) for r in sel]
     n = int(os.environ.get("HUB_WORKERS") or min(32, os.cpu_count() or 1))
     if n <= 1 or len(jobs) < 2:
         done = [_task_page(j) for j in jobs]
@@ -486,20 +488,72 @@ def seasons_md(seasons: list[dict], deferred: list[dict] | None = None) -> str:
     return "\n".join(out)
 
 
-def tools_md() -> str:
-    from tsunamisim_core.session import COSTS_S
-    from tsunamisim_v2 import present as PRES
+_TAKES = re.compile(r"^Takes [^.]*\. ")
 
-    out = ["| Tool (as the agent sees it) | Clock cost | Returns |", "|---|---|---|"]
+
+def agent_tools(world: str) -> list[tuple[dict, str]]:
+    """Every tool the agent of a simulated episode in ``world`` is given, in its order, as (the schema the agent gets,
+    the clock cost as the card says it). The schemas are the presentation's own ``tool_specs`` (the seismic desk's
+    six included in v3s1); the costs are the session's (``session.COSTS_S``) and the desk's (``desk.COSTS_S``; a
+    W-phase run takes its own time, the measured run times' range)."""
+    from tsunamisim_core.session import COSTS_S
+
+    PRES = HSN.presentation(world)
+    desk = {}
+    if world == "v3s1":
+        from tsunamisim_v3.seismic import desk as DK
+        from tsunamisim_v3.seismic.tools import wphase as WP
+
+        q = WP.RUN_TIME_QUANTILES_S
+        desk = {**{n: (f"{c / 60:g} min" if c % 30 == 0 else f"{c:g} s") if c else "none"
+                   for n, c in DK.COSTS_S.items()},
+                DK.WPHASE: f"{q[0]:.0f}–{q[-1]:.0f} s ({DK.WPHASE_EARLY_S} s when it is too early)"}
+    out = []
     for t in PRES.tool_specs():
+        n = t["function"]["name"]
+        if n in desk:
+            out.append((t, desk[n]))
+        else:
+            c = COSTS_S.get(PRES.NAMES.get(n, n), 0)
+            out.append((t, "none" if c == 0 else f"{c / 60:g} min"))
+    return out
+
+
+def tool_rows(tools: list[tuple[dict, str]]) -> list[str]:
+    """One table row per tool: its call as the agent sees it (optional arguments marked ?), its clock cost and what it
+    returns (the agent's description, less the time it takes, which the cost column gives, and less a leading copy
+    of the call)."""
+    out = []
+    for t, cost in tools:
         fn = t["function"]
         args = ", ".join(f"{k}?" if k not in fn["parameters"].get("required", []) else k
                          for k in fn["parameters"]["properties"])
-        c = COSTS_S.get(PRES.NAMES.get(fn["name"], fn["name"]), 0)
-        cost = "none" if c == 0 else f"{c / 60:g} min"
-        desc = fn["description"].replace("|", "/").split(". Takes")[0]
+        desc = re.sub(rf"^{re.escape(fn['name'])}\([^)]*\): ", "", _TAKES.sub("", fn["description"])).replace("|", "/")
         out.append(f"| `{fn['name']}({args})` | {cost} | {desc} |")
-    return "\n".join(out)
+    return out
+
+
+def tools_md(world: str = "v2t1") -> str:
+    """The card's table of every tool the agent of a simulated episode is given (``agent_tools``)."""
+    return "\n".join(["| Tool (as the agent sees it) | Clock cost | Returns |", "|---|---|---|",
+                      *tool_rows(agent_tools(world))])
+
+
+def seismic_tools_md() -> str:
+    """The README's table of the seismic desk's tools (``README.md``, "Seismic tools"), from the same schemas."""
+    from tsunamisim_v3.seismic import desk as DK
+
+    return "\n".join(["| Tool | Clock cost | What it returns |", "|---|---:|---|",
+                      *tool_rows([x for x in agent_tools("v3s1") if x[0]["function"]["name"] in DK.TOOLS])])
+
+
+def card_world(seasons: list[dict]) -> str:
+    """The one world of a card's simulated seasons (their tools table describes it)."""
+    worlds = {s.get("world", "v2t1") for s in seasons}
+    if len(worlds) > 1:
+        raise SystemExit(f"seasons of different worlds in one card ({sorted(worlds)}): one tools table cannot "
+                         "describe them all")
+    return worlds.pop() if worlds else "v2t1"
 
 
 def inside_md(seasons: list[dict], real: dict | None, n_manifest: int, n_members: int) -> str:
@@ -591,7 +645,7 @@ def card(lb, seasons, real, manifest, members, n_members, allow_placeholders: bo
     body = template.read_text()
     blocks = {"leaderboard_tier1": tier1_md(lb), "leaderboard_real": real_md(lb),
               "seasons": seasons_md(seasons, deferred), "zones": zones_md(seasons, deferred or []),
-              "tools": tools_md(), "inside": inside_md(seasons, real, len(manifest), n_members),
+              "tools": tools_md(card_world(seasons)), "inside": inside_md(seasons, real, len(manifest), n_members),
               "licences": licences_md(manifest, members)}
     for k, v in blocks.items():
         marker = f"<!-- {k} -->"
@@ -762,7 +816,7 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
             sbc = season.sbc()
             if sbc is not None:
                 (sd / "sbc.json").write_text(HSN.dumps(sbc))
-            common, pages = season_tasks(stage, sel, tasks)
+            common, pages = season_tasks(stage, sel, tasks, HSN.world_of(spec))
             if common is not None:
                 (sd / "tasks").mkdir()
                 (sd / "tasks" / "task_common.json").write_text(HSN.dumps(common))
@@ -785,7 +839,7 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
             n_episodes += len(sel)
             seasons.append({"name": spec.name, "zone": spec.zone, "role": spec.role, "label": label, "report": report,
                             "index": index, "rows": rows, "models": models, "note": spec.note, "seismic": seis,
-                            "sets": sets})
+                            "sets": sets, "world": HSN.world_of(spec)})
             if not quiet:
                 print(f"season {spec.name}: {len(sel)} episodes, {len(members)} shard members, {len(models)} model "
                       f"run(s) [{label}]", file=sys.stderr)
