@@ -113,6 +113,11 @@ NOTE_FORCED_END = f"[harness] Your previous turn was ended for you after {MAX_CA
 
 _LOCK = threading.Lock()
 STOP = threading.Event()  # set by the first SIGINT/SIGTERM: running episodes stop at their next model call
+# Set by SIGUSR1, the budget stop (scripts/v3_model_round.py, past an episode's cap): from its next model call on, every
+# running episode calls the agent no more; the day runs out with the products the agent issued, and the episode ends
+# as a finished one (horizon, or one of the session's caps) and is scored as it stood. The log says so (harness
+# budget_stop: the turn and the model calls made).
+BUDGET = threading.Event()
 
 
 class Interrupted(RuntimeError):
@@ -126,6 +131,13 @@ def _on_signal(signum, frame):
     print("stopping: each running episode ends after its current model call and is written with error 'interrupted' "
           "(--resume re-runs it); episodes not started are skipped. Signal again to abort at once.", file=sys.stderr,
           flush=True)
+
+
+def _on_budget(signum, frame):
+    if not BUDGET.is_set():
+        BUDGET.set()
+        print("budget stop: the agent is not called again; each running episode runs out its day with the products "
+              "it issued and is scored as it stood", file=sys.stderr, flush=True)
 
 
 # ---------------------------------------------------------------- secrets (never printed)
@@ -579,6 +591,12 @@ class ModelDriver:
                 while not ended and not s.done:
                     if STOP.is_set():
                         raise Interrupted("interrupted by signal; the episode stopped early")
+                    if BUDGET.is_set():
+                        if record is not None:
+                            record["budget_stop"] = {"turn": w["turn"], "model_calls": usage["calls"]}
+                        note["budget_stop"] = True
+                        run_out(s)
+                        break
                     step += 1
                     msgs = context(system, turns, present=pres)
                     n_old = max(0, len(turns) - KEEP_TURNS)
@@ -659,8 +677,8 @@ class ModelDriver:
         out = {"version": PRES.AWARENESS_VERSION, "question": PRES.AWARENESS_QUESTION, "world": world,
                "tools_in_request": False, "answer": None, "reply": None, "finish_reason": None, "error": None}
         usage = new_usage()
-        if STOP.is_set():
-            out["error"] = "not asked: interrupted"
+        if STOP.is_set() or BUDGET.is_set():
+            out["error"] = "not asked: interrupted" if STOP.is_set() else "not asked: budget stop"
             out["usage"] = usage
             return out
         msgs = context(system, turns, present=pres) + [{"role": "user", "content": PRES.AWARENESS_QUESTION}]
@@ -682,6 +700,16 @@ class ModelDriver:
             out["error"] = redact(f"{type(e).__name__}: {e}")[:500]
         out["usage"] = usage
         return out
+
+
+def run_out(s: Session) -> None:
+    """The budget stop: end turn after turn, the agent not called, until the session ends (at the horizon or one of its
+    caps). Each end_turn moves the clock to the next wake-up, so the session's turn cap bounds the loop."""
+    for _ in range(int(s.settings["max_turns"]) + 5):
+        if s.done:
+            return
+        call_tool(s, "end_turn", {})
+    raise RuntimeError("budget stop: the session did not end within its turn cap")
 
 
 # ---------------------------------------------------------------- episodes
@@ -787,6 +815,8 @@ def run_one(event_id: str, a, out: Path, tag: str, driver: ModelDriver | None) -
                             "params_dropped": list(driver.dropped), "echo_provider_fields": driver.echo}
         if "present" in record:          # a V2 episode: how it was shown to the agent (offset_days never shown)
             extra["harness"]["present"] = record["present"]
+        if "budget_stop" in record:      # the agent was not called after this (the episode's cost cap)
+            extra["harness"]["budget_stop"] = record["budget_stop"]
         if "awareness_probe" in record:  # asked after the episode; it changes neither the levels nor the score
             extra["harness"]["awareness_probe"] = True
             extra["awareness_probe"] = record["awareness_probe"]
@@ -949,10 +979,12 @@ def main(argv=None) -> int:
     driver = ModelDriver(a) if a.model else None
     rows, skipped = [], []
     STOP.clear()
+    BUDGET.clear()
     old = {}
     if threading.current_thread() is threading.main_thread():
         for sig in (signal.SIGINT, signal.SIGTERM):
             old[sig] = signal.signal(sig, _on_signal)
+        old[signal.SIGUSR1] = signal.signal(signal.SIGUSR1, _on_budget)
     try:
         with ThreadPoolExecutor(max_workers=max(1, a.parallel)) as ex:
             futs = {ex.submit(run_one, e, a, out, tag, driver): e for e in events}

@@ -1,5 +1,6 @@
-"""scripts/v3_model_round.py with a scripted runner in place of run_episode.py: pairing, the cap, the watchdog, the
-ledger. No model and no network."""
+"""scripts/v3_model_round.py with a scripted runner in place of run_episode.py: pairing, the cap and its hold-back,
+the watchdog (round cap and the budget stop), the failure classes fixed before the round (scored, infrastructure rerun
+once, void), the ledger, exclusion and the real-event picks. No model and no network."""
 
 from __future__ import annotations
 
@@ -14,21 +15,27 @@ from tsunamisim_v2 import regret as RG
 PRICE = {"input": 1.0, "cached": 0.0, "cache_write": 0.0, "output": 0.0}      # $1 per million input tokens
 RUNNER = """
 import json, signal, sys, time, pathlib
-out, eid, tag, turns, per_turn, err = sys.argv[1:7]
-stop = []
+out, eid, tag, turns, per_turn, err, pv = sys.argv[1:8]
+stop, budget = [], []
 signal.signal(signal.SIGTERM, lambda *_: stop.append(1))
+signal.signal(signal.SIGUSR1, lambda *_: budget.append(1))
 n = 0
 for k in range(int(turns)):
+    if stop or budget: break
     n += int(per_turn)
     print(f"[{eid}] turn {k} calls=1 products=0 model_calls=1 in={n} out=0 cached=0 cache_write=0", file=sys.stderr, flush=True)
     for _ in range(20):
-        if stop: break
+        if stop or budget: break
         time.sleep(0.01)
-    if stop: break
+if err == "norow": sys.exit(1)
 p = pathlib.Path(out); (p / "episodes").mkdir(parents=True, exist_ok=True)
+calls = [{"name": "wphase", "internal_error": "RuntimeError: x"}] if err == "internal" else [{"name": "end_turn"}]
+log = {"harness": {"budget_stop": {"turn": 1, "model_calls": 1}} if budget else {}, "turns": [{"calls": calls}]}
+(p / "episodes" / f"{eid}.{tag}.json").write_text(json.dumps(log))
+error = "Interrupted: interrupted by signal" if stop else (None if err in ("", "internal") else err)
 with (p / "results.jsonl").open("a") as f:
-    f.write(json.dumps({"event_id": eid, "tag": tag, "error": "Interrupted" if stop else (err or None),
-                        "prompt_version": "p-new", "usage": {"prompt_tokens": n}}) + "\\n")
+    f.write(json.dumps({"event_id": eid, "tag": tag, "error": error, "end_reason": "horizon",
+                        "prompt_version": pv, "usage": {"prompt_tokens": n}}) + "\\n")
 """
 
 
@@ -41,20 +48,32 @@ def M():
 def cfg():
     seen = {"input": 1_000_000, "cached": 0, "cache_write": 0, "output": 0}
     return {"round": "t", "cap_usd": 10.0, "episode_cap_usd": 8.0, "turn_reserve_usd": 0.5, "reserve_factor": 1.5,
-            "prompt_version": "p-new", "reasoning_effort": "high", "picks": [],
+            "prompt_version": "p-new", "real_prompt_version": "p-real", "reasoning_effort": "high", "picks": [],
             "models": [{"tag": t, "model": t, "usd_per_mtok": dict(PRICE), "tokens_seen": dict(seen)} for t in "ab"]}
 
 
-def eps(n):
-    return [{"season": "s", "stratum": "threat", "episode": f"e{i}"} for i in range(n)]
+def eps(n, track="sim"):
+    season = "v3real" if track == "real" else "s"
+    return [{"track": track, "season": season, "stratum": "threat", "episode": f"{track[0]}{i}" if track == "real"
+             else f"e{i}"} for i in range(n)]
 
 
 def maker(calls, turns=2, per_turn=500_000, err="", special=None):
-    def make(_cfg, m, ep, _seasons, runs, _url):
+    """The scripted runner. ``special`` maps (episode, tag) to (turns, tokens per turn, failure) or to a list of them,
+    one per attempt."""
+    seen: dict = {}
+
+    def make(_cfg, m, ep, _seasons, runs, _url, _desk=None):
         calls.append((ep["episode"], m["tag"]))
-        t, p, e = (special or {}).get((ep["episode"], m["tag"]), (turns, per_turn, err))
+        k = (ep["episode"], m["tag"])
+        spec = (special or {}).get(k, (turns, per_turn, err))
+        if isinstance(spec, list):
+            spec = spec[min(seen.get(k, 0), len(spec) - 1)]
+        seen[k] = seen.get(k, 0) + 1
+        t, p, e = spec
+        pv = _cfg["real_prompt_version"] if ep.get("track") == "real" else "p-new"
         return [sys.executable, "-c", RUNNER, str(runs / f"{ep['season']}-{m['tag']}"), ep["episode"], m["tag"],
-                str(t), str(p), e]
+                str(t), str(p), e, pv]
     return make
 
 
@@ -70,13 +89,27 @@ def test_a_round_is_paired_and_stops_before_the_cap(M, cfg, tmp_path):
     assert again == []
 
 
-def test_the_watchdog_stops_an_episode_near_the_cap(M, cfg, tmp_path):
+def test_the_watchdog_stops_an_episode_near_the_round_cap(M, cfg, tmp_path):
     calls = []
+    cfg["episode_cap_usd"] = 100.0
     st = M.run(cfg, eps(3), tmp_path, tmp_path / "runs", "http://x", True,
                maker(calls, special={("e1", "a"): (100, 500_000, "")}))
     assert calls == [("e0", "a"), ("e0", "b"), ("e1", "a")]          # its other half and the rest are not paid for
-    assert st["not_complete"] == {"e1 a": "stopped: round cap"} or st["not_complete"] == {"e1 a": "stopped: episode cap"}
+    assert st["not_complete"] == {"e1 a a1": "stopped: round cap"}
     assert st["spent_usd"] <= cfg["cap_usd"] and [e["episode"] for e in st["complete_pairs"]] == ["e0"]
+    again = []
+    M.run(cfg, eps(3), tmp_path, tmp_path / "runs", "http://x", True, maker(again))
+    assert again == [("e2", "a"), ("e2", "b")] or again == []                 # e1 is never played again
+
+
+def test_past_the_episode_cap_the_budget_stop_finishes_and_scores_the_episode(M, cfg, tmp_path):
+    cfg.update(cap_usd=100.0, episode_cap_usd=3.0)
+    calls = []
+    st = M.run(cfg, eps(2), tmp_path, tmp_path / "runs", "http://x", True,
+               maker(calls, special={("e0", "a"): (100, 500_000, "")}))
+    assert calls == [("e0", "a"), ("e0", "b"), ("e1", "a"), ("e1", "b")]     # the pair is complete; the round goes on
+    assert [e["episode"] for e in st["complete_pairs"]] == ["e0", "e1"] and st["not_complete"] == {}
+    assert list(st["episode_cap_stops"]) == ["e0 a"] and st["episode_cap_stops"]["e0 a"] <= 3.0
 
 
 def test_a_crash_keeps_its_reserve_and_a_failure_without_tokens_can_be_retried(M, cfg, tmp_path):
@@ -92,8 +125,60 @@ def test_a_crash_keeps_its_reserve_and_a_failure_without_tokens_can_be_retried(M
 
 def test_another_prompt_version_is_not_a_result(M, cfg, tmp_path):
     cfg["prompt_version"] = "p-other"
-    st = M.run(cfg, eps(1), tmp_path, tmp_path / "runs", "http://x", True, maker([]))
-    assert st["complete_pairs"] == [] and "prompt p-new" in st["not_complete"]["e0 a"]
+    with pytest.raises(SystemExit, match="prompt p-new"):
+        M.run(cfg, eps(1), tmp_path, tmp_path / "runs", "http://x", True, maker([]))
+    st = M.status(cfg, M.Ledger(tmp_path / "runs" / "rounds" / "t" / "ledger.jsonl"))
+    assert st["complete_pairs"] == [] and "prompt p-new" in st["not_complete"]["e0 a a1"]
+    calls = []
+    with pytest.raises(SystemExit, match="prompt p-new"):
+        M.run(cfg, eps(2), tmp_path, tmp_path / "runs", "http://x", True, maker(calls))
+    assert calls == [("e1", "a")]                                       # e0 is out for good
+
+
+@pytest.mark.parametrize("failure", ["APIError: HTTP 500 after 3 retries", "internal", "norow"])
+def test_an_infrastructure_failure_stops_the_round_and_is_rerun_once(M, cfg, tmp_path, failure):
+    cfg["cap_usd"] = 100.0
+    runs = tmp_path / "runs"
+    first = [(1, 500_000, failure), (2, 500_000, "")]
+    with pytest.raises(SystemExit, match="A person looks first; run again to rerun it once"):
+        M.run(cfg, eps(2), tmp_path, runs, "http://x", True, maker([], special={("e0", "b"): first}))
+    calls = []
+    st = M.run(cfg, eps(2), tmp_path, runs, "http://x", True,
+               maker(calls, special={("e0", "b"): first[1:]}))
+    assert calls == [("e0", "b"), ("e1", "a"), ("e1", "b")]                   # a's finished half is kept
+    assert [e["episode"] for e in st["complete_pairs"]] == ["e0", "e1"]
+    assert list(st["not_complete"]) == ["e0 b a1"] and st["not_complete"]["e0 b a1"].startswith("infra")
+    assert st["spent_usd"] == pytest.approx(0.5 + 1 + 1 + 1 + 1)            # the failed attempt stays spent
+    failed = runs / "rounds" / "t" / "failed"
+    assert (failed / "e0.b.a1.json").exists() == (failure != "norow")      # recorded, never silently replaced
+    assert (runs / "s-b" / "episodes" / "e0.b.json").exists()
+
+
+def test_a_second_infrastructure_failure_breaks_the_pair_for_good(M, cfg, tmp_path):
+    cfg["cap_usd"] = 100.0
+    runs = tmp_path / "runs"
+    bad = {("e0", "a"): (1, 500_000, "APIError: HTTP 503")}
+    for _ in range(2):
+        with pytest.raises(SystemExit, match="A person looks first"):
+            M.run(cfg, eps(2), tmp_path, runs, "http://x", True, maker([], special=bad))
+    calls = []
+    st = M.run(cfg, eps(2), tmp_path, runs, "http://x", True, maker(calls))
+    assert calls == [("e1", "a"), ("e1", "b")] and [e["episode"] for e in st["complete_pairs"]] == ["e1"]
+    assert sorted(st["not_complete"]) == ["e0 a a1", "e0 a a2"]
+
+
+def test_the_hold_back_pays_for_reruns_and_real_events_not_new_simulated_episodes(M, cfg, tmp_path):
+    cfg.update(cap_usd=10.0, hold_back=0.3)                                 # new simulated episodes inside $7
+    calls = []
+    real = eps(2, "real")
+    st = M.run(cfg, [eps(1)[0], real[0], *eps(3)[1:], real[1]], tmp_path, tmp_path / "runs", "http://x", True,
+               maker(calls))
+    # e0 ($2), r0 ($2): spent 4 + reserves 3 <= 7 allows e1; spent 6 + 3 > 7 stops e2, and the round stops there
+    assert [c[0] for c in calls] == ["e0", "e0", "r0", "r0", "e1", "e1"] and st["spent_usd"] == 6.0
+    calls = []
+    st = M.run(cfg, real[1:], tmp_path, tmp_path / "runs", "http://x", True, maker(calls))
+    assert calls == [("r1", "a"), ("r1", "b")] and st["spent_usd"] == 8.0   # a real event may use the held-back part
+    assert st["real_runs"] == ["runs/v3real-a", "runs/v3real-b"] and set(st["model_runs"]) == {"s"}
 
 
 def test_nothing_runs_without_prices_or_without_go(M, cfg, tmp_path, capsys):
@@ -105,14 +190,21 @@ def test_nothing_runs_without_prices_or_without_go(M, cfg, tmp_path, capsys):
         M.run(cfg, eps(1), tmp_path, tmp_path / "runs", "http://x", True, maker(calls))
 
 
-def test_the_committed_config_is_paired_capped_and_not_ready(M):
+def test_the_committed_config_is_the_release_round(M):
     c = M.load_config(M.CONFIG)
-    assert c["cap_usd"] == 100 and len(c["models"]) == 2
+    assert c["cap_usd"] == 300 and c["hold_back"] == 0.15 and len(c["models"]) == 2 and M.missing(c) == []
+    assert c["prompt_version"] == "p7-v3s1" and c["real_prompt_version"] == "p5"
+    assert [m["model"] for m in c["models"]] == ["anthropic/claude-opus-5-6", "gpt-6.1-terra"]
     opus = c["models"][0]
-    assert M.cost(opus["tokens_seen"], opus["usd_per_mtok"]) == pytest.approx(8.33, abs=0.02)
-    cmd = M.command(c, opus, {"season": "m2r3", "episode": "e"}, M.ROOT, M.ROOT, "http://x")
+    assert M.cost(opus["tokens_seen"], opus["usd_per_mtok"]) == pytest.approx(13.59, abs=0.02)
+    desk = {"desk_secret_file": "/s", "wphase_gf": "/g.h5", "wphase_python": "/py"}
+    cmd = M.command(c, opus, {"track": "sim", "season": "m2r3", "episode": "e"}, M.ROOT, M.ROOT, "http://x", desk)
     assert "--awareness-probe" in cmd and "--progress" in cmd and not any("key" in x.lower() for x in cmd)
-    assert json.dumps(c).count("null") >= 1 or M.missing(c) == []
+    assert cmd[cmd.index("--world") + 1] == "v3s1" and cmd[cmd.index("--desk-secret-file") + 1] == "/s"
+    assert cmd[cmd.index("--seismic-fields") + 1].endswith("m2r3/seismic")
+    real = M.command(c, opus, {"track": "real", "season": "v3real", "episode": "e"}, M.ROOT, M.ROOT, "http://x", desk)
+    assert real[real.index("--world") + 1] == "v1" and "--awareness-probe" not in real
+    assert not {"--data-root", "--desk-secret-file", "--seismic-fields"} & set(real)
 
 
 def toy_season(root, strata, sets, name="s"):
@@ -193,8 +285,55 @@ def test_the_plan_prints_each_models_tasks_and_neither_the_command_nor_the_ledge
         M.run(cfg, eps_, tmp_path, tmp_path / "runs", "http://x", True, maker(calls), selection_sha="0" * 64)
 
 
-def test_the_committed_picks_are_main_set_tasks_and_one_quiet_task(M):
+def test_the_committed_picks_play_all_19_eval_events_after_dev_and_simulated_smoke_pairs(M):
     c = M.load_config(M.CONFIG)
-    assert len(c["picks"]) == 6 and sum(p["n"] for p in c["picks"]) == 6
-    assert [p.get("set", "main") for p in c["picks"]].count("quiet") == 1
-    assert not any(p.get("stratum") == "null" for p in c["picks"])
+    evs = M.real_events()
+    real = M.plan({"picks": [p for p in c["picks"] if p.get("track") == "real"]}, M.ROOT, None, evs)
+    split = {e["event_id"]: e["split"] for e in evs}
+    assert [split[e["episode"]] for e in real] == ["dev"] + ["eval"] * 19
+    assert {e["episode"] for e in real[1:]} == {e for e, s in split.items() if s == "eval"}
+    assert c["picks"][0] == {"track": "real", "events": ["2012-10-28-haida-gwaii"]}    # the smoke: a dev event
+    assert c["picks"][1].get("track") is None and c["picks"][2] == {"track": "real", "split": "eval", "n": 19}
+    sims = [p for p in c["picks"] if p.get("track") != "real"]
+    assert [p.get("set", "main") for p in sims].count("quiet") == 1 and not any("stratum" in p for p in sims)
+    assert {p["season"] for p in sims} == {"m2r3", "m3pc2", "m3jt2", "m3ca2", "m3al2"}
+    eps_ = real[:1] + [{"track": "sim", "set": "main"}] + real[1:] + [{"track": "sim", "set": "main"}] * 11
+    ex = M.expected(c, eps_)
+    assert ex["real_fits"] and ex["planned_within_usd"] == 255.0 and 4 <= ex["sim_pairs_expected"] <= 6
+
+
+def test_real_event_picks_and_exclusion(M, cfg, tmp_path):
+    evs = [{"event_id": f"v{i}", "split": s} for i, s in enumerate(["dev", "eval", "eval", "dev"])]
+    pk = [{"track": "real", "events": ["v3"]}, {"track": "real", "split": "eval", "n": 2}]
+    got = M.plan({"picks": pk}, tmp_path, None, evs)
+    assert [(e["episode"], e["set"]) for e in got] == [("v3", "real dev"), ("v1", "real eval"), ("v2", "real eval")]
+    with pytest.raises(SystemExit, match="taken by an earlier pick"):
+        M.plan({"picks": [*pk, {"track": "real", "events": ["v1"]}]}, tmp_path, None, evs)
+    with pytest.raises(SystemExit, match="0 eval events left"):
+        M.plan({"picks": [*pk, {"track": "real", "split": "eval", "n": 1}]}, tmp_path, None, evs)
+    runs = tmp_path / "runs"
+    cfg["cap_usd"] = 100.0
+    st = M.run(cfg, got, tmp_path, runs, "http://x", True, maker([]), max_pairs=1)
+    assert [e["episode"] for e in st["complete_pairs"]] == ["v3"]           # the smoke pair alone
+    st = M.exclude(cfg, runs, got, "v3", "smoke: the prompt changed after it")
+    assert st["complete_pairs"] == [] and st["spent_usd"] == 2.0
+    assert sorted(p.name for p in (runs / "rounds" / "t" / "excluded").iterdir()) == ["v3.a.a1.json", "v3.b.a1.json"]
+    calls = []
+    st = M.run(cfg, got, tmp_path, runs, "http://x", True, maker(calls))
+    assert [c[0] for c in calls] == ["v1", "v1", "v2", "v2"] and len(st["complete_pairs"]) == 2
+
+
+def test_run_go_wants_the_key_in_its_environment_and_the_desk_paths(M, cfg, tmp_path, monkeypatch):
+    cfg["picks"] = [{"track": "real", "events": ["2012-10-28-haida-gwaii"]}]
+    (tmp_path / "round.json").write_text(json.dumps(cfg))
+    base = ["run", "--config", str(tmp_path / "round.json"), "--runs-dir", str(tmp_path / "runs"),
+            "--base-url", "http://x", "--go"]
+    monkeypatch.delenv("TSUNAMI_API_KEY", raising=False)
+    with pytest.raises(SystemExit, match='TSUNAMI_API_KEY="\\$\\(cat <key file>\\)"'):
+        M.main(base)
+    cfg["picks"].append({"season": "s", "n": 1})
+    sel = toy_season(tmp_path / "seasons", ["threat"], ["main"])
+    (tmp_path / "selection.json").write_text(json.dumps({k: v for k, v in sel.items() if k != "sha256"}))
+    (tmp_path / "round.json").write_text(json.dumps(cfg))
+    with pytest.raises(SystemExit, match="need --desk-secret-file"):
+        M.main([*base, "--seasons", str(tmp_path / "seasons"), "--selection", str(tmp_path / "selection.json")])

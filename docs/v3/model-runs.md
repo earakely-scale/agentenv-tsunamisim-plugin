@@ -1,81 +1,225 @@
 # Model rounds for release 0.3.0
 
-How the release's model results are produced. Nothing here has been run. The config is `hub/v3/model_rounds.json`, the script
-`scripts/v3_model_round.py`, its tests `tests/test_v3_model_round.py`.
+How the release's model results are produced. Nothing here has been run. The config is `hub/v3/model_rounds.json`, the
+script `scripts/v3_model_round.py`, its tests `tests/test_v3_model_round.py`; the runner's budget stop is tested in
+`tests/test_runner.py`.
 
 ## The design
 
-- **Paired.** Every model plays the same episodes, one after the other, before the next episode starts. Stopping early
+The release round, approved by the maintainer on 2026-12-30: Claude Opus 5.6 (`anthropic/claude-opus-5-6`) and GPT-6.1
+Terra (`gpt-6.1-terra`), reasoning effort high, one run per model and episode, played by `runner-3`.
+
+- **Paired.** Every model plays the same episode, one after the other, before the next episode starts. Stopping early
   therefore still leaves complete pairs. An episode that some model did not finish is in no comparison.
-- **$100 a round, as a hard cap.** An episode starts only if every model still to play it fits under the cap at 1.5
-  times that model's dearest episode so far. While it runs, its cost is read after each turn, and it is stopped when the
-  round comes within $1.50 of the cap, or the episode passes $30.
+- **$300 in total, as a hard cap, with 15 % held back.** An episode starts only if every model still to play it fits
+  at 1.5 times that model's dearest episode so far (before the first: `tokens_seen`, Opus 5.6's dearest audit episode
+  and an estimate for Terra; $20.38 and $15.50). A simulated episode's first attempt must fit inside $255; a real
+  event and a rerun may use the held-back $45. So simulated episodes are cut before any real event.
+- **The watchdog.** Each episode's cost is read after every turn from the tokens the endpoint reports. Within $1.50 of
+  the $300 the episode gets SIGTERM: it stops at its next model call and the round ends. Past $40 for one episode it
+  gets SIGUSR1, the runner's budget stop: the agent is not called again, the day runs out with the products it issued,
+  and the episode is finished and scored as it stood (the log's `harness.budget_stop` says at which turn and model
+  call). The budget stop leaves the runner's version at `runner-3`: it changes a log only when it fires, and then says
+  so.
 - **What the cap cannot see.** An endpoint does not report the tokens of failed requests, and a single turn can cost
-  more than the $1.50 margin. Set a spending limit of $100 on the key as well: that is the real guarantee.
-- **One run per model and episode.** A round says how two models did on the same few events. It is not a ranking.
+  more than the $1.50 margin. Set a spending limit of $300 on the key as well: that is the real guarantee.
+- **The ledger.** `runs/rounds/r1/ledger.jsonl` holds one line when an attempt starts (at its reserve) and one when it
+  ends (at its cost from the tokens). A crash keeps its reserve as spent. `run` again goes on where it stopped and never
+  plays a finished episode twice.
 
-## What a round buys
+## What an agent has on each track
 
-The last round's five episodes per model on `m2r2`, the prompt then in use, no seismic tools:
+- **Simulated tasks** (world v3s1, prompt p7-v3s1, presentation v3-present-2, desk v3-desk-6): V2's tools on the
+  simulated day (gauges, DARTs, bulletins, the forecast), plus the seismic desk: the seismograms (W and P bands) and
+  its tools for P picks, Mwp, a W-phase inversion and predicted arrivals. The awareness probe is asked after play, never
+  during it.
+- **Real events** (world v1, prompt p5): V1's desk, the same as every earlier release's real-event track. The real
+  day's tide gauges and DART buoys at the times their data became available, ComCat's earthquake solutions as they were
+  released (PTWC's own withheld), NTWC's bulletins with every sentence reporting a PTWC product taken out, the travel
+  times and the forecast tool. **No seismograms and no seismic desk.** PTWC had its own seismic analysis on the day; the
+  agent has only the solutions others published. No awareness probe: the prompt says the event is real.
 
-| Model | Tokens per episode (prompt, of which cached; output) | At $4 / $0.20 / $5 / $20 per million (input, cached, cache write, output) |
-|---|---|---:|
-| Claude Opus 5.5 | 5.82 M, 4.75 M; 0.10 M | $8.33 (4.00 to 18.82) |
-| GPT-6.1 Terra | 11.27 M, 8.51 M; 0.04 M | $16.33 at Claude's price; its own price is not known here |
+## What it costs
 
-This release plays Claude Opus 5.6 instead of 5.5 (the maintainer's choice, 2026-12-28). Its list prices are the same
-(read 2026-12-28), and 5.5's token use stands in for it until its first episode. Results for 5.6 are not comparable with
-the last release's 5.5 rows: the model, the seasons and the tools all differ.
+Prices read 2026-12-30, USD per million tokens (input, cached, cache write, output): Claude Opus 5.6 $4 / $0.20 / $5 /
+$20 (Anthropic's list); GPT-6.1 Terra $1 / $0.05 / $1.25 / $5 (OpenAI's, requests up to 272k input tokens; its longest
+V2 prompt was under 100k). Check them on the day.
 
-So $100 buys about three to five pairs, fewer if the seismic tools make episodes longer, which is likely. The reserves for the
-first pair are $12.49 for Opus and, at Claude's price, $24.49 for Terra. Episodes took 10 to 45 minutes each.
+| Per episode | Claude Opus 5.6 | GPT-6.1 Terra | Basis |
+|---|---:|---:|---|
+| Simulated, mean | $13.10 | $7.66-9.93 (plan $8.80) | Opus: the 4 audit episodes on V3 (Kuril-Kamchatka, desk-4, with the probe; $12.65-13.59). Terra: those tokens times the two models' token ratios on V2 (simulated, n 7) or on the real track (n 67) |
+| Simulated, 90th percentile | about $21 | about $12.6 | V2's spread for each model (90th percentile 1.60 and 1.27 times the mean) |
+| Real eval event, mean (19 events) | $3.05 (plan $4.87) | $2.13 (plan $2.34) | V1-era runs (`claude-v1c*`, `terra-v1c*`, 3 runs each, prompt p5) at today's prices. Plan: times 1.6 for Opus (how 5.6 spends against 5.5 is not measured on this track; Opus 5.6 on V3 spent 1.6-1.8 times Opus 5.5 on V2, desk included) and 1.1 for Terra |
+| Real eval event, 90th percentile | $9.69 (max $14.45, Kamchatka 2025) | $4.67 (max $5.93) | the same runs |
+
+The 19 eval events cost $57.88 (Opus) and $40.42 (Terra) at the V1-era tokens, $92.6 and $44.5 with the plan's factors.
+The dev smoke event (Haida Gwaii 2012) cost $3.57 and $2.78.
+
+**What fits.** $255 less the real events (the dev smoke event and the 19 eval events, $105 at the V1-era tokens, $146
+with the factors) leaves $109-150: 4 to 6 simulated pairs at $21.90 a pair, the smoke's included. `plan` expects 5 at
+the factors: the smoke's and one per other region, with the quiet pair the first to go. The useful size for the
+simulated comparison does not fit: a 95 % interval of ±0.10 on the difference of the two models' mean scores needs 15,
+27 or 45 main-set pairs (a paired standard deviation of 0.18, as V2's six pairs, 0.25 or 0.33), $330-990 for the
+simulated pairs alone and $380-1,140 with the 15 %. The round is not stretched to reach it.
+
+**What the round can say.** On 5 main-set pairs (t, 4 degrees of freedom) a model's mean score is known to ±0.20 (a
+standard deviation of 0.16, V2's Opus) to ±0.31 (0.25), and the difference of the two to ±0.22 (0.18) to ±0.41 (0.33);
+on 4 pairs ±0.25-0.40 and ±0.29-0.52; on 6 ±0.17-0.26 and ±0.19-0.35. V2's difference, 0.14, would not be resolved.
+The real track is one run per model on 19 events whose cost sits in four of them (below); V1-era runs give the spread
+of one run: on PTWC's seven zones Opus 5.5 cost 2.31-2.93 de over three runs and Terra 4.66-5.42, on all 46 zones
+pooled eval S 0.48-0.55 and −0.03 to 0.10. Read a difference against that spread, event by event.
 
 ## The order of episodes
 
-The order decides what is left when the money runs out. The config's order is:
+The order decides what is left when the money runs out. The config's order:
 
-1. `m2r3` threat (train), 2. `m3pc2` threat (held out), 3. `m2r3` advisory, 4. `m3al2` threat (held out), 5. a
-`m2r3` quiet task, 6. `m3pc2` advisory (held out).
+1. **The smoke pairs.** Haida Gwaii 2012 (dev; PTWC warned Hawaii) and the first `m2r3` main-set task. `run --go
+   --max-pairs 2` plays these and stops. A smoke pair counts if nothing changes after it; if something does, `exclude`
+   takes it out (its cost stays spent).
+2. **The 19 eval real events**, in `data/v1/events.json` order. The maintainer reserved them for the comparison with
+   PTWC's real warnings (2026-12-30, `docs/v3/PLAN.md`): no prompt or setting is chosen on them.
+3. **One main-set task per region**: `m3pc2`, `m3jt2`, `m3ca2`, `m3al2` (`m2r3`'s is the smoke's).
+4. **One quiet task** (`m2r3`): it fits at the V1-era costs, not at the plan's factors.
+5. **A second pass**, one main-set task per region, as the budget allows (`plan` expects none of it).
 
-Threat episodes come early because they carry almost all of idle's regret, so they decide the score and ρ. A held-out
-zone comes second, because the last release had no model result on one. This is a stratified pick, not a random sample:
-the README and the card must say so, and the references are given on the same episodes.
+A simulated pick takes the next main-set tasks of its season in the season's index order (the generator's, fixed
+before any label), with no stratum filter, so each region's tasks are drawn like a sample of its main set. Ties to
+nothing in the scores: the episodes are fixed by the selection and this order alone, before any model runs.
 
 **Only selected tasks.** The round plays tasks of the task selection (see "The main score" below) and never a dropped
-one. A pick takes main-set tasks unless it says `"set": "quiet"`; the fifth pick does, and its task is scored in the
-quiet row only, never in the headline. Each pick takes the next tasks of its season, set and stratum, in the season's
-index order, that no earlier pick took. The episodes are therefore fixed by the selection and that order alone, before
-any model runs and whatever any reference or model scores, and both models play the same ones. `plan` and `run` take
-the selection with `--selection` and refuse without it or on a season it does not hold; `plan` prints how many main
-and quiet tasks each model plays (`tasks_per_model`). The set never reaches the runner: the command passes none, so
-the prompt, the desk and the run's logs do not carry it. The ledger records the selection's SHA-256, and `run` refuses a
-ledger started with another selection.
+one. A pick takes main-set tasks unless it says `"set": "quiet"`; that task is scored in the quiet row only, never in
+the headline. `plan` and `run` take the selection with `--selection` and refuse a simulated pick without it or on a
+season it does not hold; `plan` prints how many tasks of each kind each model plays (`tasks_per_model`) and the
+expected cost (`expected`). The set never reaches the runner: the command passes none, so the prompt, the desk and the
+run's logs do not carry it. The ledger records the selection's SHA-256, and `run` refuses a ledger started with another
+selection.
 
-## Before a round
+## Failures, fixed before the round
 
-- The seasons are final, their `play` rows exist (the strata are read from them) and they passed their gates.
-- The task selection is made (release checklist, step 1): the round picks from it.
-- The prompt and the presentation with the seismic tools are final. Put the prompt version in `prompt_version`. A
-  finished episode with another version is recorded as failed.
-- Both models' prices are in the config, from the providers' price pages on the day. `run` refuses while one is null.
-- One smoke episode by the maintainer on a cheap model, with the leak checks read by a person.
-- The key is in the environment of the shell that starts the round. The script does not read it.
+| Class | What | What happens |
+|---|---|---|
+| The model's (scored) | Every episode that ends at the horizon or at one of the session's caps (turn cap, tool cap) with no error, whatever the agent did: replies with no tool call, refusals, invalid tool arguments, the per-turn cap. The budget stop (`finished: episode cap`). | Kept and scored. Never rerun. |
+| Infrastructure (rerun once) | The endpoint fails after the runner's own retries (APIError); the process is interrupted; the runner crashes or writes no result row; a tool answer in the log is an internal error (the tool failed inside the desk; the agent was shown a generic error). A crash with no end line counts here too. | The round stops for a person to look. `run` again plays that model's episode once more as attempt 2, after moving attempt 1's log to `runs/rounds/r1/failed/<episode>.<tag>.a1.json` (with its side file). Its cost stays spent and its ledger lines stay. A second infrastructure failure takes the pair out of every comparison. |
+| Void | An infrastructure failure before any token (a wrong key or address). | No cost; the round stops; fix it and run again. |
+| Not a result | A finished episode with another prompt version. | The round stops; the pair is out. |
+| Round cap | The watchdog stopped an episode near $300. | `stopped: round cap`; the round ends. |
+
+## Before the round
+
+- The joined gate and the brute-force check have passed, every task is labelled, the task selection is made
+  (release checklist, step 1), and the coordinator has given the go after the maintainer has seen the plan.
+- The picked episodes' season roots and seismic fields are on the laptop (from the transfer bucket), with the desk's
+  secret file, ga-wphase's Green's-function database and the interpreter that has ga-wphase.
+- The prices in the config are checked against the providers' pages on the day; the key has a $300 spending limit.
+- `plan` prints `missing: []` and `expected.real_fits: true`.
+
+## The smoke check
+
+After `run --go --max-pairs 2`, before the rest:
+
+1. `status`: two complete pairs; the ledger's costs against the endpoint's own reported cost (`usage.cost_usd`).
+2. `score-logs --season m2r3 --runs runs/m2r3-<tag> --tag <tag> --selection $SEL` for both tags: the logs are taken
+   (world v3s1, p7-v3s1, v3-present-2, v3-desk-6, `runner-3`, the side file) with no warning, and the task is in the
+   main row.
+3. The real track: both runner rows of Haida Gwaii have C and S; `scripts/v3_ptwc_warnings.py --runs runs/refs-v1c
+   runs/v3real-<tag> ... --split dev --markdown` gives its row.
+4. The dataset and the Space on a scratch copy of `hub/v3/release.json` whose `m2r3` model runs and real track include
+   the smoke runs: `hub_seasons.py check-config`, `hub_dataset.py ... --allow-placeholders`, `hub_space.py`; the
+   replays match their logs (`hub_space_v2.log_issues` clean) and show nothing hidden.
+5. A person reads both models' transcripts of the smoke pairs for the stop rules below.
 
 ## Commands
 
+The key stays in its file on the laptop. It is read by `$(cat ...)` inside the one command that calls the models,
+set in that command's environment only, and taken by run_episode.py from there (it redacts it from every error). It
+is never on a box, in a log, in the ledger or in the repo; the round script only checks that it is set.
+
 ```bash
+KEY=<key file outside the repo>
 SEL=<hidden>/selection.json
-.venv/bin/python scripts/v3_model_round.py plan --selection $SEL                   # episodes, tasks per model, reserves, what is missing
-.venv/bin/python scripts/v3_model_round.py run --selection $SEL --base-url https://<endpoint>/v1   # prints the first commands
-.venv/bin/python scripts/v3_model_round.py run --selection $SEL --base-url https://<endpoint>/v1 --go
-.venv/bin/python scripts/v3_model_round.py status                                  # spending, pairs, the config's model_runs
+DESK="--desk-secret-file <secret> --wphase-gf <prem_ocean_z.h5> --wphase-python <ga-wphase venv>/bin/python"
+URL=https://<endpoint>/v1
+.venv/bin/python scripts/v3_model_round.py plan --selection $SEL                         # episodes, costs, what is missing
+.venv/bin/python scripts/v3_model_round.py run --selection $SEL --base-url $URL $DESK     # prints the commands, no model
+TSUNAMI_API_KEY="$(cat $KEY)" .venv/bin/python scripts/v3_model_round.py run --selection $SEL --base-url $URL $DESK \
+    --go --max-pairs 2                                                                    # the smoke pairs, then check
+TSUNAMI_API_KEY="$(cat $KEY)" .venv/bin/python scripts/v3_model_round.py run --selection $SEL --base-url $URL $DESK --go
+.venv/bin/python scripts/v3_model_round.py status                                        # spending, pairs, model_runs, real_runs
+.venv/bin/python scripts/v3_model_round.py exclude --selection $SEL --episode <id> --reason "<why>"
 for S in <each season in status>; do for T in claude-opus-5-6 gpt-6.1-terra; do
   .venv/bin/python scripts/v2_season_report.py score-logs --season $S --runs runs/$S-$T --tag $T --selection $SEL; done; done
+.venv/bin/python scripts/v3_ptwc_warnings.py --runs runs/refs-v1c runs/v3real-claude-opus-5-6 runs/v3real-gpt-6.1-terra \
+    --out runs/rounds/r1/ptwc_warnings.json --markdown
 ```
 
-`status` prints the `model_runs` lines for `hub/v3/release.json`, listing only seasons with a complete pair. Take a
-broken pair's log out of the run folder before the dataset is built (move it to `runs/rounds/<round>/incomplete/`).
-A second round is a copy of the config with another `round` name and later picks; its $100 is a new decision.
+`status` prints the `model_runs` lines for `hub/v3/release.json` (seasons with a complete pair) and the `real_runs` to
+add to its real track. A second round is a copy of the config with another `round` name and later picks; its money is
+a new decision.
+
+## PTWC's real warnings
+
+The release's human reference: what the Pacific Tsunami Warning Center really issued on the real events (R5, its real
+products at their real issue times, `operator.json`), scored like a player. It is named "PTWC's real warnings"; it is
+not a human score. There is no human score on simulated tasks and no human player in V3.
+
+**The definition** (fixed 2026-12-30, before the release round). Reading `ptwc-us7-1`, `scripts/v3_ptwc_warnings.py`:
+
+- **Zones:** the seven zones PTWC warns directly, the US states and territories in its area: HI-HILO, HI-KAWAIHAE,
+  HI-KAHULUI, HI-HONOLULU, HI-NAWILIWILI, GU-APRA and AS-PAGOPAGO. Elsewhere PTWC's products are advice to national
+  centres, which decide for themselves, so R5 scored on all 46 zones overstates its cost.
+- **Scoring:** v1c-1 with the current `zones.json` weights and truth, each log's products scored again on those seven
+  zones only.
+- **Headline:** the 19 eval events. Dev and the showcase are reported apart.
+- **Per event**, for R5, each model, R0 (idle) and R3 (the forecast rule): the cost, its misses and its false alarms
+  (de), the first warning time (minutes after the origin of the first product that puts one of the seven zones at
+  warning or above; the first advisory too) and the highest level issued there.
+
+**State beside it:**
+
+- It is scored in hindsight against the gauges: the truth is what the gauges recorded, which PTWC could not know when
+  it warned.
+- Kamchatka 2025 is 91 % of the eval idle cost on these zones (5.76 of 6.31 de); Maule 2010 and Kamchatka 2025 are
+  97 % of R5's cost.
+- PTWC warned with the data and the public-safety policy of the day, and it warns by state or territory, not by
+  harbour: one warning for Hawaii covers all five Hawaii zones.
+- The cost of a needless warning hour is the evacuation cost of decision D2 (`docs/weights-d2.md`), an estimate; R5's
+  cost is nearly all false alarms, so it moves with that estimate.
+- The models may remember these events from their training data.
+- It covers no simulated task and is not on the 0-1 scale.
+
+**Defined after a look.** The coordinator had looked at the V1-era runs before this definition was written: on the
+seven zones, eval cost R5 24.65 de (1.85 misses, 22.80 false alarms), Claude Opus 5.5 2.3-2.9, GPT-6.1 Terra 4.7-5.4,
+idle 6.31.
+
+**Recomputed independently.** The script above scores each log's products again with the scorer, rather than summing
+the logs' stored `per_zone` costs as the coordinator's check did. On `runs/refs-v1c` and the six V1-era model runs the
+two agree to 1e-9 de (the weights have not changed since), eval:
+
+| Player (eval, 19 events) | Cost (de) | Misses | False alarms |
+|---|---:|---:|---:|
+| R0 (idle) | 6.307 | 6.307 | 0.000 |
+| R3 (forecast rule) | 6.075 | 3.502 | 2.574 |
+| R5, PTWC's real warnings | 24.649 | 1.847 | 22.802 |
+| Claude Opus 5.5, 3 runs | 2.934 / 2.907 / 2.314 | 2.035 / 2.114 / 1.462 | 0.899 / 0.793 / 0.852 |
+| GPT-6.1 Terra, 3 runs | 5.415 / 4.661 / 5.031 | 1.067 / 1.159 / 0.979 | 4.347 / 3.502 / 4.052 |
+
+Per event (V1-era; 11 of the 19 events have no level and no cost on these zones from any player: Ecuador 2016, New
+Ireland 2016, Loyalty 2021, Mindanao 2023, Sand Point 2025, the Kamchatka foreshock 2025, Davao 2025, Aomori 2025,
+Tonga 2026, Sanriku 2026, Rat Islands 2026). Cost in de (misses / false alarms), the first warning in minutes after
+the origin, the highest level; the models' three runs as ranges:
+
+| Event | Idle | R3 | R5 | Claude Opus 5.5 | GPT-6.1 Terra |
+|---|---:|---|---|---|---|
+| Pisco 2007 | 0.004 | 0.004, none | 0.044 (0.004 / 0.040), advisory at 39 | 0.002-0.003, advisory | 0.004-0.006, advisory |
+| Samoa 2009 | 0.501 | 0.469, major warning at 74 | 0.268 (0.133 / 0.135), warning at 16 | 0.145-0.168, major warning at 14.5 | 0.177-0.214, major warning at 14-15 |
+| Maule 2010 | 0.024 | 2.298, major warning at 776 | 15.196 (0.006 / 15.189), warning at 251 | 0.687-0.805, warning at 790 | 1.231-1.511, warning at 652-745 |
+| Illapel 2015 | 0.017 | 0.012, advisory | 0.357 (0.002 / 0.355), advisory at 150 | 0.024-0.039, warning at 926-930 | 0.284-0.349, warning at 904-907 |
+| Michoacán 2022 | 0.000 | 0.000, none | 0.000, none | 0.000, none | 0.002-0.006, advisory |
+| Kamchatka 2025 | 5.762 | 3.292, major warning at 297 | 8.779 (1.702 / 7.077), warning at 78 | 1.369-2.023, warning at 67-239 | 2.931-3.409, major warning at 38-55 |
+| Kamchatka M7.8 2025 | 0.000 | 0.000, none | 0.000, none | 0.000-0.002, none or advisory | 0.007-0.008, advisory |
+| Sarangani 2026 | 0.000 | 0.000, none | 0.006 (0.000 / 0.006), advisory at 13 | 0.000, none | 0.000, none |
+
+The release round replaces the model rows with Claude Opus 5.6 and GPT-6.1 Terra, one run each; R0, R3 and R5 stay.
 
 ## Scored minutes
 
@@ -181,5 +325,7 @@ rule R3 0.05. V3's will differ (the seismic desk, world 7, new seasons); quote t
 
 ## Stop rules
 
-Stop the round and ask the maintainer when: a tool output or prompt is found to hint that the event is not real; a
-tool fails for a reason that is not the model's; or the first pair costs more than $40.
+Stop the round and ask the maintainer when: a tool output or prompt is found to hint that a simulated event is not
+real; a tool fails for a reason that is not the model's (an infrastructure failure of the desk, before any rerun);
+a smoke pair costs more than $60; or the spending after the 19 real events is above $200 (the plan expects
+$127-168 by then, both smoke pairs included).

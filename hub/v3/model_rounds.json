@@ -1,26 +1,37 @@
 {
- "note": "Paired model rounds on the simulated seasons (scripts/v3_model_round.py, docs/v3/model-runs.md). Every model plays the same episodes, one pair at a time in the order of picks, until the cap would be passed. A price or prompt version that is null stops a run. Picks are tasks of the task selection (--selection, hidden): main-set tasks unless a pick says \"set\": \"quiet\", never a dropped task; a quiet task is scored in the quiet row only. Prices are USD per million tokens; Anthropic's are its list prices for Claude Opus 5.6 as read on 2026-12-28: check them on the day, and enter the endpoint's own price for the second model. tokens_seen comes from the last round; for Claude Opus 5.6 it is Claude Opus 5.5's use, a first estimate only.",
+ "note": "The release model round (scripts/v3_model_round.py, docs/v3/model-runs.md). Every model plays the same episodes, one pair at a time in the order of picks. Hard cap 300 USD; a simulated episode's first attempt must fit inside the cap less hold_back (15 %), real-event episodes and reruns may use the held-back part, so simulated episodes are cut before any real event. Picks: a dev real event and the first simulated task are the smoke pairs (run --max-pairs 2, then check end to end); then the 19 eval real events (V1's track: world v1, prompt p5, no seismic desk, no probe); then main-set tasks one per region, a quiet task, and a second pass, as the budget allows. Simulated picks are tasks of the task selection (--selection, hidden), main unless a pick says quiet, never dropped. Prices are USD per million tokens, read 2026-12-30 (Claude Opus 5.6: Anthropic's list prices; GPT-6.1 Terra: OpenAI's prices for requests up to 272k input tokens, 30-minute cache writes): check them on the day. tokens_seen: Claude Opus 5.6's dearest audit episode on V3 (with its probe); GPT-6.1 Terra's is that episode scaled by the two models' token ratios on V1's real track, an estimate. expected_usd (per episode, for plan only): Opus 5.6 on V3 from the audit mean; on the real track V1-era Claude Opus 5.5 tokens at today's prices times 1.6 (the Opus 5.5 to 5.6 change in spending is not measured there); Terra from its V1-era tokens times 1.1 on the real track and from the token ratios on V3.",
  "round": "r1",
- "cap_usd": 100.0,
- "episode_cap_usd": 30.0,
+ "cap_usd": 300.0,
+ "hold_back": 0.15,
+ "episode_cap_usd": 40.0,
  "turn_reserve_usd": 1.5,
  "reserve_factor": 1.5,
- "prompt_version": null,
+ "prompt_version": "p7-v3s1",
+ "real_prompt_version": "p5",
  "reasoning_effort": "high",
  "models": [
   {"tag": "claude-opus-5-6", "model": "anthropic/claude-opus-5-6",
    "usd_per_mtok": {"input": 4.0, "cached": 0.2, "cache_write": 5.0, "output": 20.0},
-   "tokens_seen": {"input": 501, "cached": 4753239, "cache_write": 1061716, "output": 103237}},
+   "tokens_seen": {"input": 558, "cached": 5720192, "cache_write": 2160695, "output": 81788},
+   "expected_usd": {"sim": 13.10, "real": 4.87}},
   {"tag": "gpt-6.1-terra", "model": "gpt-6.1-terra",
-   "usd_per_mtok": {"input": null, "cached": null, "cache_write": null, "output": null},
-   "tokens_seen": {"input": 971, "cached": 8505312, "cache_write": 2759461, "output": 41456}}
+   "usd_per_mtok": {"input": 1.0, "cached": 0.05, "cache_write": 1.25, "output": 5.0},
+   "tokens_seen": {"input": 1116, "cached": 13042037, "cache_write": 7519218, "output": 56433},
+   "expected_usd": {"sim": 8.80, "real": 2.34}}
  ],
  "picks": [
-  {"season": "m2r3", "stratum": "threat", "n": 1},
-  {"season": "m3pc2", "stratum": "threat", "n": 1},
-  {"season": "m2r3", "stratum": "advisory", "n": 1},
-  {"season": "m3al2", "stratum": "threat", "n": 1},
+  {"track": "real", "events": ["2012-10-28-haida-gwaii"]},
+  {"season": "m2r3", "n": 1},
+  {"track": "real", "split": "eval", "n": 19},
+  {"season": "m3pc2", "n": 1},
+  {"season": "m3jt2", "n": 1},
+  {"season": "m3ca2", "n": 1},
+  {"season": "m3al2", "n": 1},
   {"season": "m2r3", "set": "quiet", "n": 1},
-  {"season": "m3pc2", "stratum": "advisory", "n": 1}
+  {"season": "m2r3", "n": 1},
+  {"season": "m3pc2", "n": 1},
+  {"season": "m3jt2", "n": 1},
+  {"season": "m3ca2", "n": 1},
+  {"season": "m3al2", "n": 1}
  ]
 }

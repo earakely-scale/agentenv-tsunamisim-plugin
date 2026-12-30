@@ -136,3 +136,8 @@ here. Every check that failed stays on this list, with what was changed after it
   The agent did not see them.
 - **The real-event track** has few threatening events, applies present-day gauge delays to old events, and has no
   seismic desk.
+- **PTWC's real warnings** (the real products, scored on the seven US zones PTWC warns directly) are scored in
+  hindsight against the gauges, with costs that price a needless warning hour at an estimated evacuation cost. PTWC
+  warned with the data and public-safety policy of the day, and by state or territory, not by harbour. Kamchatka 2025
+  carries 91 % of the eval idle cost on those zones. The models may remember these events. The comparison covers no
+  simulated task and is not on the 0-1 scale.

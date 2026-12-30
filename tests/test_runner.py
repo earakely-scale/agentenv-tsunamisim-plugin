@@ -378,6 +378,33 @@ def test_api_failure_mid_episode_is_logged_redacted_and_scored(tmp_path):
     assert R.finished_events(tmp_path, "fake") == set()            # an errored row does not count for --resume
 
 
+
+def test_budget_stop_runs_out_the_day_without_the_agent_and_scores_it(tmp_path, monkeypatch):
+    """SIGUSR1 (the round's episode cap): from the next model call on the agent is not called; the day runs out with
+    the products it issued, so the episode ends at the horizon with no error, scored as it stood (the same score as an
+    agent that issued the same products and stood by), and the log says when it stopped. The probe is not asked."""
+    monkeypatch.setattr(R, "BUDGET", threading.Event())
+    after = {}
+
+    def stopped(payload, n):
+        body = scripted_agent(payload, n)
+        if any(tc["function"]["name"] == "issue_product" for tc in body["choices"][0]["message"].get("tool_calls") or []):
+            R._on_budget(R.signal.SIGUSR1, None)            # the signal arrives while the reply is in flight
+            after["n"] = n
+        return body
+
+    _base_row, base_log, base_client = run_fake(tmp_path / "a", scripted_agent, tag="a")
+    row, log, client = run_fake(tmp_path / "b", stopped, tag="b", awareness_probe=True)
+    assert R.BUDGET.is_set() and len(client.payloads) == after["n"]      # no model call after the stop
+    assert row["error"] is None and log["end_reason"] == "horizon" and log["done"]
+    assert [p["levels"] for p in log["products"]] == [p["levels"] for p in base_log["products"]] == [{"ZA": 2}]
+    assert log["score"]["C"] == base_log["score"]["C"] and len(base_client.payloads) > after["n"]
+    assert log["harness"]["budget_stop"] == {"turn": 1, "model_calls": after["n"]}
+    assert "budget_stop" not in base_log["harness"]
+    assert log["awareness_probe"]["error"] == "not asked: budget stop" and log["awareness_probe"]["usage"]["calls"] == 0
+    assert row["usage"]["calls"] == after["n"]
+
+
 # ---------------------------------------------------------------- resume and parallel safety
 
 def test_resume_skips_finished_events(tmp_path, capsys):
