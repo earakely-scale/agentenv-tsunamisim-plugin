@@ -3646,6 +3646,52 @@ the coordinator; the labelling's second step waits for it.**
 whole check stops at $25. If the box is taken back during B, it is relaunched once; after that, the coordinator
 decides. The cost counts in the labelling job's $740.
 
+### World 7: the brute-force choice (2026-12-30, recorded before any run)
+
+The box `tsunamisim-v3-seis-spot-18` (c7a.16xlarge, one-time spot, us-west-2b, launched 18:03Z) runs the job
+`v2rebuild/inputs/spot/bf7/job.sh` (sha256 `8a2d4748…`) with `select7.py` (`f2ad07dc…`) and world 6's `ident.py`
+(`7c23bd89…`). Its code is `code_644528d0.tgz` (git archive of 644528d0's `src` and `scripts`, sha256
+`9c7b3594…`). Its data is `data_298493e8.tgz`, whose `data/` tree is the same as 644528d0's. The commits on
+`v3-integration` after 644528d0 (0d93dbb3, ffc9a356, d8d1b00a) change only `tsunamisim_core/dart.py` and
+`tsunamisim_v2/dartsim.py`, which write DART files and are never called on the oracle's path. Its inputs are those of
+the seis7 build, each file checked against `inputs.sha256`. It rebuilt the five zones' response caches, and each
+cache file equals m3-2's. It uses the five final seasons as built (gen parts checked against `gen.json`, then the
+seis7 tars of 500–519 and seis7's `season.json`). The inputs hash to every season's `season.json`, and every row of
+500–519 has its seismic entry and no oracle entry. To fit the disk, the box's own copy keeps only the event folders of
+episodes 500–599. Nothing of the chosen episodes was touched.
+
+**The G6 runs** (`v3_seis_g6_world.py`, pruned at 50 nats, desk `v3seis-world-7+seis-config-5`) cover episodes
+500–519 of `m2r3`, `m3jt2`, `m3ca2`, `m3al2` and `m3pc2`: 100 episodes, the truth kept at every stage in all 100.
+The seismic term reads only the seismic records. The event loader also parses the episode's DART files, which are
+the built (dartsim-3) ones at this point, but nothing in G6 uses them. Stages ending with more than one row kept:
+none in 16 episodes, one in 56, two in 17, three in 8, four in 3. Episodes with a clipped channel: 76. No episode was
+chosen twice, so the second ordering replaced none, and 520–539 were not needed.
+
+| Episode | How it was chosen | Such stages | Clipping | Truth row | Row set (s / s′; from s, from s′, fill) | sha256 of the rows file |
+|---|---|---|---|---|---|---|
+| **`m3pc2` 500** (Peru–Chile) | The most such stages among the 20 Peru–Chile episodes: 500, 513 and 514 tie at four; the lower index | 4 | none | 55 | minute 6 / 5; 99, 40, 10 | `69a890b3c4e0e5e68e9f62e5edab1884dfebf609f24fab5db7d65ea8325fafed` |
+| **`m3pc2` 514** (clipped, by rows kept) | Of the 76 with a clipped channel: the most such stages (only 514 has four) | 4 | 1 channel, 167 samples | 13,538 | minute 6 / 5; 99, 50, 0 | `9b2ee0aa03ff0ed82ffc0a2951d8e438450c813c9e757d1791cead746aae570a` |
+| **`m2r3` 519** (clipped, by clipping) | Of the 20 with a clipped channel and at least two such stages: the most clipped channels | 2 | 7 channels, 1,588 samples | 12,469 | minute 4 / 3; 99, 0, 50 | `0cefa31cc9c3a4d279416d24114a294e2ce4017b03b4100165ce3cd300ee9c71` |
+
+In `m2r3` 519 every row alive at minute 3 is still alive at minute 4: s′ dropped none, so the rule fills the set
+with the next 50 rows at s. In each case the truth row equals the manifest's. `selection.json` has sha256
+`573c23e7…`. The rows files and the G6 runs are in `v2rebuild/bf7/sel/`. The choice was checked again on the laptop
+from the uploaded G6 runs: the same three episodes and the same sha256s.
+
+**Before the runs.** The job waits for `v2rebuild/bf7/go.json`, written after this section is pushed. That file names
+this selection's sha256 and the merge script (`v2rebuild/inputs/spot/bf7/merge.sh`). The job also waits for `m3pc2`'s
+and `m2r3`'s dart4 `files.json`. For each chosen episode the merge script joins the row as the labelling joins it,
+with a61ffa6f's `rowmerge.py` (sha256 `4ec49603…`), in the labelling's order:
+
+1. the built row from the gen parts;
+2. the dart4 overlay without its rows, and its row set apart;
+3. the seis7 tar again;
+4. seis7's `season.json`.
+
+`rowmerge.py` checks the three rows against each other and `files.json`, and checks every file of the joined row on
+disk, DART files included. Any failure stops the job. Then the three runs start, with the two plumbing checks
+(`ident.py`, 12 rows, and the 6-row run) on `m2r3` 519 beside them, as on world 6.
+
 ## Option A: unmodelled stations served as no data (desk `v3-desk-5`; approved 2026-12-28)
 
 **What.** The stores reach from about 5 to 90 degrees. A station nearer to every unit or farther from every unit
