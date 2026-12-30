@@ -1599,67 +1599,51 @@ def trigger_basis_bad(doc: dict) -> int:
 
 
 def dart_explain(old: dict, new: dict, models: list[dict]) -> dict:
-    """Every difference between two DART files of one station made from the same rows (an old and a new release
-    model), sorted into the kinds the dartsim-4 fix allows, given the episodes the emulator built (``episodes_model``).
+    """Two DART files of one station made from the same rows, an old release model's and dartsim-4's, checked against
+    the episodes the emulator built (``episodes_model``; ``_known_episodes``).
+
+    Every row of the new file (changed or not):
+    - a 1-min sample comes out at max(its time, the trigger of the episode covering it, the earliest if several) plus
+      the latency, a 15-s sample at its time plus the latency (``release_bad`` otherwise, ``release_early`` among
+      them if earlier); a 1-min sample no episode covers is ``outside_episodes``;
+    - trigger_utc is ``_expected_trigger`` (``trigger_bad`` otherwise); trigger_basis says "15-s burst" exactly when a
+      15-s sample is at trigger_utc (``trigger_basis_bad``).
 
     ``episodes_model`` keeps each trigger in whole seconds, but build_samples got the emulator's own time: a trigger
     less than 0.5 s after a 15-s sample time is stored on it, and its burst (``dartsim.burst_start``) then starts 15 s
     later than the stored time gives. So a stored trigger on the 15-s grid may stand for either burst start: the
-    episodes are taken as the variant (each such trigger's burst at the stored time or 15 s later) that leaves the
-    fewest changes unexplained, the stored times first on a tie (``known_trigger_plus15`` counts the episodes moved).
-    A later burst start only makes the early checks stricter (``new_early``, ``trigger_early``).
+    episodes are taken as the variant (each such trigger's burst at the stored time or 15 s later) with the fewest
+    rows and triggers off, the stored times first on a tie (``known_trigger_plus15`` counts the episodes moved).
 
-    The kinds (``_dart_explain_known``):
+    Every changed row (same timestamp, any field different) must keep its height and mode (only the release moved:
+    ``released_later``, ``released_earlier``; among the earlier ones ``withheld_before``, which the old model withheld
+    to the end of the window, and ``held_to_later_trigger``, which it released only with a later trigger), or be the 15-min / 1-min swap the new release order makes at that timestamp: the kept
+    sample is the one released first, the finer on a tie (``swap_to_15``, ``swap_to_1``). Anything else, a timestamp
+    on one side only, or any other field changed (``header_differ``) is ``unexplained``.
 
-    - backfill_release: a 1-min sample kept as it was but now released at a re-trigger's trigger + latency;
-    - fifteen_first: a timestamp whose 1-min sample a re-trigger now releases after the 15-min sample there, which
-      therefore comes out first and is kept (the 1-min sample was kept before);
-    - backfill_release_first, fifteen_first_first: the same for the first episode's own back-fill (before its
-      trigger), which the old model released live where it misread the first trigger (no 15-s burst in the record:
-      the 1-min run's start taken as the trigger);
-    - live_after_gap (``_first`` for the first episode): a 1-min sample kept as it was at or after its episode's
-      trigger, now released live (itself + latency, its own release) where the old model released it later: a gap in
-      the record split the run, and the old model held the part after the gap back to the next trigger's back-fill;
-    - a changed trigger_utc / trigger_basis (``trigger_changed``) is explained when the new trigger is a burst-less
-      1-min run's (basis "1-min run (no 15-s burst)") and equals the emulator's own trigger of an episode
-      (``build_samples`` now takes a burst-less run's trigger from the episode covering its start, never the run's
-      start), counted by the old basis (``trigger_old_none``, ``trigger_old_run``, ``trigger_old_burst``); or, where the
-      old trigger was such a run's start, when the new one is the candidate that comes first at or after the origin
-      because that run's trigger moved later (``trigger_next_candidate``, within ``trigger_old_run``). Anything else
-      is ``trigger_unexplained`` (and unexplained). Every change is listed in ``trigger_changes``;
-    - unexplained: anything else, including a change in any other field but the samples and a timestamp on one side
-      only.
-
-    Also counts each file's 1-min samples released before their episode allows (``old_early``, ``new_early``), the
-    new file's 1-min samples outside every episode (``outside_episodes``), and a new trigger_utc earlier than the
-    emulator's first own trigger at or after the origin, or announced with none (``trigger_early``; the old file's:
-    ``old_trigger_early``), or later than it (``trigger_late``, e.g. a burst-less run that starts after a gap), and a
-    trigger_basis that does not say "15-s burst" exactly when there is a 15-s sample at trigger_utc
-    (``trigger_basis_bad``; the old file's: ``old_trigger_basis_bad``)."""
+    A changed trigger_utc / trigger_basis is counted by the old basis (``trigger_old_none``, ``trigger_old_run``,
+    ``trigger_old_burst``) and listed in ``trigger_changes``. Also counted: the old file's 1-min samples released
+    before their episode allows (``old_early``) and its trigger before the emulator's first own trigger at or after
+    the origin (``old_trigger_early``), and a new trigger after that one (``trigger_late``, e.g. after a gap)."""
     known = _known_episodes(models)
-    best = _dart_explain_known(old, new, known)
+    lat = float(new.get("latency_s", D1.LATENCY_S))
+    best = _new_rows_check(new, known, lat)
     amb = [j for j, e in enumerate(models) if D1.epoch(e["trigger"]) % dartsim.DT15_S == 0.0]
-    if best["unexplained"] and amb:
+    if (best["release_bad"] or best["trigger_bad"] or best["outside_episodes"]) and amb:
         subsets = ([[j for b, j in enumerate(amb) if m >> b & 1] for m in range(1, 1 << len(amb))]
                    if len(amb) <= 6 else [amb])
         for sub in subsets:
             kv = [dict(k, trigger=k["trigger"] + dartsim.DT15_S) if j in sub else k for j, k in enumerate(known)]
-            r = _dart_explain_known(old, new, kv)
+            r = _new_rows_check(new, kv, lat)
             r["known_trigger_plus15"] = len(sub)
-            if (r["unexplained"], len(sub)) < (best["unexplained"], best["known_trigger_plus15"]):
+            cost = lambda x: (x["release_bad"] + x["trigger_bad"] + x["outside_episodes"], x["known_trigger_plus15"])
+            if cost(r) < cost(best):
                 best = r
-    return best
-
-
-def _dart_explain_known(old: dict, new: dict, known: list[dict]) -> dict:
-    """``dart_explain`` given the emulator's episodes as the release model takes them (``_known_episodes``)."""
-    lat = float(new.get("latency_s", D1.LATENCY_S))
-    res = {"rows": len(new.get("samples", [])), "changed": 0, "backfill_release": 0, "fifteen_first": 0,
-           "backfill_release_first": 0, "fifteen_first_first": 0, "live_after_gap": 0, "live_after_gap_first": 0,
-           "known_trigger_plus15": 0, "unexplained": 0, "header_differ": 0,
-           "old_early": 0, "new_early": 0, "outside_episodes": 0, "trigger_changed": 0, "trigger_old_none": 0,
-           "trigger_old_run": 0, "trigger_old_burst": 0, "trigger_next_candidate": 0, "trigger_unexplained": 0,
-           "trigger_early": 0, "trigger_late": 0, "examples": [], "trigger_changes": []}
+    known = best.pop("known")
+    res = {"rows": len(new.get("samples", [])), "changed": 0, "released_later": 0, "released_earlier": 0,
+           "withheld_before": 0, "held_to_later_trigger": 0, "swap_to_15": 0, "swap_to_1": 0, "unexplained": 0, "header_differ": 0, **best,
+           "old_early": 0, "trigger_changed": 0, "trigger_old_none": 0, "trigger_old_run": 0, "trigger_old_burst": 0,
+           "trigger_late": 0, "examples": [], "trigger_changes": []}
     trig_keys = ("samples", "trigger_utc", "trigger_basis")
     ha = {k: v for k, v in old.items() if k not in trig_keys}
     hb = {k: v for k, v in new.items() if k not in trig_keys}
@@ -1674,77 +1658,121 @@ def _dart_explain_known(old: dict, new: dict, known: list[dict]) -> dict:
     tn = D1.epoch(new["trigger_utc"]) if new.get("trigger_utc") else None
     own = [k["trigger"] for k in known if k["trigger"] >= origin - 0.5]
     first_own = min(own) if own else None
-    if tn is not None:
-        if first_own is None or tn < first_own - 0.5:
-            res["trigger_early"] += 1
-        elif tn > first_own + 0.5:
-            res["trigger_late"] += 1
+    res["trigger_late"] = int(tn is not None and first_own is not None and tn > first_own + 0.5)
     res["old_trigger_early"] = int(to is not None and (first_own is None or to < first_own - 0.5))
     res["trigger_basis_bad"] = trigger_basis_bad(new)
     res["old_trigger_basis_bad"] = trigger_basis_bad(old)
     if (old.get("trigger_utc"), old.get("trigger_basis")) != (new.get("trigger_utc"), new.get("trigger_basis")):
         res["trigger_changed"] += 1
         ob = old.get("trigger_basis")
-        kind = None
-        if tn is not None and new.get("trigger_basis") == RUN_BASIS and any(abs(tn - k["trigger"]) < 0.5 for k in known):
-            kind = {None: "trigger_old_none", RUN_BASIS: "trigger_old_run", "15-s burst": "trigger_old_burst"}.get(ob)
-        elif tn is not None and ob == RUN_BASIS and to is not None:
-            kt = [max(to, k["trigger"]) for k in known if k["start"] - 1.0 <= to <= k["end"] + 1.0]
-            at = {D1.epoch(s[0]): s[2] for s in new.get("samples", [])}
-            cand = (any(abs(tn - k["trigger"]) < 0.5 for k in known) or at.get(tn) == 0.25
-                    or (new.get("trigger_basis") == RUN_BASIS and at.get(tn) == 1.0))
-            if kt and to < tn < min(kt) - 0.5 and cand:
-                kind = "trigger_old_run"
-                res["trigger_next_candidate"] += 1
+        kind = {None: "trigger_old_none", RUN_BASIS: "trigger_old_run", "15-s burst": "trigger_old_burst"}.get(ob)
         if kind is None:
-            kind = "trigger_unexplained"
-            res["unexplained"] += 1
-        res[kind] += 1
+            kind = "trigger_old_other"
+            res[kind] = res.get(kind, 0) + 1
+        else:
+            res[kind] += 1
         res["trigger_changes"].append({"kind": kind, "old_min": tm(to), "old_basis": ob, "new_min": tm(tn),
-                                       "new_basis": new.get("trigger_basis"), "first_own_min": tm(first_own)})
-    for name, doc in (("old_early", old), ("new_early", new)):
-        for t_, _h, mode, rel in doc.get("samples", []):
-            if mode != 1.0:
-                continue
+                                       "new_basis": new.get("trigger_basis"), "first_own_min": tm(first_own),
+                                       "ok": not best["trigger_bad"]})
+    for t_, _h, mode, rel in old.get("samples", []):
+        if mode == 1.0:
             r, _ = _own_release(D1.epoch(t_), known, lat)
-            if r is None:
-                res["outside_episodes"] += name == "new_early"
-            elif D1.epoch(rel) < r - 0.5:
-                res[name] += 1
+            res["old_early"] += r is not None and D1.epoch(rel) < r - 0.5
     A = {s[0]: s for s in old.get("samples", [])}
     B = {s[0]: s for s in new.get("samples", [])}
     if A.keys() != B.keys():
         res["unexplained"] += 1
         res["examples"].append({"kind": "timestamps", "only_old": len(A.keys() - B.keys()),
                                 "only_new": len(B.keys() - A.keys())})
-    origin = D1.epoch(new["origin_utc"])
+    withheld = origin + D1.WINDOW_AFTER_S + lat
     for t_ in sorted(A.keys() & B.keys()):
         o, n = A[t_], B[t_]
         if o == n:
             continue
         res["changed"] += 1
         t = D1.epoch(t_)
-        r1, j = _own_release(t, known, lat)
-        # released at its own episode's trigger + latency: a back-fill minute (before that trigger)
-        fill = r1 is not None and abs(r1 - known[j]["trigger"] - lat) < 0.5
-        sfx = "" if j else "_first"
-        if (fill and o[:3] == n[:3] and n[2] == 1.0 and abs(D1.epoch(n[3]) - r1) < 0.5
-                and D1.epoch(o[3]) < D1.epoch(n[3])):
-            res["backfill_release" + sfx] += 1
-        elif (fill and o[2] == 1.0 and n[2] == 15.0 and D1.epoch(n[3]) < r1 - 0.5
-              and D1.epoch(o[3]) <= D1.epoch(n[3]) + 0.5):
-            res["fifteen_first" + sfx] += 1
-        elif (r1 is not None and t >= known[j]["trigger"] - 0.5 and o[:3] == n[:3] and n[2] == 1.0
-              and abs(D1.epoch(n[3]) - r1) < 0.5 and D1.epoch(o[3]) > D1.epoch(n[3]) + 0.5):
-            res["live_after_gap" + sfx] += 1
+        ro, rn = D1.epoch(o[3]), D1.epoch(n[3])
+        if o[1:3] == n[1:3]:
+            if rn > ro + 0.5:
+                res["released_later"] += 1
+            elif rn < ro - 0.5:
+                res["released_earlier"] += 1
+                res["withheld_before"] += abs(ro - withheld) < 0.5
+                res["held_to_later_trigger"] += any(k["trigger"] > t + 0.5 and abs(ro - k["trigger"] - lat) < 0.5
+                                                    for k in known)
+            else:
+                res["unexplained"] += 1     # a release string that differs by less than a second
+            continue
+        r1, _ = _own_release(t, known, lat)
+        if o[2] == 1.0 and n[2] == 15.0 and r1 is not None and rn < r1 - 0.5:
+            res["swap_to_15"] += 1          # the 1-min sample there now comes out after the 15-min one
+        elif o[2] == 15.0 and n[2] == 1.0 and rn <= ro + 0.5:
+            res["swap_to_1"] += 1           # the 1-min sample there now comes out first (or with it: the finer)
         else:
             res["unexplained"] += 1
             if len(res["examples"]) < 5:
-                res["examples"].append({"kind": "row", "t_min": round((t - origin) / 60.0, 2), "modes": [o[2], n[2]],
-                                        "height_same": o[1] == n[1], "episode": j,
-                                        "release_min_after_t": [round((D1.epoch(o[3]) - t) / 60.0, 2),
-                                                                round((D1.epoch(n[3]) - t) / 60.0, 2)]})
+                res["examples"].append({"kind": "row", "t_min": tm(t), "modes": [o[2], n[2]],
+                                        "height_same": o[1] == n[1],
+                                        "release_min_after_t": [round((ro - t) / 60.0, 2), round((rn - t) / 60.0, 2)]})
     return res
+
+
+def _new_rows_check(new: dict, known: list[dict], lat: float) -> dict:
+    """The new file's own rows against the episodes (``dart_explain``): release_bad (a 15-min sample off its batch
+    release counted too), release_early, outside_episodes, trigger_bad, trigger_hidden_backfill, and ``known``."""
+    r = {"release_bad": 0, "release_early": 0, "outside_episodes": 0, "trigger_bad": 0, "trigger_hidden_backfill": 0,
+         "known_trigger_plus15": 0, "known": known}
+    for t_, _h, mode, rel in new.get("samples", []):
+        t, rl = D1.epoch(t_), D1.epoch(rel)
+        if mode == 0.25:
+            want = t + lat
+        elif mode == 1.0:
+            want, _ = _own_release(t, known, lat)
+            if want is None:
+                r["outside_episodes"] += 1
+                continue
+        else:
+            want = (math.floor(t / D1.BATCH_S) + 1) * D1.BATCH_S + lat
+        if abs(rl - want) >= 0.5:
+            r["release_bad"] += 1
+            r["release_early"] += rl < want
+    got = D1.epoch(new["trigger_utc"]) if new.get("trigger_utc") else None
+    want, alt = _expected_trigger(new, known, lat)
+    ok = lambda x: (x is None) == (got is None) and (x is None or abs(x - got) < 0.5)
+    r["trigger_bad"] = int(not ok(want) and not (alt is not None and ok(alt)))
+    r["trigger_hidden_backfill"] = int(not ok(want) and alt is not None and ok(alt))
+    return r
+
+
+def _expected_trigger(doc: dict, known: list[dict], lat: float) -> tuple[float | None, float | None]:
+    """trigger_utc as build_samples sets it from the emulator's episodes (core.dart ``_known_episodes``), read back
+    from the file: an episode's trigger is the earliest max(time, its trigger) over its event-mode samples (those
+    within its start - 1 s and end + 1 s), and the candidates are these and the starts of the 15-s groups from its
+    trigger to its end, the first one at or after the origin and within the search window (None if there is none).
+
+    The file keeps one sample per timestamp, so a 1-min back-fill minute released after the 15-min sample there is
+    not in it; it would set its episode's trigger to the trigger itself. Where such a minute may be missing (a
+    15-min sample at or before the trigger, inside the episode, released before trigger + latency) and no
+    event-mode sample is at or before the trigger, the second value is the trigger with that minute (else None)."""
+    origin = D1.epoch(doc["origin_utc"])
+    S = [(D1.epoch(s[0]), s[2], D1.epoch(s[3])) for s in doc.get("samples", [])]
+    groups = [g for g, _ in D1._groups(sorted(t for t, m, _ in S if m == 0.25), D1.BURST_GAP_S)]
+    lo, hi = origin, origin + D1.TRIGGER_SEARCH_S
+    out = []
+    for hidden in (False, True):
+        cands = []
+        for k in known:
+            a, b = k["start"] - 1.0, k["end"] + 1.0
+            ev = [max(t, k["trigger"]) for t, m, _ in S if m != 15.0 and a <= t <= b]
+            if hidden and not any(x <= k["trigger"] for x in ev) and any(
+                    m == 15.0 and a <= t <= k["trigger"] and rl < k["trigger"] + lat for t, m, rl in S):
+                ev.append(k["trigger"])
+            if ev:
+                cands.append(min(ev))
+                cands += [g for g in groups if k["trigger"] - 1.0 <= g <= b]
+        c = [x for x in cands if lo <= x <= hi]
+        out.append(min(c) if c else None)
+    return out[0], (out[1] if out[1] != out[0] else None)
 
 
 def dart_check(built_dir: Path, dest: Path, indices: list[int], season_dir: Path | None = None) -> dict:
@@ -1778,11 +1806,10 @@ def dart_check(built_dir: Path, dest: Path, indices: list[int], season_dir: Path
 
 
 def dart_check_passes(tot: dict) -> bool:
-    """Every change explained (samples and triggers), no early release and no early trigger left, every trigger_basis
-    true to the samples, nothing on one side only, no row out of place."""
-    return not any(tot.get(k, 0) for k in ("unexplained", "header_differ", "new_early", "outside_episodes",
-                                           "files_one_side", "rows_differ", "trigger_early", "trigger_unexplained",
-                                           "trigger_basis_bad"))
+    """Every sample of every new file at its own release and inside an episode, every trigger_utc and trigger_basis
+    as the episodes set them, every change explained, nothing on one side only, no row out of place."""
+    return not any(tot.get(k, 0) for k in ("unexplained", "header_differ", "release_bad", "outside_episodes",
+                                           "files_one_side", "rows_differ", "trigger_bad", "trigger_basis_bad"))
 
 
 def season_config(season_dir: Path) -> SeasonConfig:

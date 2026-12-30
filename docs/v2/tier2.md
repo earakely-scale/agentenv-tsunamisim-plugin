@@ -590,19 +590,22 @@ substitution file instead of the linear store.
 
 ## DART files
 
-The final seasons' DART files are rebuilt alone, with the dartsim-4 release fix (commits 9f7425a8, 0d93dbb3 and
-ffc9a356).
+The final seasons' DART files are rebuilt alone, with the dartsim-4 release fix (commits 9f7425a8, 0d93dbb3,
+ffc9a356 and d8d1b00a).
 Every other file, and every random draw, stays the season's own (`v2_generate_season.py dart-rebuild`,
 `dart_rebuild`).
 
-- **The fix.** The release model used to work out the event-mode episodes from the finished record. Where a
-  re-trigger's back-filled 1-min samples touched the episode before it, both read as one run, so the back-fill came
-  out live, up to 2 hours before the trigger that made the buoy send it. dartsim-4 passes the emulator's own episodes
-  to the release model, so that back-fill now comes out at its trigger plus the latency.
-- **The trigger fix** (0d93dbb3). Where a gap in the real 15-min record drops a burst, or isolates the first minute
-  of a back-fill, the record shows a 1-min run with no 15-s burst. Its start used to be taken as the trigger, which
-  could be announced (trigger_utc) before the emulator's own trigger. Such a run now takes its trigger from the
-  emulator's episode covering its start. Where that trigger falls on a burst, the burst names it (ffc9a356).
+- **The fix.** The release model used to work out the event-mode episodes from the finished record, so later rows
+  could change what came out earlier. A re-trigger's back-filled 1-min samples that touched the episode before it
+  read as one run, so the back-fill came out live, up to 2 hours before the trigger that made the buoy send it. A
+  gap in the record made the rest of an episode a run of its own: it was held back to the next trigger, or withheld
+  to the end of the window as a "retrieved block" unless a later re-trigger touched it. dartsim-4 hands the emulator's
+  own episodes to the release model and infers nothing from the record (d8d1b00a): a 1-min sample comes out at the
+  later of its time and its episode's trigger, plus the latency, and a 15-s sample at its time plus the latency.
+- **The trigger.** trigger_utc is announced with the first event-mode sample that comes out: per episode the
+  earliest of max(sample time, trigger) over its event-mode samples (the trigger itself, or the first sample after
+  a gap that swallowed the back-fill and the burst), together with the 15-s group starts, the first at or after the
+  origin. trigger_basis says "15-s burst" when a 15-s sample is at that time.
 - **One code path.** Step 3b of `build_episode` is `episode_darts`. The rebuild runs it alone for each built episode,
   from the episode's own draws. Each DART's discrepancy draw and emulator seed are the station's own, so they don't
   depend on the gauges. The rebuild refuses an episode unless its real day, its DART discrepancy draws (against the
@@ -614,31 +617,28 @@ Every other file, and every random draw, stays the season's own (`v2_generate_se
     the old ones. A season assembled from these rows can't pass a hash check with the old DART files.
 - **The control.** With the season's own emulator (dartsim-3, before the fix), the rebuild must give the season's
   DART files byte for byte, and rows that differ only in `dart_rebuild` (`dart_compare`).
-- **The check** (`dart_check`, `dart_explain`). Every changed sample must be one of two kinds, for any episode's
-  own back-fill (the first episode's included):
-  - a 1-min sample kept as it was but released at its episode's trigger plus the latency;
-  - a timestamp whose 1-min sample its episode's trigger now releases after the 15-min sample there, so the
-    15-min sample comes out first and is kept.
-  - a 1-min sample kept as it was at or after its episode's trigger, now released live (its own release) where the
-    old model held it back to the next trigger's back-fill because a gap in the record split the run
-    (`live_after_gap`).
+- **The check** (`dart_check`, `dart_explain`), on every DART file, changed or not:
+  - every 1-min sample at max(its time, the trigger of the episode covering it, the earliest if several) plus the
+    latency, every 15-s sample at its time plus the latency, every 15-min sample at its batch's end plus the latency
+    (`release_bad`), and no 1-min sample outside every episode (`outside_episodes`);
+  - trigger_utc as the episodes set it, read back from the file (`trigger_bad`). Where a 1-min back-fill minute may
+    be hidden behind the 15-min sample at its timestamp, the trigger with that minute is accepted and counted
+    (`trigger_hidden_backfill`). trigger_basis says "15-s burst" exactly when a 15-s sample is at trigger_utc;
+  - every changed sample keeps its height and mode (only the release moved; counted later or earlier, and among
+    the earlier ones those the old model withheld to the end of the window, `withheld_before`, or released only with
+    a later trigger, `held_to_later_trigger`), or is the 15-min / 1-min swap the new release order makes at its
+    timestamp (the sample released first is kept, the finer on a tie);
+  - every other field, the set of timestamps and the rows beyond the DART hashes unchanged.
 
   The stored emulator episodes keep their triggers in whole seconds. A trigger less than 0.5 s after a 15-s sample
-  time is stored on it, while its burst starts 15 s later, so the check also accepts that later burst start for a
-  trigger on the 15-s grid, where it explains more, and counts it (`known_trigger_plus15`).
-
-  A changed trigger_utc or trigger_basis must be a burst-less 1-min run's trigger that equals one of the emulator's
-  own triggers (counted by the old basis, none included), or, where the old trigger was such a run's start, the
-  candidate that comes first once that run's trigger moved later. Every change is listed. No file may announce a
-  trigger before the emulator's first own trigger at or after the origin; later ones are counted. trigger_basis must
-  say "15-s burst" exactly when the file has a 15-s sample at trigger_utc.
-
-  Everything else must be unchanged: every other sample, every other field, the set of timestamps, and the rows
-  beyond the DART hashes. No 1-min sample may come out before its episode allows.
+  time is stored on it, while its burst starts 15 s later, so for a trigger on the 15-s grid the check also tries the
+  later burst start, keeps the variant with the fewest misses (the stored times on a tie) and counts it
+  (`known_trigger_plus15`). Changed triggers are counted by their old basis and listed.
 - **Tier 2** runs the same rebuild on its build directory, with its substitution files (`--built`, `--subst`).
 - **Tests:** `test_dart_rebuild_control_reproduces_the_dart_files_and_only_the_dart_rows` and
-  `test_dart_explain_sorts_each_change_into_the_kinds_the_fix_allows`,
-  `test_dart_explain_live_after_gap_and_a_stored_trigger_15_s_short`.
+  `test_dart_explain_passes_every_release_of_the_emulator_episodes_and_explains_each_change` (200 random records with
+  gaps and later waves) and `test_dart_explain_catches_a_release_a_row_or_a_trigger_off_the_episodes`; the release
+  itself: `test_release_never_depends_on_a_later_wave_whatever_the_gaps` (tests/test_v2_dartsim.py).
 
 ## Licences and pins
 

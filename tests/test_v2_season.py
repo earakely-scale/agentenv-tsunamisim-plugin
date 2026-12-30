@@ -964,109 +964,109 @@ def test_dart_rebuild_control_reproduces_the_dart_files_and_only_the_dart_rows(t
         gen.dart_rebuild(cfg.dir, idx[:1], tmp_path / "bad", built_dir=fake, pool=toy["pool"])
 
 
-def test_dart_explain_sorts_each_change_into_the_kinds_the_fix_allows(toy):
+def _dart_case(rng, base):
+    """A random station record (tests/test_v2_dartsim.py's gaps and later waves): the old file (episodes inferred from
+    the record), the new one (the emulator's episodes) and the stored episodes_model (whole seconds)."""
+    from tsunamisim_core import dart as D1
+    from tsunamisim_v2 import dartsim as S
+    o = base + int(rng.integers(0, 86400))
+    seismic = rng.random() < 0.7
+    t1 = o + (60 * rng.uniform(1, 40) if seismic else 3600 * rng.uniform(0.5, 6))
+    exc = [t1 + 30.0, *(t1 + 3600 * x for x in rng.uniform(0, 3, rng.integers(0, 3)))]
+    if rng.random() < 0.5:
+        exc.append(max(exc) + 3600 * rng.uniform(1, 9))
+    trig = [t1] if seismic else []
+    gaps = []
+    for _ in range(int(rng.integers(0, 4))):
+        a = (t1, o, max(exc), t1 + 3600 * rng.uniform(-2, 9))[rng.integers(4)] + 60 * rng.uniform(-90, 30)
+        w = 60 * (rng.uniform(1, 20) if rng.random() < 0.5 else rng.uniform(20, 180))
+        if rng.random() < 0.4:
+            a = math.floor(a / 3600) * 3600 - 30.0 * int(rng.integers(2))
+        if rng.random() < 0.4:
+            w = math.ceil((a + w) / 3600) * 3600 - a - 30.0
+        gaps.append((a, a + w))
+    eps = S.episodes(trig, exc)
+
+    def level(x):
+        x = np.asarray(x, float)
+        h = np.round(np.sin(x / 7000.0), 3)
+        for a, b in gaps:
+            h = np.where((x >= a) & (x <= b), np.nan, h)
+        return h
+
+    t15 = np.arange(math.floor((o - 86400) / 900) * 900, o + 86400, 900.0)
+    rows = S.ndbc_rows(t15, level, level, eps, bursts=trig)
+    known = [{"start": e["start"], "trigger": S.burst_start(e["trigger"]), "end": e["end"]} for e in eps]
+    head = {"station": "x", "origin_utc": D1.iso(o), "latency_s": D1.LATENCY_S}
+    doc = lambda b: dict(head, trigger_utc=b["trigger_utc"], trigger_basis=b["trigger_basis"], samples=b["samples"])
+    models = [{k: D1.iso(v) for k, v in e.items()} for e in eps]
+    return doc(D1.build_samples(rows, o)), doc(D1.build_samples(rows, o, known_episodes=known)), models
+
+
+def test_dart_explain_passes_every_release_of_the_emulator_episodes_and_explains_each_change(toy):
     gen = toy["gen"]
-    iso = D.epoch_to_iso
-    o = 1_700_000_000.0 - (1_700_000_000.0 % 3600)
-    lat = 180.0
-    models = [{"trigger": iso(o + 600), "start": iso(o - 3600), "end": iso(o + 4 * 3600 - 60), "last_exceedance": iso(o + 600)},
-              {"trigger": iso(o + 6 * 3600 + 30), "start": iso(o + 5 * 3600), "end": iso(o + 9 * 3600 - 60),
-               "last_exceedance": iso(o + 6 * 3600 + 30)}]
-    trig2 = o + 6 * 3600 + 30
-    head = {"station": "x", "origin_utc": iso(o), "latency_s": lat, "trigger_utc": iso(o + 600)}
-    fill, quarter, live, other = o + 5 * 3600 + 120, o + 5 * 3600 + 900, o + 2 * 3600, o + 7 * 3600
-    fill0, quarter0 = o - 1800 + 60, o - 2700      # the first episode's own back-fill, released live by the old model
-    old = dict(head, samples=[[iso(quarter0), 0.9, 1.0, iso(quarter0 + lat)], [iso(fill0), 0.95, 1.0, iso(fill0 + lat)],
-                              [iso(fill), 1.0, 1.0, iso(fill + lat)], [iso(quarter), 1.1, 1.0, iso(quarter + lat)],
-                              [iso(live), 1.2, 1.0, iso(live + lat)], [iso(other), 1.3, 1.0, iso(other + lat)]])
-    new = dict(head, samples=[[iso(quarter0), 0.91, 15.0, iso(o)], [iso(fill0), 0.95, 1.0, iso(o + 600 + lat)],
-                              [iso(fill), 1.0, 1.0, iso(trig2 + lat)], [iso(quarter), 1.05, 15.0, iso(o + 6 * 3600 + lat)],
-                              [iso(live), 1.2, 1.0, iso(live + lat)], [iso(other), 1.31, 1.0, iso(other + lat)]])
-    e = gen.dart_explain(old, new, models)
-    assert (e["changed"], e["backfill_release"], e["fifteen_first"], e["unexplained"]) == (5, 1, 1, 1)
-    assert (e["backfill_release_first"], e["fifteen_first_first"]) == (1, 1)
-    assert e["old_early"] == 4 and e["new_early"] == 0 and e["outside_episodes"] == 0 and e["header_differ"] == 0
-    assert e["examples"][0]["kind"] == "row" and e["examples"][0]["height_same"] is False
-    assert e["trigger_changed"] == 0 and e["trigger_early"] == 0 and e["trigger_late"] == 0 and e["trigger_changes"] == []
+    rng = np.random.default_rng(20261230)
+    base = D.iso_to_epoch("2026-01-01T00:00:00Z")
+    tot: dict[str, int] = {}
+    for _ in range(200):
+        old, new, models = _dart_case(rng, base)
+        e = gen.dart_explain(old, new, models)
+        assert not any(e[k] for k in ("release_bad", "outside_episodes", "trigger_bad", "trigger_basis_bad",
+                                      "unexplained", "header_differ")), e
+        for k, v in e.items():
+            if isinstance(v, int):
+                tot[k] = tot.get(k, 0) + v
+    # the cases reach every kind: releases moved both ways, rows withheld before, swaps, changed triggers, and
+    # triggers stored 15 s short of their burst
+    for k in ("released_later", "released_earlier", "withheld_before", "held_to_later_trigger", "swap_to_15",
+              "trigger_changed",
+              "known_trigger_plus15", "old_early"):
+        assert tot.get(k, 0) > 0, (k, tot)
+    assert gen.dart_check_passes(tot)
+
+
+def test_dart_explain_catches_a_release_a_row_or_a_trigger_off_the_episodes(toy):
+    gen = toy["gen"]
+    iso, ep = D.epoch_to_iso, D.iso_to_epoch
+    rng = np.random.default_rng(7)
+    base = D.iso_to_epoch("2026-01-01T00:00:00Z")
+    while True:
+        old, new, models = _dart_case(rng, base)
+        if new["trigger_utc"] and sum(s[2] == 1.0 for s in new["samples"]) > 100:
+            break
+    assert gen.dart_check_passes(gen.dart_explain(old, new, models))
+
+    def moved(pred, f):
+        s = [list(x) for x in new["samples"]]
+        i = next(i for i, x in enumerate(s) if pred(x))
+        s[i] = f(s[i])
+        return dict(new, samples=s)
+
+    later = lambda x: [*x[:3], iso(ep(x[3]) + 60)]
+    for pred in (lambda x: x[2] == 1.0, lambda x: x[2] == 0.25, lambda x: x[2] == 15.0):
+        e = gen.dart_explain(old, moved(pred, later), models)
+        assert e["release_bad"] == 1 and not gen.dart_check_passes(e)
+    e = gen.dart_explain(old, moved(lambda x: x[2] == 1.0, lambda x: [iso(ep(x[0])), x[1], x[2], iso(ep(x[3]) - 60)]),
+                         models)
+    assert e["release_early"] == 1
+    e = gen.dart_explain(old, moved(lambda x: x[2] == 1.0, lambda x: [x[0], round(x[1] + 0.01, 3), *x[2:]]), models)
+    assert e["unexplained"] == 1 and e["release_bad"] == 0
+    e = gen.dart_explain(old, dict(new, samples=new["samples"][1:]), models)
+    assert e["unexplained"] == 1 and e["examples"][0]["kind"] == "timestamps"
+    e = gen.dart_explain(old, dict(new, trigger_utc=iso(ep(new["trigger_utc"]) + 60)), models)
+    assert e["trigger_bad"] == 1 and not gen.dart_check_passes(e)
+    e = gen.dart_explain(old, dict(new, trigger_basis="15-s burst" if new["trigger_basis"] != "15-s burst" else gen.RUN_BASIS), models)
+    assert e["trigger_basis_bad"] == 1 and not gen.dart_check_passes(e)
     e = gen.dart_explain(old, dict(new, name="y"), models)
     assert e["header_differ"] == 1 and e["examples"][0]["keys"] == ["name"]
-    # trigger_utc / trigger_basis: a burst-less run's trigger now the emulator's own (old None, old run start), the
-    # candidate that comes first once a run's trigger moved later, a trigger no rule explains, an early trigger
-    run, burst = gen.RUN_BASIS, "15-s burst"
-    t1, c = o + 600, o + 5 * 3600 + 1200
-    oldc = dict(old, samples=[*old["samples"], [iso(c), 1.4, 0.25, iso(c + lat)]])
-    newc = dict(new, samples=[*new["samples"], [iso(c), 1.4, 0.25, iso(c + lat)]])
-    cases = [(dict(old, trigger_utc=None), dict(new, trigger_utc=iso(t1), trigger_basis=run), "trigger_old_none", 0),
-             (dict(old, trigger_utc=iso(o + 300), trigger_basis=run), dict(new, trigger_utc=iso(t1), trigger_basis=run),
-              "trigger_old_run", 0),
-             (dict(old, trigger_utc=iso(o + 300), trigger_basis=burst), dict(new, trigger_utc=iso(t1), trigger_basis=run),
-              "trigger_old_burst", 0),
-             (dict(oldc, trigger_utc=iso(o + 5 * 3600 + 60), trigger_basis=run),
-              dict(newc, trigger_utc=iso(c), trigger_basis=burst), "trigger_old_run", 1),
-             (dict(old, trigger_utc=None), dict(new, trigger_utc=iso(o + 700), trigger_basis=run), "trigger_unexplained", 1),
-             (old, dict(new, trigger_utc=iso(o + 300), trigger_basis=burst), "trigger_unexplained", 0)]
-    for a, b, kind, late in cases:
-        e = gen.dart_explain(a, b, models)
-        assert e["trigger_changed"] == 1 and e[kind] == 1 and e["header_differ"] == 0, kind
-        assert e["unexplained"] == 1 + (kind == "trigger_unexplained") and e["trigger_late"] == late, kind
-        assert e["trigger_next_candidate"] == (b is not new and b["trigger_utc"] == iso(c)), kind
-        assert e["trigger_changes"][0]["kind"] == kind and e["trigger_changes"][0]["new_min"] == round((D.iso_to_epoch(b["trigger_utc"]) - o) / 60, 2)
-    assert e["trigger_early"] == 1 and e["old_trigger_early"] == 0
-    assert gen.dart_explain(dict(old, trigger_utc=iso(o + 300)), new, models)["old_trigger_early"] == 1
-    # trigger_basis says "15-s burst" exactly when there is a 15-s sample at trigger_utc
-    assert gen.dart_explain(oldc, dict(newc, trigger_utc=iso(c), trigger_basis=burst), models)["trigger_basis_bad"] == 0
-    assert gen.dart_explain(oldc, dict(newc, trigger_utc=iso(c), trigger_basis=run), models)["trigger_basis_bad"] == 1
-    assert gen.dart_explain(old, dict(new, trigger_utc=iso(t1), trigger_basis=burst), models)["trigger_basis_bad"] == 1
-    assert gen.dart_explain(old, dict(new, trigger_utc=None, trigger_basis=run), models)["trigger_basis_bad"] == 1
-    for k in ("unexplained", "trigger_early", "trigger_unexplained", "header_differ", "trigger_basis_bad"):
+    # a sample no episode covers
+    e = gen.dart_explain(old, new, [])
+    assert e["outside_episodes"] > 0 and not gen.dart_check_passes(e)
+    for k in ("unexplained", "release_bad", "outside_episodes", "trigger_bad", "header_differ", "trigger_basis_bad",
+              "files_one_side", "rows_differ"):
         assert not gen.dart_check_passes({k: 1}), k
-    assert gen.dart_check_passes({"backfill_release": 3, "trigger_old_none": 2, "trigger_late": 1})
-
-
-def test_dart_explain_live_after_gap_and_a_stored_trigger_15_s_short(toy):
-    gen = toy["gen"]
-    iso = D.epoch_to_iso
-    o = 1_700_000_000.0 - (1_700_000_000.0 % 3600)
-    lat = 180.0
-    models = [{"trigger": iso(o + 600), "start": iso(o - 3600), "end": iso(o + 4 * 3600 - 60), "last_exceedance": iso(o + 600)},
-              {"trigger": iso(o + 6 * 3600 + 30), "start": iso(o + 5 * 3600), "end": iso(o + 9 * 3600 - 60),
-               "last_exceedance": iso(o + 6 * 3600 + 30)}]
-    trig2 = o + 6 * 3600 + 30
-    head = {"station": "x", "origin_utc": iso(o), "latency_s": lat, "trigger_utc": iso(o + 600), "trigger_basis": "15-s burst"}
-    # after a gap: the old model held a stretch of each episode back to the next trigger's back-fill (or later);
-    # the new releases it live, its own release. Released later than its own: unexplained
-    a, b, c = o + 3 * 3600, o + 8 * 3600, o + 3 * 3600 + 60
-    old = dict(head, samples=[[iso(a), 1.0, 1.0, iso(trig2 + lat)], [iso(b), 1.1, 1.0, iso(b + 3600)],
-                              [iso(c), 1.2, 1.0, iso(trig2 + lat)]])
-    new = dict(head, samples=[[iso(a), 1.0, 1.0, iso(a + lat)], [iso(b), 1.1, 1.0, iso(b + lat)],
-                              [iso(c), 1.2, 1.0, iso(c + lat + 60)]])
-    e = gen.dart_explain(old, new, models)
-    assert (e["changed"], e["live_after_gap_first"], e["live_after_gap"], e["unexplained"]) == (3, 1, 1, 1)
-    assert e["new_early"] == 0 and e["known_trigger_plus15"] == 0
-    # a trigger stored on the 15-s grid may stand for a burst 15 s later (the emulator's time was < 0.5 s after it):
-    # the burst-less run's trigger and its back-fill 15 s after the stored time are explained, and counted
-    run = gen.RUN_BASIS
-    f = o - 1800
-    old = dict(head, trigger_utc=None, trigger_basis=None, samples=[[iso(f), 0.9, 1.0, iso(f + lat)]])
-    new = dict(head, trigger_utc=iso(o + 615), trigger_basis=run, samples=[[iso(f), 0.9, 1.0, iso(o + 615 + lat)]])
-    e = gen.dart_explain(old, new, models)
-    assert (e["known_trigger_plus15"], e["trigger_old_none"], e["backfill_release_first"], e["unexplained"]) == (1, 1, 1, 0)
-    assert e["trigger_late"] == 0 and e["trigger_early"] == 0 and e["new_early"] == 0
-    # the stored times win a tie; 30 s later, or a stored trigger off the grid, is not explained
-    assert gen.dart_explain(old, dict(new, trigger_utc=iso(o + 600), samples=[[iso(f), 0.9, 1.0, iso(o + 600 + lat)]]),
-                            models)["known_trigger_plus15"] == 0
-    e = gen.dart_explain(old, dict(new, trigger_utc=iso(o + 630), samples=[[iso(f), 0.9, 1.0, iso(o + 630 + lat)]]), models)
-    assert e["trigger_unexplained"] == 1 and e["unexplained"] == 2
-    off = [dict(models[0], trigger=iso(o + 607)), models[1]]
-    new2 = dict(new, trigger_utc=iso(o + 630), samples=[[iso(f), 0.9, 1.0, iso(o + 630 + lat)]])
-    e = gen.dart_explain(old, new2, off)
-    assert e["known_trigger_plus15"] == 0 and e["trigger_unexplained"] == 1
-    # with the burst 15 s later, a back-fill minute released at the stored time + latency is early
-    g = f + 60
-    e = gen.dart_explain(dict(old, samples=[*old["samples"], [iso(g), 0.95, 1.0, iso(g + lat)]]),
-                         dict(new, samples=[*new["samples"], [iso(g), 0.95, 1.0, iso(o + 600 + lat)]]), models)
-    assert (e["known_trigger_plus15"], e["new_early"], e["unexplained"], e["trigger_old_none"]) == (1, 1, 1, 1)
-    assert gen.dart_check_passes({"live_after_gap": 3, "live_after_gap_first": 1, "known_trigger_plus15": 2})
+    assert gen.dart_check_passes({"released_earlier": 3, "withheld_before": 1, "swap_to_1": 1, "trigger_late": 1,
+                                  "known_trigger_plus15": 2, "trigger_hidden_backfill": 1, "trigger_old_none": 1})
 
 @pytest.fixture(scope="module")
 def toy_gauss(toy):
