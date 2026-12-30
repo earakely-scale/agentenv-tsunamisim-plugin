@@ -26,6 +26,12 @@ in the log's internal words, the score) plus:
 - ``regret``: the player's regret R against the Bayes action, idle's R(R0), and R per zone.
 - ``compare``: every reference's regret and cost on the episode (the season's play rows) and every model's.
 
+With ``real_track.ptwc`` true (V3), a real-event replay of an event with PTWC's real products (the R5 reference)
+also carries ``ptwc``: PTWC's levels at the seven zones PTWC warns directly, and the 7-zone cost, misses, false
+alarms, first alert, first warning and highest level of the player, of PTWC's real warnings and of idle
+(scripts/v3_ptwc_warnings.py, docs/v3/model-runs.md, "PTWC's real warnings"). It is shown beside the score, never as
+a human score.
+
 A season is read only through scripts/hub_seasons.py, from its public view."""
 
 from __future__ import annotations
@@ -48,6 +54,7 @@ import hub_seismic as SEIS
 import hub_space as HS
 
 from tsunamisim_core import data as D
+from tsunamisim_core import paths
 
 VIEWER_FILES = ("index.html", "style.css", "app.js")
 POST_STEP_S = 300
@@ -635,10 +642,15 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
             rd = _filtered_runs(real_runs, space.get("real_events"), tmp)
             res = HS.build(rd, tmp / "real-space", (cfg.get("real_track") or {}).get("data_root"), False, isochrones,
                            labels, space.get("real_default_event", HS.DEFAULT_EVENT), quiet=True)
+            pw = (ptwc_overlay(res["runs"], (cfg.get("real_track") or {}).get("data_root"))
+                  if (cfg.get("real_track") or {}).get("ptwc") else {})
             for r in res["index"]["runs"]:
                 rep = json.loads((tmp / "real-space" / "data" / "replays" / r["file"]).read_text())
                 rep["track"] = "real"
                 rep["simulated"] = False
+                blk = ptwc_of(pw.get(r["event"]), r["tag"])
+                if blk:
+                    rep["ptwc"] = blk
                 txt = json.dumps(rep, separators=(",", ":"), ensure_ascii=False)
                 (out / "data" / "replays" / r["file"]).write_text(txt + "\n")
                 sizes[r["file"]] = len(txt.encode())
@@ -659,6 +671,48 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
     (out / "data" / "prompts.json").write_text(json.dumps(prompts, indent=1, ensure_ascii=False) + "\n")
     (out / "README.md").write_text(readme(index, n_zones or 46, viewer / "README.md"))
     return {"index": index, "sizes": sizes}
+
+
+def ptwc_overlay(runs: dict, data_root=None) -> dict[str, dict]:
+    """PTWC's real warnings on each real event with an R5 log: its levels at the seven zones (seconds after the
+    origin, zones it ever put above none) and, per player on the event, the 7-zone numbers of
+    scripts/v3_ptwc_warnings.py from the same log the replay shows. ``runs`` is hub_space.load_runs' result."""
+    import v3_ptwc_warnings as PW
+
+    root = paths.data_root(data_root)
+    zones = [z for z in D.load_zones(root) if z["zone_id"] in PW.ZONES]
+    if sorted(z["zone_id"] for z in zones) != sorted(PW.ZONES):
+        raise SystemExit(f"zones.json lacks some of {PW.ZONES}")
+    out = {}
+    for (eid, tag), e in sorted(runs.items()):
+        if tag != "R5":
+            continue
+        ev = D.get_event(root, eid)
+        origin = D.iso_to_epoch(ev["origin_utc"])
+        truth = D.load_truth(root, eid)
+        levels = {}
+        for zid, steps in (e["log"].get("levels_timeline") or {}).items():
+            st = [[HS.rel(origin, ts), int(lv)] for ts, lv in steps]
+            if zid in PW.ZONES and any(lv > 0 for _, lv in st):
+                levels[zid] = st
+        rows = {}
+        for (eid2, tag2), e2 in runs.items():
+            if eid2 == eid:
+                s = PW.score_log(e2["log"], zones, truth, origin)
+                rows[tag2] = {"C": rnd(s["C"], 4), "miss": rnd(s["miss"], 4), "fa": rnd(s["fa"], 4),
+                              "first_alert_min": s["first_alert_min"], "first_warning_min": s["first_warning_min"],
+                              "highest_level": s["highest_level"]}
+        out[eid] = {"reading": PW.READING_VERSION, "zones": list(PW.ZONES), "levels": levels, "rows": rows}
+    return out
+
+
+def ptwc_of(block: dict | None, tag: str) -> dict | None:
+    """A replay's ``ptwc``: PTWC's levels, and the 7-zone rows of this player, PTWC's real warnings and idle."""
+    if not block or tag not in block["rows"]:
+        return None
+    rows = block["rows"]
+    return {"reading": block["reading"], "zones": block["zones"], "levels": block["levels"],
+            "self": rows[tag], "ptwc": rows["R5"], "idle": rows.get("R0")}
 
 
 def fit_size(rep: dict, limit: int = HS.MAX_REPLAY_BYTES * 2) -> tuple[str, int]:

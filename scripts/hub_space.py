@@ -874,7 +874,7 @@ def build(run_dirs: list[Path], out: Path, data_root=None, rescore: bool = False
              "runs": index_runs, "runs_from": [d.name for d in run_dirs]}
     (out / "data" / "index.json").write_text(json.dumps(index, indent=1, ensure_ascii=False) + "\n")
     (out / "README.md").write_text(readme(index, len(D.load_zones(root))))
-    return {"index": index, "sizes": sizes}
+    return {"index": index, "sizes": sizes, "runs": runs}
 
 
 def main(argv=None) -> int:

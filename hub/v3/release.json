@@ -17,7 +17,8 @@
   {"name": "m3pc2", "zone": "Peru-Chile", "role": "held-out", "episodes": "all", "seismic": "{{SEISMOGRAMS_PUBLISHED}}"}
  ],
  "real_track": {"runs": ["runs/refs-v1c", "runs/claude-v1c", "runs/claude-v1c-r2", "runs/claude-v1c-r3",
-                         "runs/terra-v1c", "runs/terra-v1c-r2", "runs/terra-v1c-r3"]},
+                         "runs/terra-v1c", "runs/terra-v1c-r2", "runs/terra-v1c-r3"],
+               "ptwc": true},
  "space": {"simulated_episodes": null, "real_events": null},
  "labels": {}
 }

@@ -1,7 +1,9 @@
 // TsunamiSimEnv replay viewer. Data: data/index.json, data/prompts.json and data/replays/<event>__<tag>.json,
 // built by scripts/hub_space.py --config (scripts/hub_space_v2.py). Times in replays are seconds from the
 // earthquake's origin. A simulated replay (simulated: true) adds the oracle's posterior, regret, the agent's view and the seismic desk (seismic: picks and magnitudes; the
-// seismograms, shared by an event's players, are in data/seismic/<event>.json).
+// seismograms, shared by an event's players, are in data/seismic/<event>.json). A real-event replay may carry ptwc:
+// PTWC's real warnings at the seven zones PTWC warns directly, drawn as a strip above the player's band, and the
+// 7-zone numbers beside the score. It is a comparison with what the warning centre did, never a human score.
 'use strict';
 const LV = ['#3d5a78', '#ffe066', '#ffb347', '#ff5c8a'];
 const LVN = ['none', 'advisory', 'warning', 'major'];
@@ -96,8 +98,8 @@ function drawMap() {
   $('clock').innerHTML = clock;
 }
 
-function chartFrame(cv, dpr, R) {
-  const pad = { l: 44 * dpr, r: 10 * dpr, t: 10 * dpr, b: 22 * dpr };
+function chartFrame(cv, dpr, R, top = 0) {
+  const pad = { l: 44 * dpr, r: 10 * dpr, t: (10 + top) * dpr, b: 22 * dpr };
   const W = cv.width - pad.l - pad.r, H = cv.height - pad.t - pad.b, t0 = S.r0, t1 = S.r1;
   return { pad, W, H, t0, t1, X: t => pad.l + (t - t0) / (t1 - t0) * W };
 }
@@ -180,8 +182,11 @@ function drawChart() {
   const pz = R.score && R.score.per_zone ? R.score.per_zone[S.sel] : null;
   const rz = R.regret && R.regret.per_zone ? R.regret.per_zone[S.sel] : null;
   const word = R.simulated ? 'simulated' : 'measured';
+  const pw = R.ptwc && R.ptwc.zones.includes(S.sel) && R.player.tag !== 'R5' ? R.ptwc : null;
+  $('chartNote').textContent = 'Click a zone on the map to see its gauge. Shaded band: the level the player had in effect.' +
+    (pw ? ' Top strip: PTWC\'s real warnings at this zone.' : R.ptwc && R.player.tag !== 'R5' ? ' PTWC\'s real warnings are drawn for its seven US zones (Hawaii, Guam, American Samoa).' : '');
   $('chartTitle').textContent = z ? `${z.name}${z.truth && z.truth.observed ? ` · ${word} H2 ${num(z.truth.H2)} m, crest ${num(z.truth.Z)} m → ${LVN[z.truth.level]}${z.truth.censored ? ' (gauge lost; a lower bound)' : ''}${pz != null ? ` · cost here ${num(pz, 2)}` : ''}${rz != null ? ` · regret here ${num(rz, 2)}` : ''}` : ` · not scored (${(z.truth && z.truth.reason) || 'no usable gauge record'})`}` : 'Tide gauge';
-  const F = chartFrame(cv, dpr, R), { pad, W, H, t0, t1, X } = F;
+  const F = chartFrame(cv, dpr, R, pw ? 12 : 0), { pad, W, H, t0, t1, X } = F;
   const sc = ser && ser.scale ? ser.scale : 1;
   let ymax = 0.5; if (ser) for (const v of ser.resid) if (v != null) ymax = Math.max(ymax, Math.abs(v * sc));
   ymax = Math.min(Math.max(ymax * 1.1, 0.5), 8); const Y = v => pad.t + H / 2 - v / ymax * H / 2;
@@ -189,6 +194,15 @@ function drawChart() {
   for (let i = 0; i < steps.length; i++) {
     const [ts, lv] = steps[i], te = i + 1 < steps.length ? steps[i + 1][0] : t1;
     if (lv > 0 && ts < t1 && te > t0) { ctx.fillStyle = LV[lv] + '55'; ctx.fillRect(X(Math.max(ts, t0)), pad.t, X(Math.min(te, t1)) - X(Math.max(ts, t0)), H); }
+  }
+  if (pw) {   // PTWC's real warnings at this zone: a thin strip above the player's band
+    const ps = pw.levels[S.sel] || [], y0 = 5 * dpr, h = 8 * dpr;
+    ctx.fillStyle = LV[0] + '88'; ctx.fillRect(pad.l, y0, W, h);
+    for (let i = 0; i < ps.length; i++) {
+      const [ts, lv] = ps[i], te = i + 1 < ps.length ? ps[i + 1][0] : t1;
+      if (lv > 0 && ts < t1 && te > t0) { ctx.fillStyle = LV[lv]; ctx.fillRect(X(Math.max(ts, t0)), y0, X(Math.min(te, t1)) - X(Math.max(ts, t0)), h); }
+    }
+    ctx.font = `${10 * dpr}px ui-monospace,Menlo,monospace`; ctx.fillStyle = '#a9bfd6'; ctx.fillText('PTWC', 4 * dpr, y0 + h - 1 * dpr);
   }
   ctx.font = `${11 * dpr}px ui-monospace,Menlo,monospace`; ctx.fillStyle = '#7590ad';
   for (const th of [0.3, 1, 3]) { if (th > ymax) continue; ctx.strokeStyle = 'rgba(169,191,214,.25)'; ctx.setLineDash([4 * dpr, 4 * dpr]);
@@ -306,6 +320,15 @@ function renderScore() {
   <div class="big"><div><b>${num(sc.C, 1)}</b><span>cost C</span></div><div><b>${num(sc.miss, 1)}</b><span>miss cost</span></div>
   <div><b>${num(sc.fa, 1)}</b><span>false-alarm cost</span></div><div><b>${sc.S == null ? '—' : num(sc.S, 2)}</b><span>skill vs idle</span></div></div>
   <p class="note">${R.zones.filter(z => z.truth && z.truth.observed).length} zones scored · ${R.log.filter(e => e.kind === 'product').length} products · ${R.player.n_tool_calls != null ? R.player.n_tool_calls : R.log.filter(e => e.kind === 'tool').length} tool calls${R.player.kind === 'model' ? '' : ' · reference policy'}${R.player.end_reason && R.player.end_reason !== 'horizon' ? ` · ended early: ${escapeHTML(R.player.end_reason)}` : ''}${R.player.error ? ` · error: ${escapeHTML(R.player.error)}` : ''}</p>${(R.warnings || []).length ? `<p class="note warn">Not current: ${R.warnings.map(escapeHTML).join('; ')}.</p>` : ''}`;
+  const pw = R.ptwc;
+  if (pw) {
+    const mins = x => x == null ? '—' : `${Math.round(x)} min`;
+    const row = (name, r, sel) => `<tr class="${sel ? 'sel' : ''}"><td>${escapeHTML(name)}</td><td>${num(r.C, 2)}</td><td>${num(r.miss, 2)}</td><td>${num(r.fa, 2)}</td><td>${mins(r.first_alert_min)}</td><td>${mins(r.first_warning_min)}</td><td>${LVN[r.highest_level]}</td></tr>`;
+    const rows7 = (R.player.tag === 'R5' ? [] : [row(R.player.name, pw.self, true)]).concat([row('PTWC\'s real warnings', pw.ptwc, R.player.tag === 'R5')]).concat(pw.idle && R.player.tag !== 'R0' ? [row('Idle (no products)', pw.idle, false)] : []);
+    $('score').innerHTML += `<div class="ptwc"><h4>PTWC's real warnings · the ${pw.zones.length} US zones</h4>
+  <table><tr><th></th><th>Cost</th><th>Miss</th><th>False alarm</th><th>First alert</th><th>First warning</th><th>Highest</th></tr>${rows7.join('')}</table>
+  <p class="note">What the Pacific Tsunami Warning Center really issued for this earthquake, scored with the same truth and weights on the zones it warns directly: Hawaii's five, Guam and American Samoa. PTWC had its own seismic analysis and acted at the time, without hindsight. This is a comparison with the warning centre, not a human score, and it is apart from the 0-1 score on simulated tasks. First alert and first warning: minutes after the origin of the first advisory, and the first warning, at any of these zones.</p></div>`;
+  }
   const sim = !!R.simulated;
   const rows = (R.compare || []).slice().sort((a, b) => sim ? (a.R - b.R) : (a.C - b.C));
   $('cmp').innerHTML = `<tr><th>Player</th>${sim ? '<th>Regret R</th>' : ''}<th>Cost C</th><th>Miss</th><th>False alarm</th><th>FA zone-hours</th><th>Skill S</th></tr>` +

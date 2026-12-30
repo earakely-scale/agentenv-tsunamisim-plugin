@@ -165,8 +165,9 @@ add to its real track.
 
 **How the results are shown.** With about five simulated pairs, public pages do not rank the two models on simulated
 tasks: they show each task's score for both, each model's mean with its 95 % interval, and say that the sample is too
-small to separate them. The real track is shown event by event, beside PTWC's real warnings. A second round is a copy of the config with another `round` name and later picks; its money is
-a new decision.
+small to separate them. The real track is shown event by event, beside PTWC's real warnings.
+
+A second round is a copy of the config with another `round` name and later picks; its money is a new decision.
 
 ## PTWC's real warnings
 
@@ -198,6 +199,14 @@ not a human score. There is no human score on simulated tasks and no human playe
   cost is nearly all false alarms, so it moves with that estimate.
 - The models may remember these events from their training data.
 - It covers no simulated task and is not on the 0-1 scale.
+
+**In the Space.** With `real_track.ptwc` in `hub/v3/release.json`, every real-event replay of an event with an R5 log
+carries PTWC's levels at the seven zones and the 7-zone numbers above, from the same logs the replays show
+(`scripts/hub_space_v2.py`, `ptwc_overlay`). The viewer draws PTWC's level as a thin strip above the player's band
+when one of the seven zones is selected, and puts a small table under the score: the player, PTWC's real warnings
+and idle, with cost, misses, false alarms, first alert, first warning and highest level. Its note says PTWC had its
+own seismic analysis and acted at the time, without hindsight, and that this is a comparison, not a human score
+(`tests/test_v3_ptwc_warnings.py`).
 
 **Defined after a look.** The coordinator had looked at the V1-era runs before this definition was written: on the
 seven zones, eval cost R5 24.65 de (1.85 misses, 22.80 false alarms), Claude Opus 5.5 2.3-2.9, GPT-6.1 Terra 4.7-5.4,

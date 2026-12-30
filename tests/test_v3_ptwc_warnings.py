@@ -62,3 +62,48 @@ def test_the_seven_zones_alone_are_scored(W, tmp_path):
     assert rep["totals"]["m m"]["n"] == 1 and rep["scoring_version"] == "v1c-1"
     assert W.reading([d], split="dev")["rows"] == []
     assert "| 2025-07-29-kamchatka | fake/model |" in W.markdown(rep)
+
+
+def test_the_space_draws_ptwcs_real_warnings_beside_a_real_replay(W, tmp_path):
+    """The V3 Space (real_track.ptwc): each real replay of an event with an R5 log carries PTWC's levels at the seven
+    zones and the 7-zone rows of the player, PTWC and idle, the same as this script's; the viewer labels it PTWC's
+    real warnings, never a human score; without the key or without an R5 log nothing is added."""
+    HS2 = T.load_script("hub_space_v2")
+    origin = D.iso_to_epoch(D.get_event(None, EID)["origin_utc"])
+    r5 = {**_log(origin, [(30, {"HI-HILO": 1, "JP-SANRIKU": 2}), (52, {"HI-HILO": 2, "AS-PAGOPAGO": 1}),
+                          (500, {"HI-HILO": 0, "AS-PAGOPAGO": 0})], "R5"), "policy": "R5",
+          "levels_timeline": {"HI-HILO": [[D.epoch_to_iso(origin + 1800), 1], [D.epoch_to_iso(origin + 3120), 2],
+                                          [D.epoch_to_iso(origin + 30000), 0]],
+                              "JP-SANRIKU": [[D.epoch_to_iso(origin + 1800), 2]],
+                              "HI-HONOLULU": [[D.epoch_to_iso(origin + 1800), 0]]}}
+    model = {**_log(origin, [(80, {"HI-HILO": 2})]), "policy": "model"}
+    idle = {**_log(origin, [], "R0"), "policy": "R0"}
+    d = _run(tmp_path, "real", [("R5", r5, None), ("m", model, None), ("R0", idle, None)])
+    zones = [z for z in D.load_zones() if z["zone_id"] in W.ZONES]
+    want = {t: W.score_log(lg, zones, D.load_truth(None, EID), origin) for t, lg in (("R5", r5), ("m", model),
+                                                                                    ("R0", idle))}
+
+    def cfg(ptwc=True):
+        return {"hub": "hub/v3", "seasons": [], "labels": {}, "space": {"real_events": [EID]},
+                "real_track": {"runs": [d], **({"ptwc": True} if ptwc else {})}}
+
+    out = tmp_path / "space"
+    HS2.build(cfg(), out, isochrones=False, quiet=True, allow_placeholders=True)
+    reps = {t: json.loads((out / "data" / "replays" / f"{EID}__{t}.json").read_text()) for t in ("R5", "m", "R0")}
+    pw = reps["m"]["ptwc"]
+    assert pw["reading"] == W.READING_VERSION and pw["zones"] == list(W.ZONES)
+    assert pw["levels"] == {"HI-HILO": [[1800, 1], [3120, 2], [30000, 0]]}       # the seven zones, ever above none
+    for key, tag in (("self", "m"), ("ptwc", "R5"), ("idle", "R0")):
+        assert pw[key]["C"] == round(want[tag]["C"], 4) and pw[key]["miss"] == round(want[tag]["miss"], 4)
+        assert pw[key]["first_warning_min"] == want[tag]["first_warning_min"]
+    assert (pw["ptwc"]["first_alert_min"], pw["ptwc"]["first_warning_min"], pw["ptwc"]["highest_level"]) == (30.0, 52.0, 2)
+    assert pw["self"]["first_warning_min"] == 80.0 and pw["idle"]["highest_level"] == 0
+    assert reps["R5"]["ptwc"]["self"] == reps["R5"]["ptwc"]["ptwc"]
+    js = (out / "app.js").read_text()
+    assert "PTWC's real warnings" in js and "without hindsight" in js and "not a human score" in js
+    assert "human score" not in js.replace("not a human score", "").replace("never a human score", "")
+    HS2.build(cfg(ptwc=False), out, isochrones=False, quiet=True, allow_placeholders=True)
+    assert "ptwc" not in json.loads((out / "data" / "replays" / f"{EID}__m.json").read_text())
+    (d / "episodes" / f"{EID}.R5.json").unlink()
+    HS2.build(cfg(), out, isochrones=False, quiet=True, allow_placeholders=True)
+    assert "ptwc" not in json.loads((out / "data" / "replays" / f"{EID}__m.json").read_text())

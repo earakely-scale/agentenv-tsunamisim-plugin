@@ -74,6 +74,12 @@ th,td{text-align:right;padding:6px 8px;border-top:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
 th{color:var(--mute);font-weight:500}
 tr.sel td{background:rgba(143,211,255,.08)}
+.ptwc{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.ptwc h4{margin:0 0 4px;font-size:13.5px;font-weight:600}
+.ptwc table{font-size:12.5px}
+.ptwc th,.ptwc td{padding:4px 5px}
+.ptwc td{white-space:nowrap}
+.ptwc td:first-child{white-space:normal}
 .prompt summary{cursor:pointer;font-weight:600}
 .tools{font-size:13px;color:var(--mute);margin:8px 0 0;padding-left:18px}
 .tools code{color:var(--sky)}
