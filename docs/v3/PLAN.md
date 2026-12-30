@@ -560,6 +560,19 @@ with several rows alive for longer is still to be compared. The other four zones
 The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_tools.md`, `seismic_likelihood.md`,
 `pstore.md`, `docs/v2/tier2.md` and `flowdepth.md`.
 
+**Decided 2026-12-30 (maintainer), before joined labelling:**
+
+- **DART release timing.** The emulator released a re-trigger's back-filled 1-min samples live when they touched the
+  previous event-mode episode, up to 2 hours before that re-trigger (186 of 631 sampled episodes have a case; median
+  warning 49 min). Fixed in dartsim-4 (9f7425a8 on v3-integration). The DART files of all 10,000 tasks are rebuilt
+  before any joined label, a few episodes first; at most $90. Only the affected readings may change.
+- **Joined labels for all 10,000 tasks, in two steps.** First episodes 500-1499 of each season (5,000), with the
+  accuracy gate and the brute-force check on world 7. The other 5,000 follow only if both pass and the projected
+  total stays within the limit. The whole rebuild and labelling job's limit goes from $600 to $740.
+- **Tier 2 continues** within its $500 limit. The filtered far-DART reading that set off the stop rule (0.692) stays
+  on record as a failure. The corrected reading (0.997) was made after seeing it, so a second, independent filter has
+  to agree; if it doesn't, the work stops again. Tier 2's DART files are rebuilt with dartsim-4 too.
+
 ## Held-out protocol HO-1 (fixed 2026-12-18, before the model's first run on the test scenario)
 
 **Test data.** Cabinet Office, カムチャツカ半島付近の地震に伴う津波に関する住民調査, 単純集計結果 (e-Stat
