@@ -1080,6 +1080,25 @@ passes; if it fails or is inconclusive, the work stops and the numbers go to the
   A's support (−4 to +20 min); (3) the share of outliers with no usable lag is reported, and above one third the check
   is **inconclusive**. A goes on only if (1) and (2) hold and the check is not inconclusive.
 
+**The check's result (run once, 2026-12-30): it fails, and it is inconclusive. A does not go on; the work stopped and
+went to the coordinator.**
+
+| | Control (pick shift within 3 robust sds) | Outliers |
+|---|---|---|
+| Pairs | 10,928 | 1,928 |
+| With a usable lag (r ≥ 0.6, \|L\| < 120) | 9,427 | 1,112 (no usable lag: **42 %**, above one third) |
+| Median lag − pick shift (min) | **−1.0** (within 2: holds) | +10 |
+| Usable lags inside −4 to +20 min | | **289, 26 %** (90 % needed) |
+| Lag, 5th / 25th / 50th / 75th / 95th percentile (min) | −5 / −1 / 0 / 2 / 73 | −68 / −1 / +25 / +37 / +83 |
+| Median r | 0.84 | 0.64 |
+
+Descriptive, post hoc (no choice follows from it): the outlying pairs are mostly gauges where GeoClaw's wave is much
+smaller than Tier 1's (median peak ratio 0.30, against 1.01 in the control), so the two waveforms differ and neither
+the pick nor the correlation lag is a clean time shift there. Even in the control the lag agrees with the pick within
+2 minutes in only 40 % of the usable pairs (84 % within 10); where r ≥ 0.9 (3,823 control pairs) the lag's median is 0
+and 98 % fall inside −4 to +20. Among the 194 outliers with r ≥ 0.9 the lag's median is +6 min, 57 % fall inside
+−4 to +20, and 1 % agree with their pick within 2 minutes.
+
 ## Licences and pins
 
 | Item | Licence | Pin |
