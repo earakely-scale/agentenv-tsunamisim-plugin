@@ -1168,6 +1168,77 @@ Tier-2 files built with the corrected DART release model (`dartsim-4`), not the 
   The run goes on only if all-in stays within $490 and the run ends inside the box's life. A failed measuring
   episode stops the run and is reported.
 
+### The first two label boxes (2026-12-30)
+
+- **spot-80** (c7a.16xlarge, us-west-2b; $1.16) built the 25 priors (90 to 125 s each), then failed at the
+  measuring wave: `concurrent.futures`' `max_tasks_per_child` cannot be used with fork. The job now uses
+  `multiprocessing.Pool(maxtasksperchild=1)` with fork, tested locally before the next box.
+- **spot-81** (c7a.16xlarge, us-west-2b, launched 20:42Z; $3.02) built the priors again by 21:32Z and copied all 150
+  prior files to the bucket with their SHA-256. A later box fetches them, checked, instead of rebuilding.
+- **Why spot-81 was slow.** Two causes, both seen on the box:
+  - *BLAS threads (a bug).* The job set `OMP_NUM_THREADS=1` inside each worker, after the parent had loaded numpy.
+    A forked worker keeps the parent's OpenBLAS thread pool, so each of the 60 workers ran 64 BLAS threads. Measured
+    on the box: 64 threads in a parent and its forked child without the pin, 1 with it. Load was 104 on 64 cores.
+  - *Memory.* The approximate oracle's workers hold more than the Tier-1 relabel's did: 14.6 GB shared plus up to
+    3.42 GB private each (median 1.61 GB), against 123 GB. Available memory fell below 2 GB at 22:55Z.
+- **The stop.** At 22:55:22Z available memory was 0.75 GB, under the coordinator's 2 GB stop line. The job was
+  frozen at 22:56Z, every worker's stage read (py-spy), logs and snapshots copied to the bucket with SHA-256 and
+  checked, and the box terminated at 23:00:19Z. No worker was killed and no episode failed.
+- **What it measured** (Tier-2 seconds over the same episode's Tier-1 seconds):
+  - finished: m3pc2-006, 4,313 s against 3,016 s, so 1.43;
+  - unfinished at the freeze (5,042 s each, lower bounds): m2r3-029 2.12 or more, m3ca2-023 1.35, m3al2-022 1.13,
+    m3jt2-004 1.11; the five measuring episodes' total over total is 1.35 or more;
+  - time to the start of the stage each worker was in, against Tier 1's time to the same stage (37 episodes, an
+    estimate, not a bound): median 2.07, quartiles 1.83 and 2.30, range 0.74 to 3.89.
+- **Correction.** The coordinator was told, at 3,943 s (22:38Z), that the 2,375 s measuring episode (m2r3-029) was
+  already past 1.66 "and the others are no faster". Only the first part was measured, and only for that one
+  episode; it was not true across the measuring episodes. m3pc2-006 finished at 22:44Z, at 1.43.
+- **Rows or work?** Against Tier 1 at the same stage of the same episodes (37 episodes), the rows entering the stage
+  are the same (median 1.00, quartiles 1.00 and 1.09) and the rows kept after it barely more (median 1.08,
+  quartiles 1.02 and 1.28). But the stations' time for that stage is a median 2.2 times Tier 1's, and 3.5 times in
+  the later stages where the rows are within 10 %. In m3pc2-006's own stage log:
+  - the wider site-term sd (0.85 against 0.38) adds work per row: twice the pseudo-rows at 30 min, up to 40 % more
+    direct quadrature points later, and nearly three times the widened intervals at the end;
+  - but stages with the same work also ran slower: at 15 min, 11 % fewer refined rows in 1.95 times the time; at
+    480 min, the same direct points (770 against 771) in 1.46 times the time. That part is the box (the BLAS threads,
+    memory), or Tier 1's box being faster. These logs do not split the two.
+
+### The resume box (coordinator, 2026-12-30, after the maintainer raised Tier 2's limit to $530)
+
+- **Budget.** All-in at most $530 (the maintainer, 2026-12-30, was $500), with the last $10 kept in reserve. So the
+  run goes on only while its projected all-in at the high end is at most $520. All 275 episodes stay.
+- **Box.** One m7a.16xlarge spot box (64 cores of the same AMD EPYC generation as c7a, 256 GB), under the same role,
+  at most $1.60/h. Its life is set so that the all-in cannot pass $530 even at $1.60/h.
+- **One BLAS thread.** `scripts/v2_tier2_label.py` (the job, now in the repo) sets the BLAS variables before
+  anything loads numpy. The box checks that numpy's OpenBLAS runs one thread before it starts, and every label
+  records its worker's count. `tests/test_v2_tier2_label.py` checks the order in the file and the count in a forked
+  child of a fresh interpreter.
+- **Memory.** The workers are fitted so that 15 % of memory stays free with every worker at spot-81's measured peak
+  (3.42 GB private, 14.6 GB shared): 57 on a 250 GB box. A new episode starts only while that much stays free. The
+  box stops below 2 GB free.
+- **Resume.** The priors and every finished label are fetched from the bucket and checked against their SHA-256.
+  Each new label is copied to the bucket as it ends, with its SHA-256, and from there to the laptop.
+- **Recheck.** m3pc2-006 (labelled on spot-81 with 64 BLAS threads) is labelled again with one thread into
+  `labels_recheck/`, and the two SHA-256 are compared. Equal means the pin did not change that label. If they
+  differ, it is reported before any gate number is read, and the spot-81 label stays where it is. The priors were
+  also built with 64 BLAS threads. They are used as fetched and not rechecked.
+- **The measuring wave.** Per season, the episodes nearest the 10th and 90th percentile Tier-1 times as well as the
+  pre-registered median one (15, from 1,770 s to 11,820 s). They start first, with the longest of the rest, on every
+  worker; workers that free up take the next episodes longest first. The projection is made once five have ended,
+  the 2,375 s one (m2r3-029) among them:
+  - the ratio is total Tier-2 seconds over total Tier-1 seconds of the measuring episodes, not a mean of ratios. An
+    unfinished one counts its elapsed time or the finished ones' ratio times its Tier-1 time, whichever is larger;
+  - the high end is the 95th percentile of that ratio over bootstrap resamples of the measuring episodes. It is
+    never below the point, nor below any unfinished one's lower bound;
+  - each ratio is applied to every unlabelled episode's Tier-1 time: the running ones keep their lanes for what they
+    have left, the rest go longest first onto the least-loaded lane, + 0.75 h. That box cost at $1.60/h (the high
+    end) is added to the all-in spent before the box.
+  The run goes on only if the high end's all-in is at most $520 and it ends at least an hour inside the box's life.
+  Otherwise the box saves, stops and is reported. The projection is made again at every later episode's end, with
+  every finished episode, and the same rule applies.
+- **The measuring wave's own guard.** If no projection has been made 4 h after boot, the box stops: at most $6.50 at
+  $1.60/h with storage.
+
 ## Licences and pins
 
 | Item | Licence | Pin |
@@ -1181,6 +1252,7 @@ Tier-2 files built with the corrected DART release model (`dartsim-4`), not the 
 | PETSc 3.24.6 (with MPICH 4.3.2, downloaded by its configure) | BSD-2-Clause; MPICH permissive | release tarball SHA-256 `d6ad1465…` (`tier2.PETSC`) |
 | CPython 3.11.9, python-build-standalone 20240726 `install_only` build for x86_64 Linux (the Tier-2 labels' box only; in the private bucket) | PSF-2.0 (CPython); the build's bundled libraries under their own licences, listed in the archive | `cpython-3.11.9+20240726-x86_64-unknown-linux-gnu-install_only.tar.gz` SHA-256 `f6e955dc9ddfcad74e77abe6f439dac48ebca14b101ed7c85a5bf3206ed2c53d`, as the release's SHA256SUMS |
 | numpy 2.4.6 and scipy 1.17.1, cp311 manylinux_2_28 x86_64 wheels (the same box) | BSD-3-Clause; the wheels bundle OpenBLAS (BSD-3-Clause) and libgfortran (GPL-3.0 with the GCC Runtime Library Exception) | SHA-256 `89cd4683…86e93` and `43af8d1f…92de4`, as PyPI lists them |
+| py-spy 0.4.1, manylinux x86_64 wheel (run once on spot-81 to read the frozen workers' stages; not part of any result) | MIT | `py_spy-0.4.1-py2.py3-none-manylinux_2_5_x86_64.manylinux1_x86_64.whl` SHA-256 `6a80ec05eb8a6883863a367c6a4d4f2d57de68466f7956b6367d4edd5c61bb29`, as PyPI lists it |
 | ETOPO 2022 15″ patches | public domain (NOAA NCEI, doi:10.25921/fd45-gt74) | per patch in `data/v2/tier2/gauges_fine.json` |
 | USGS finite-fault models | public domain | existing pins (`data/v2/m1/prospective/ffm_sources.json`) |
 
