@@ -5646,6 +5646,30 @@ was still running.
 - Nothing is relabelled before the coordinator has the pilot's result.
 - The 0.9 failure and the first gate's results stay on record.
 
+### The v2-oracle-0.9.2 pilot: results (2026-12-28)
+
+All 500 scratch episodes ran on seven m7a.16xlarge one-time spot boxes. No box is left running. The four failed
+runs are reported apart, and the statistics below are over the runs that finished.
+
+**Runs.** 496 normal runs and all 500 true-row runs finished. Four normal runs raised: two `cv1pc` runs at one IOC
+gauge and two `cv1al` runs at one CO-OPS gauge.
+
+**Against the expectations written before the run.**
+1. **Wrong-row settlements: 0** of 4,286 settled gate minutes (top weight ≥ 0.99). Met.
+2. **D = +0.0006 (se 0.0008)**, on 2,407 pairs in 241 episodes. Check C's rule gives **not the source part**
+   (D + 2 se = 0.0022 < 0.01), and D is within 2 se of 0. Met. The four failed episodes are not in it. The other
+   variants: k1 +0.0003 (0.0010), k3 +0.0013 (0.0009), k03 +0.0024 (0.0011), state_true +0.0015 (0.0006).
+3. **Reliability: 100 %.** All 3,896 episode-minutes with a top weight ≥ 0.99999 are on the true row. The true row
+   was never out at a gate minute. Met.
+4. **"No run raises": failed.** The four runs raised at `DIRECT_MAX_POINTS`. With no cap (the diagnosis run), each
+   of their integrands peaked at 33–35 prior sd, gaining 72–458 nats over the cap. Even with that gain the rows were
+   527–26,402 nats behind the best, and none was the true row. This failure stays on record. It led to the site
+   term's truncated prior and to v2-oracle-0.9.3 (below), which reruns these four runs in its comparison.
+5. **Time per label,** as total ratios to step 1's runs: normal 1.688 (per-run median 1.589, range 0.99–5.67),
+   true-row 1.173. A normal run took 3,397 s on average, at most 12,590 s.
+
+**Spend.** $29.89 for this pilot; $35.36 with the 0.9 pilots.
+
 ### The site term's truncated prior (v2-season-12, v2-oracle-0.9.3; decided 2026-12-28)
 
 **What changed.** The site term is now drawn from N(0, sigma_eps^2) cut at ±8 sigma_eps, by the generator
@@ -5771,6 +5795,257 @@ final seasons use the Gaussian law, so no mixture.
 - No new pilot and no relabelling without the coordinator's go.
 - No box is left running.
 - The 0.9.2 pilot's failures stay on record.
+
+### v2-oracle-0.9.3 against 0.9.2: results (2026-12-28)
+
+Two m7a.16xlarge one-time spot boxes ran all 109 jobs of the 31 runs (helper r28). r27's two boxes died within a
+minute, before any run, because the role fetched its code before setup had made its folder. No box is left running.
+
+**A recording gap, found during the run.**
+- run_episode's per-station stage log kept a fixed list of keys, and that list left out the scan's counters. So
+  every run's file shows 0 scans, whatever the scan did.
+- Where a region joined is taken from the audit runs instead. They record each audited row's final domain and
+  whether it joined.
+- Each audit run reproduced its label run byte for byte (31 of 31).
+- From commit c0e1e9de on, the log keeps the counters. No label changes.
+
+**A cause of change the pre-registration left out.**
+- 0.9.3 starts a new row's interval on the whole support (±8 prior sd); 0.9.2 started it on ±6 sd.
+- That moves the row's nodes, so its terms change within `EPS_TOL`.
+- The zone engine's draws depend on the weights, so they take slightly different paths.
+- So labels differ from 0.9.2's by Monte Carlo noise even in runs where nothing joined.
+- Expectation 2 named only joins and cuts to the support. This cause is added here; the expectation is not
+  changed.
+
+**Against the expectations written before the run.**
+1. **The four failed runs finish: met.**
+   - All four finished, in 103–161 minutes.
+   - Local refinement took over on 76–166 rows per run, at the point where 0.9.2 raised.
+   - No region joined among their audited rows.
+   - Their labels are not in check C's statistics, because their record lacks the pilot's fields. Added with the
+     true-row run's zone flags (an approximation for these four), D is +0.0005 (0.0008) on 2,466 pairs in 245
+     episodes, against +0.0005 (0.0008) on 2,407 pairs without them. The verdict does not change.
+2. **Labels against the pilot's 0.9.2: met, with the cause above.**
+   - 27 runs (10 big-wave, 10 random, 7 of A–G), at the gate minutes. No region joined in any audited row.
+   - 12,802 of 52,164 finite cells differ (gate minutes and the horizon).
+   - The signed difference over its combined se, √(se93² + se92²), has mean −0.000 and sd 0.047; no cell has
+     |z| > 2.
+   - Against the larger of the two se, one cell is above 2 (2.09: 0.0129 against 0.0119, se 0.0004 each). The
+     largest difference is 0.063, in cells whose se is 0.05–0.10.
+3. **`label92` reproduces the pilot's labels byte for byte: met** (27 of 27).
+4. **The audit leaves out no mass: met.**
+   - 38,411 items in all: rows holding at least 1e-3 of the posterior, or the true row.
+   - 36,479 had a domain that was the whole support, so nothing was left to certify.
+   - 1,932 had a narrower domain, and every one was certified, with 14,134 certified pieces.
+   - 0 uncertified, 0 with the noise mixture, 0 not audited. Mass left out: none.
+   - The audit took at most 882 s of its 2,400 s per run.
+   - So `SCAN_MAX_STEP` = 0.5 prior sd stands, on these runs. In them the scan was in play only for the
+     1,932 narrower domains.
+5. **The dense check: met.** 924 terms, the worst 8.1e-4 nats from the dense unpruned integral, against
+   `EPS_TOL` 0.005.
+6. **Time.**
+   - Same-box pairs, 0.9.3 over 0.9.2: 1.283 overall (27 runs; 90 % 1.20–1.38). By group: random runs 1.044,
+     the big-wave runs 1.521, A–G 1.387. The slowest run took 2.31× as long.
+   - Where it comes from: runs with much direct quadrature. They have about as many direct rows as under 0.9.2, but
+     each costs more, because the whole support is wider and local refinement replaces the raise.
+   - Projected over the pilot's 496 runs, from a fit of the extra time on the pilot's direct work: 1.126 (90 %
+     1.02–1.19). Stratified by the random and big-wave pairs: 1.062 (90 % 1.04–1.10).
+
+**`PRUNE_NATS` 150, and the screening 100 nats wider** (on the 10 big-wave runs): every label is identical
+to 0.9.3's (|dp| = 0), at ×1.01 and ×1.00 the time.
+- So on these runs neither `PRUNE_NATS` 50 nor `SCREEN_MARGIN` 30 drops a row that matters.
+- That is tested, not proven.
+
+**Spend.** $11.40 for the comparison, including r27's $0.15. The oracle pilots and this comparison come to $46.76
+of their $60.
+
+**The whole job's projection,** counting the $132.70 spent by both agents. The time ratio to 0.8.2 is
+1.688 × 1.126 = 1.90 (pilot × fit).
+- **The gauge-only gate's redo:** about $93.
+- **The joined labelling:** $166–296. The gauge stations are 3–5 % of a joined label at 0.8.2, and they scale by
+  7.4×.
+- **The total:** $398–528; at the fit's 90 % upper ratio (1.186), $405–541. That is under the $550 stop.
+- **Running the pilot again on all 500 episodes** would add about $35, and then the top of the range passes $550
+  ($563).
+
+### The oracle's fixed limits, and what each rests on (v2-oracle-0.9.3; 2026-12-28)
+
+Each fixed number of the gauge oracle, by what holds it. "Exact" means no error by construction; "checked" means an
+error test runs every time; "tested" means it was measured, not proven; "assumed" means it rests on a design
+argument that has not been measured to the oracle's tolerance.
+
+**Exact by construction.**
+- The site term's support, ±8 prior sd (`PR.SITE_TRUNC_SD`): the world draws from the same truncated law.
+- The gauss law's Kalman filter per shift: closed form.
+
+**Checked on every term.**
+- `EPS_TOL` 0.005 nats, `EPS_LEVELS`, `NEW_LEVEL` 3, `REGRID_LEVEL` 9: the nested-level error estimate must meet
+  `EPS_TOL` at every minute.
+- `EPS_POST_SPAN` 7, `EPS_EDGE_NATS` 15: the interval's ends must be 15 nats below the peak, else it widens.
+- `FINE_G` 129, `LOCAL_K` 6, `ZOOM_*`: the zoom's own error test.
+- `RES_RATIO` 0.5 (the resolution rule) and `BOUND_TOL` 0.01 (the peak bound).
+- `DIRECT_*` and `DIRECT_LOCAL_*`: a row that does not converge within them raises; no fallback.
+
+**Proven one way, tested the other.**
+- `KF_PRUNE` 50: a pruned term is never above the unpruned one (proven). The mass it drops was tested against dense
+  unpruned integrals (worst 0.00098 nats).
+
+**Tested, with a proven bound checked on 31 runs.**
+- The scan outside the domain: `SCAN_GROWTH` 2, `SCAN_MAX_STEP` 0.5 prior sd, `SCAN_MIN_STEP` 1e-6, `SCAN_FRAC`
+  0.1, `SCAN_ROUNDS` 4. The audit above certified every narrower domain of every row that mattered in the
+  comparison's 31 runs, and found no mass left out.
+
+**Assumed, and tested on the comparison's 10 big-wave runs.**
+- `PRUNE_NATS` 50: rows this far below the best are dropped between stages. At 150, every label was identical.
+- `SCREEN_MIN_ROWS` 2000, `SCREEN_MARGIN` 30 nats: the screening rests on the coarse grid's value, not a proven
+  bound. At a margin 100 nats wider, every label was identical.
+- `TOP_EXACT` 32: the rows made exact first; the best of them sets the screening's reference. Not varied.
+
+**Performance or memory only.**
+- `REGRID_FACTOR` 2: when an interval is narrowed. It moves nodes, so terms change within the checked tolerance.
+- `PAIR_CHUNK`, `RESUME_MAX_PAIRS`, `INTEGRATE_CELLS`, `ZOOM_CHUNK`, `TRUTH_BATCH`: no effect on a label.
+- `TIER_NATS`, `TIER_MARGIN`: inactive since 0.9.2 (`EPS_TOL_LOOSE` = `EPS_TOL`).
+
+**The zone engine (importance sampling; its error is in p_se).**
+- Unbiased by design: `M_HIGH`, `W_HIGH`, `TOP_MASS`, `REFRESH_*`, `COND_*`, `ESS_REFRESH`, `DYN_MAX_ROWS`,
+  `TAIL_DRAWS`.
+- Assumed: `TAU_KEEP_NATS` 30 and `TAU_SCREEN_NATS` 50 (shifts left out of a draw); `POST_PAD_MIN` 120.
+- `zoneint.TRIVIAL_SD` 8: exact for eps (the support); for block chains and xi assumed below 1e-11 per draw.
+
+**The gauge quantum: approximate, bounded.**
+- The gauss law writes each post-origin file value as an exact draw from a discrete Gaussian on the 1 mm lattice
+  (`gaugenoise.continue_record`). The oracle uses the continuous density, so the dither does not make it exact.
+- Per observed innovation, the two differ by −log Z(μ/Δ, s), with Z ≈ 1 + 2 cos(2π μ/Δ) e^(−2π² s²), where s is
+  the innovation's sd in lattice steps.
+- The generator refuses s < 1, so the error is at most 4 e^(−2π²) = 1.07e-8 nats per innovation, between any two
+  rows. Since each factor lies in [1/(1+ε), 1/(1−ε)], the bound holds through the latent integrals.
+- Measured on 150 scratch episodes (8,723 model gauges): smallest s 1.000, median 6.1–6.3. The bound over a whole
+  episode was at most 4.6e-5 nats (median 2–3e-8), well under `EPS_TOL`.
+
+### The relabel under v2-oracle-0.9.3, and the gauge-only gate again (pre-registered 2026-12-28, before any label is read)
+
+**What runs.** Episodes 0–499 of the five final seasons (`m2r3`, `m3jt2`, `m3ca2`, `m3al2`, `m3pc2`) are labelled
+again, gauge-only, by v2-oracle-0.9.3.
+- The code is one pinned commit of this branch, the same on every box. Each label records it with the oracle version,
+  in the tables' meta (`code_commit`, `oracle_version`) and in the manifest row's `labelled` entry.
+- The season files are the ones built from 79c196f6 (v2-season-11). They are read as they are, not rebuilt.
+- The labels go to a new prefix. The 0.8.2 labels stay untouched, as the faulty oracle's record.
+- 0.9.3's results also record the source posterior's heaviest row at the gate's minutes (meta `source_top`). No table
+  reads it, so P is unchanged.
+
+**Before launch, on one scratch season built by v2-season-11.** The pinned code's `label` is run on a few rebuilt
+episodes. It must:
+- pass the season's input hashes and `check_oracle_inputs`;
+- leave every season file unchanged, apart from the new tables, the timing file and the row's `oracle` entry;
+- record v2-oracle-0.9.3, the pinned commit and `source_top`;
+- give the same P, byte for byte, as the comparison's 0.9.3 labels of the same episodes.
+
+If any of these fails, nothing is launched.
+
+**The gate, unchanged (v2-sbc-3).**
+- G1: ρ(R3) ≥ 0.25 in each season.
+- G2 (a): the pooled table of the five seasons' 2,500 episodes; every judged decile within max(0.03, 3 cluster se)
+  (`sbc-pool`).
+- G2 (b): in each season, every judged decile within max(0.03, 4 cluster se).
+- G3: the late p − hit at 0.3 m and 1,439 min, gauge zones, below +0.25.
+- P3: exactness on episodes 0–24 of each season. P3 rebuilds those episodes and compares their files and manifest
+  rows, so it runs from the 79c196f6 checkout that built them. It reads no label.
+- P4: the visibility audit.
+- Merge, sbc, play, report, the summary and P4 run from the pinned checkout.
+
+**Reported beside the gate, not gates.**
+- The signed lean (hit − p) over p in [0.1, 0.9), with its episode-cluster bootstrap se. It is reported pooled, per
+  season, per decile and per threshold (0.3, 1, 3 m), next to 0.8.2's values (pooled −0.0091 ± 0.0036).
+- The settled-on-wrong-row count. A gate minute (the 13, and 1,439) counts as settled if the heaviest row's weight
+  is ≥ 0.99, and as wrong if that row is not the episode's true row. Reported: settled minutes, wrong ones, episodes
+  with any, and minutes ≥ 0.99999 with how many are the true row.
+
+**Failures.**
+- An episode that raises counts as a failure. It is reported with its traceback, never dropped from the gate, and
+  never run again with other limits.
+- A season's gate does not run on fewer than its 500 episodes.
+- Any raise or failed gate stops the job and goes to the coordinator, and from there to the maintainer. Nothing is
+  tuned on what has been seen.
+
+**Money.** The whole job, both agents together, is capped at $600. Launching stops if the projection passes $550.
+The projection is updated from measured times after about 10% of the runs. The joined labelling (episodes 500–1499)
+is not started here.
+
+### The relabel under v2-oracle-0.9.3: results (2026-12-28)
+
+**The gauge-only gate passes in every season and pooled.** No episode raised.
+
+**The pinned commit, and the check that caught a bug.**
+- The first pinned commit (a356edec) failed the pre-launch check. Both test labels raised an `IndexError` in
+  `run_episode`. The new `source_top` record used a dict named `top`, and `run_episode` already uses that name for
+  the rows it makes exact first.
+- No season file changed. The fix (e4d2659f) renames the dict. The full suite passed (1,171, 18 skipped).
+- On the second try every condition held:
+  - the season files, `root/` and `noise/` were unchanged;
+  - the rows were the same apart from their `oracle` entry;
+  - `labelled` read v2-season-12, v2-oracle-0.9.3 and e4d2659f;
+  - `source_top` had its 14 minutes;
+  - P and p_se were byte-identical to the comparison's 0.9.3 labels of the same two episodes.
+- **The pinned commit is e4d2659fa9e7374837d3bfd1a5ecde7e70da8f2a.** All 2,500 labels record it, in the row and in
+  the tables' meta. The settle check found no label from another commit.
+
+**The labels.**
+- 2,500 labels: 20 slices of 125 episodes on c7a.16xlarge spot boxes, 60 workers each.
+- Every upload was checked against its sha256 and size before it counted. Every slice's done file reads 125
+  expected, 125 labelled, 125 uploaded, 0 raised.
+- 2,861 process-hours in all. That is 2.23 times the 0.8.2 labels' time (median ratio 1.92). By quintile of the 0.8.2
+  time, the ratio was 2.73, 2.21, 2.10, 2.19 and 2.17.
+- One episode took 305 minutes (53 under 0.8.2) and held its slice's box for 5.2 hours.
+
+**The gate (v2-sbc-3).**
+
+| Season | G1 ρ(R3) | G2 (b) | G3 late p − hit | P3 | P4 | Pinned |
+|---|---|---|---|---|---|---|
+| m2r3 | 0.792 | pass | +0.015 | pass | pass | pass |
+| m3jt2 | 0.781 | pass | −0.026 | pass | pass | pass |
+| m3al2 | 0.850 | pass | −0.001 | pass | pass | pass |
+| m3pc2 | 0.670 | pass | −0.022 | pass | pass | pass |
+| m3ca2 | 0.847 | pass | −0.018 | pass | pass | pass |
+
+G2 (a), the pooled table of 2,500 episodes, passes too:
+- Every judged decile lies within max(0.03, 3 se), and every season's part passes.
+- The largest gaps are 0.7–0.8 at −0.019 (se 0.010), 0.4–0.5 at −0.018 (se 0.008) and 0.6–0.7 at +0.011 (se 0.009).
+
+**The lean (hit − p), beside the gate.**
+- Pooled over p in [0.1, 0.9): −0.0066 (se 0.0032), against 0.8.2's −0.0091 (0.0036). The paired difference is
+  +0.0025 (0.0016).
+- By threshold:
+
+  | Threshold | 0.9.3 | 0.8.2 |
+  |---|---|---|
+  | 0.3 m | −0.0037 | −0.0050 |
+  | 1 m | −0.0117 | −0.0162 |
+  | 3 m | −0.0178 | −0.0260 |
+
+- By season, 0.9.3: m2r3 −0.0051, m3jt2 −0.0137, m3ca2 −0.0073 (0.8.2: −0.0201), m3al2 +0.0003, m3pc2 −0.0058.
+- The lean is about a quarter smaller than under 0.8.2. It is still below zero, at about 2 se.
+
+**Settled on a wrong row.**
+- 8 of 21,777 settled minutes, in 5 of 2,500 episodes: m3jt2 1, m3pc2 4 (one episode, minutes 30–90, gone by
+  120), m3ca2 3 (minute 30, and minute 1,439 twice).
+- Of the 19,935 minutes with a top weight of at least 0.99999, all but one are on the true row. The exception is one
+  of the m3ca2 episodes at minute 1,439, with weight 1.0.
+- At each m3ca2 wrong settlement, the label's p equals the episode's hit on all 138 scored cells. The wrong row has
+  the same outcomes as the true one, so the label does not suffer.
+
+**Check C with the pilot's 4 failed runs.** Under 0.9.3, with the pilot's record, check C was run again:
+- **Without the 4:** D = +0.00055 (se 0.00085), from 2,407 pairs in 241 episodes.
+- **With the 4:** D = +0.00054 (0.00082), from 2,466 pairs in 245 episodes.
+- The 4 runs never settled on a wrong row, and they kept the true row throughout.
+- D + 2 se is about 0.0022, below 0.01 either way.
+
+**Money.**
+- At about 10% of the episodes, the measured times projected $563–639 for the whole job. That figure included the
+  joined labelling's high estimate, so launching stopped.
+- The maintainer approved the last slice and the gates, with this stage's own line at $300. The joined estimate was
+  left out of that line.
+- This stage cost about $119 on spot: labels $111.93 (87.6 box-hours), gates $4.58, and the check-C reruns $2.72.
+- Total spot spend of the rebuild so far: $250.93 mine, plus the peer's.
 
 ## Choices made where the plan left room
 

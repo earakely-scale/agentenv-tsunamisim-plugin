@@ -708,11 +708,23 @@ def test_label_adds_the_tables_the_generator_would_have_written(toy, monkeypatch
         lab = a["oracle"].pop("labelled")
         assert a == b
         assert lab == {"generator_version": gen.GENERATOR_VERSION,
-                       "oracle_version": O.read_result(out / "oracle" / f"{eid}.npz").meta.get("oracle_version")}
+                       "oracle_version": O.read_result(out / "oracle" / f"{eid}.npz").meta.get("oracle_version"),
+                       "code_commit": None}                        # no pinned commit in the environment
+        assert "code_commit" not in O.read_result(out / "oracle" / f"{eid}.npz").meta
         assert json.loads((out / "timing" / f"{eid}.json").read_text())["labelled"] is True
     before = {p.name: p.read_bytes() for p in (out / "manifest.d").glob("*.json")}
     assert gen.label(out, 0, N_EP) == []                           # nothing left to label
     assert before == {p.name: p.read_bytes() for p in (out / "manifest.d").glob("*.json")}
+    # a relabel's job sets its pinned commit: the tables' meta and the labelled row record it beside the version
+    gen.generate(cfg, 2, 3, 1, pool=toy["pool"])
+    monkeypatch.setenv(gen.CODE_COMMIT_ENV, "f" * 40)
+    eid = gen.episode_id(cfg.season, cfg.seed, 2)
+    assert gen.label(out, 0, N_EP) == [eid]
+    meta = O.read_result(out / "oracle" / f"{eid}.npz").meta
+    lab = json.loads((out / "manifest.d" / f"{eid}.json").read_text())["oracle"]["labelled"]
+    assert meta["code_commit"] == lab["code_commit"] == "f" * 40
+    assert lab["oracle_version"] == meta["oracle_version"]
+    monkeypatch.delenv(gen.CODE_COMMIT_ENV)
     sj = json.loads((out / "season.json").read_text())
     sj["input_sha256"]["catalogue"] = "0" * 64
     (out / "season.json").write_text(json.dumps(sj))
