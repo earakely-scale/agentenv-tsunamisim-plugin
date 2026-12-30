@@ -180,10 +180,10 @@ def season_tasks(stage: Path, selected: list[dict], mode, world: str = "v2t1") -
 # ---------------------------------------------------------------- model runs
 
 def model_run(stage: Path, mr: HSN.ModelRun, published: set[str], rep, dest: Path, labels: dict,
-              selection: dict | None = None) -> list[dict]:
+              selection: dict | None = None, world: str = "v2t1") -> list[dict]:
     """One run folder on one season: copy its logs (gzipped, mtime 0) and rows for the published episodes, score it
-    with v2_season_report.score_logs on the public view (with the task selection, when there is one), and write
-    score.json. One entry per tag. A log is published without its private keys (tsunamisim_core.logs.public_log_bytes)."""
+    with v2_season_report.score_logs on the public view (with the task selection, when there is one, and the
+    season's world, whose versions every log must carry), and write score.json. One entry per tag. A log is published without its private keys (tsunamisim_core.logs.public_log_bytes)."""
     import hub_space as HS
 
     from tsunamisim_core.logs import public_log_bytes
@@ -201,7 +201,7 @@ def model_run(stage: Path, mr: HSN.ModelRun, published: set[str], rep, dest: Pat
         lg0 = mine[0]
         label = mr.label or labels.get(tag) or HS.model_label(lg0.get("model"), tag)
         safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in label)
-        score = rep.score_logs(stage, mr.dir, tag, safe, selection=selection)[0]
+        score = rep.score_logs(stage, mr.dir, tag, safe, selection=selection, world=world)[0]
         out = dest / safe
         (out / "episodes").mkdir(parents=True, exist_ok=True)
         rows = []
@@ -825,7 +825,8 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
             models = []
             published = {r["episode_id"] for r in sel}
             for mr in spec.model_runs:
-                models += model_run(stage, mr, published, rep, sd / "models", cfg["labels"], selection)
+                models += model_run(stage, mr, published, rep, sd / "models", cfg["labels"], selection,
+                                    HSN.world_of(spec))
             if release:
                 bad = [(m["label"], m["score"]["warnings"]) for m in models if m["score"].get("warnings")]
                 if bad:

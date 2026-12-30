@@ -12,11 +12,15 @@ zones with the simulated truth, the levels, the received gauge record at each zo
 in the log's internal words, the score) plus:
 
 - ``agent_view``: the pages and console results as the agent saw them, rebuilt by playing the log's calls again
-  through a fresh Session and the presentation layer (tsunamisim_v2.present): dates moved, console words, the
-  displayed clock. ``fidelity`` counts the calls whose re-run output differs from the logged one (0 when the session
-  is unchanged); ``matches_log_present`` compares the rebuilt presentation record with the log's ``harness.present``
-  (None when the log has none: it was played before the presentation layer, and the view shows what the current
-  layer would have shown).
+  through a fresh Session and the presentation layer of the log's world (tsunamisim_v2.present, or
+  tsunamisim_v3.present for v3s1: V3's clock with the origin offset): dates moved, console words, the displayed
+  clock. A v3s1 log's seismic desk requests are not run again: each answers with the log's own output and takes the
+  log's own time (``_LoggedDesk``), and the presentation shows that output as the agent saw it. ``fidelity`` counts
+  the calls whose re-run output differs from the logged one (0 when the session is unchanged); ``matches_log_present``
+  compares the rebuilt presentation record with the log's ``harness.present`` (None when the log has none: it was
+  played before the presentation layer, and the view shows what the current layer would have shown). A replay whose
+  outputs differ from its log, or whose presentation record differs in anything but its version strings, stops the
+  build; a release build also refuses any log not played with the season's world (``log_issues``).
 - ``oracle``: P(Y >= 0.3 m), P(Y >= 1 m), P(Y >= 3 m) at each zone (integer percent, 5-min steps, zones whose
   largest probability reaches 5%), and the Bayes action's level changes.
 - ``regret``: the player's regret R against the Bayes action, idle's R(R0), and R per zone.
@@ -61,18 +65,84 @@ def rnd(x, nd=3):
 
 # ---------------------------------------------------------------- what the agent saw
 
+class _LoggedDesk:
+    """The seismic desk of a replay: a request answers with the log's own output and takes the log's own time; nothing
+    is computed again. A logged refusal is raised again as one, a logged internal error as one. The W-phase runs are
+    counted as the desk counts them: an inversion ran (not a refusal, not "too early", not an internal error)."""
+
+    def __init__(self, shift_s: int):
+        from tsunamisim_v3.seismic import desk as DK
+
+        self.shift_s = shift_s
+        self.n_wphase = 0
+        self.tools = DK.TOOLS
+        self._next = None
+        self._wphase, self._early = DK.WPHASE, DK.TOO_EARLY.split(":")[0]
+
+    def serve(self, call: dict) -> None:
+        self._next = call
+
+    def call(self, name: str, _now: float, _args: dict) -> tuple[dict, float]:
+        import copy
+
+        c, self._next = self._next, None
+        if c is None or c.get("name") != name:
+            raise SystemExit(f"replay: the desk was asked for {name}, the log has {None if c is None else c.get('name')}")
+        out = c.get("output")
+        if not isinstance(out, dict):
+            raise SystemExit(f"replay: the log's {name} output is not an object")
+        if out.get("internal") or c.get("internal_error") is not None:
+            raise RuntimeError("the logged request failed inside the desk")
+        if set(out) == {"error"} and not c.get("cost_s"):        # a refusal (call_tool logs it free, as {"error"})
+            raise ValueError(out["error"])
+        if name == self._wphase and not str(out.get("error", "")).startswith(self._early):
+            self.n_wphase += 1
+        return copy.deepcopy(out), float(c.get("cost_s") or 0.0)
+
+
+def _presenter(s, log: dict):
+    """(presenter, desk) of the log's world: V2's, or V3's on a ``_LoggedDesk`` (None for V2)."""
+    hz = log.get("harness") or {}
+    anchor = (hz.get("present") or {}).get("anchor_date")     # an anchored log is replayed on its anchor
+    if hz.get("world") == "v3s1":
+        from tsunamisim_v2 import present as P2
+        from tsunamisim_v3 import present as P3
+
+        desk = _LoggedDesk(P2.origin_offset_s(s.event_id))
+        return P3.Presenter(s, desk, anchor), desk
+    from tsunamisim_v2 import present as P2
+
+    return P2.Presenter(s, anchor), None
+
+
+def present_differs(logged: dict | None, rec: dict) -> bool:
+    """Whether a rebuilt presentation record differs from the log's in anything but its version strings (the
+    presentation's and the desk's, which ``log_issues`` checks against the season's world)."""
+    if logged is None:
+        return False
+
+    def strip(r):
+        r = {k: v for k, v in r.items() if k != "version"}
+        if isinstance(r.get("desk"), dict):
+            r["desk"] = {k: v for k, v in r["desk"].items() if k != "version"}
+        return r
+
+    return strip(logged) != strip(rec)
+
+
 def agent_view(root: Path, log: dict, origin: float) -> dict:
-    """Play the log's calls again through a fresh Session and the presentation layer, page by page."""
+    """Play the log's calls again through a fresh Session and the presentation layer of the log's world, page by
+    page (v3s1: desk requests answered from the log, ``_LoggedDesk``)."""
     from tsunamisim_core.logs import truncate
     from tsunamisim_core.session import Session
     from tsunamisim_core.tools import call_tool
-    from tsunamisim_v2 import present as PRES
 
     eid = log["event"]["event_id"]
     s = Session(eid, root, dict(log.get("settings") or {}))
-    # an anchored log (the AgentEnv server's, or run_episode --anchor-date) is replayed on its anchor
-    pres = PRES.Presenter(s, ((log.get("harness") or {}).get("present") or {}).get("anchor_date"))
-    pages, n_calls, bad, first_bad, logged_only = [], 0, 0, None, 0
+    pres, desk = _presenter(s, log)
+    PRES = HSN.presentation("v2t1")                            # the console's words (V3 shows V2's)
+    PW = HSN.presentation("v3s1" if desk is not None else "v2t1")      # the world's names and versions
+    pages, n_calls, bad, first_bad, logged_only, from_log, cut = [], 0, 0, None, 0, 0, 0
     for t in log.get("turns", []):
         if s.done:
             break
@@ -98,32 +168,46 @@ def agent_view(root: Path, log: dict, origin: float) -> dict:
             # a logged end_turn that ran is the agent's stand_by; one with an error is the agent writing the V1 name
             ran_ok = not (isinstance(c.get("output"), dict) and "error" in c["output"])
             shown = PRES.STAND_BY if c["name"] == "end_turn" and ran_ok else c["name"]
-            if c["name"] in SEIS.TOOLS and c["name"] not in PRES.NAMES:
-                # the session of this checkout has no seismic tools: show the log's own output (internal times)
+            if c["name"] in SEIS.TOOLS and c["name"] not in PW.NAMES:
+                # a log of a world without the desk that has desk requests (the stand-in's typed-in ones): show the
+                # log's own output (internal times); a release refuses it
                 logged_only += 1
                 res = json.dumps(c.get("output"), separators=(",", ":"), ensure_ascii=False)
                 page["requests"].append({"name": shown, "args": c.get("args"), "logged_only": True,
                                          "result": res if len(res) <= RESULT_CHARS else res[:RESULT_CHARS] + " …"})
                 continue
             before = len(s.calls)
+            served = desk is not None and c["name"] in desk.tools        # all six of the desk's, not the four of SEIS
+            if served:
+                desk.serve(c)
             out, _ran = pres.call(s, shown, c.get("args") or {})
             n_calls += 1
-            if len(s.calls) == before or truncate(s.calls[-1]["output"]) != c.get("output"):
+            got = s.calls[-1]["output"] if len(s.calls) > before else None
+            # a re-run output is cut as the log cut it; a desk answer is the log's own (a cut one is not cut again)
+            if got is None or (got != c.get("output") and truncate(got) != c.get("output")):
                 bad += 1
                 first_bad = first_bad or f"page {t['turn']}, request {i + 1} ({c['name']}): output differs from the log"
             res = json.dumps(out, separators=(",", ":"), ensure_ascii=False)
-            page["requests"].append({"name": shown, "args": c.get("args"),
-                                     "result": res if len(res) <= RESULT_CHARS else res[:RESULT_CHARS] + " …"})
+            req = {"name": shown, "args": c.get("args"),
+                   "result": res if len(res) <= RESULT_CHARS else res[:RESULT_CHARS] + " …"}
+            if served:
+                from_log += 1
+                if isinstance(c.get("output"), dict) and "_truncated" in c["output"]:
+                    cut += 1                       # the log keeps its first bytes only, in the internal clock
+                    req["cut_in_log"] = True
+            page["requests"].append(req)
         if console:
             page["console"] = console
         pages.append(page)
     logged = (log.get("harness") or {}).get("present")
     rec = pres.record()
-    return {"present_version": PRES.PRESENT_VERSION, "world": PRES.WORLD,
+    return {"present_version": PW.PRESENT_VERSION, "world": PW.WORLD,
             "present_record_in_log": logged is not None,
             "matches_log_present": None if logged is None else logged == rec,
+            "present_differs": present_differs(logged, rec),
             "offset_days": rec["offset_days"], "alarm_origin_utc": pres.text(pres.origin_iso),
-            "fidelity": {"calls": n_calls, "differ": bad, "first": first_bad, "logged_only": logged_only},
+            "fidelity": {"calls": n_calls, "differ": bad, "first": first_bad, "logged_only": logged_only,
+                         "desk_from_log": from_log, "desk_cut_in_log": cut},
             "note": (None if logged is not None else
                      "This log was played before the presentation layer existed: the pages below are what the current "
                      "layer shows for the same calls, not necessarily what the model saw."),
@@ -145,12 +229,21 @@ def prompt_of(root: Path, eid: str, world: str = "v2t1") -> dict:
                       for t in pres.tool_specs()]}
 
 
-def log_issues(log: dict) -> list[str]:
-    """Why a model log may not stand for the current V2 episode (a release build refuses any)."""
+def log_issues(log: dict, world: str = "v2t1") -> list[str]:
+    """Why a model log may not stand for the current episode of a season of ``world`` (a release build refuses any).
+    v2t1: its world, prompt and presentation versions, as before v3s1 existed; v3s1: the one exact set of world,
+    prompt, presentation and desk versions (v2_season_report.world_expect), and a presentation record in the log."""
     from tsunamisim_core.prompt import PROMPT_VERSIONS
     from tsunamisim_v2 import present as PRES
 
     hz = log.get("harness") or {}
+    if world == "v3s1":
+        import v2_season_report as rep
+
+        out = [f"played with {x}" for x in rep.version_issues(log, world)]
+        if not hz.get("present"):
+            out.append("the log records no presentation (played before the presentation layer)")
+        return out
     out = []
     if hz.get("world") != PRES.WORLD:
         out.append(f"played on world {hz.get('world')!r}, not {PRES.WORLD}")
@@ -416,6 +509,10 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
         HSN.require_filled(cfg)
     viewer = Path(cfg.get("hub") or HSN.HUB) / "space"
     space = cfg.get("space") or {}
+    # a replay that differs from its log stops every build, unless a dry run names why its logs cannot replay
+    allow_differ = space.get("allow_replay_differences")
+    if allow_differ and (cfg.get("release") or not cfg.get("dry_run")):
+        raise SystemExit("space.allow_replay_differences is for a dry run only")
     labels = cfg.get("labels") or {}
     if out.exists():
         shutil.rmtree(out)
@@ -451,8 +548,9 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
             n_zones = n_zones or len(D.load_zones(stage / "root"))
             for eid in eids:
                 logs = sorted(by_ep[eid], key=lambda lg: lg["tag"])
+                world = HSN.world_of(spec)
                 for lg in logs:
-                    issues = log_issues(lg)
+                    issues = log_issues(lg, world)
                     if issues and cfg.get("release"):
                         raise SystemExit(f"{eid} {lg['tag']}: not for a release: {'; '.join(issues)}")
                 ev = D.get_event(stage / "root", eid)
@@ -479,13 +577,16 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
                                      "ratio": rnd(rg["R"] / idle["R"], 4) if idle["R"] > 0 else None,
                                      "EC": rnd(rg["EC"], 4), "EC_bayes": rnd(rg["EC_bayes"], 4),
                                      "per_zone": {z: rnd(v, 4) for z, v in rg["per_zone"].items() if v > 1e-9}}
-                    rep["agent_view"] = agent_view(stage / "root", lg, origin)
+                    rep["agent_view"] = av = agent_view(stage / "root", lg, origin)
+                    if (av["fidelity"]["differ"] or av["present_differs"]) and not allow_differ:
+                        raise SystemExit(f"{eid} {lg['tag']}: the replayed view differs from the log ("
+                                         f"{av['fidelity']['first'] or 'its presentation record'})")
                     if lg["tag"] in seis:
                         rep["seismic"] = seis[lg["tag"]]
                     if rep["agent_view"]["fidelity"]["logged_only"] and cfg.get("release"):
                         raise SystemExit(f"{eid} {lg['tag']}: seismic calls this checkout's session cannot replay, so "
                                          "the agent's view is not checked: not for a release")
-                    rep["warnings"] = log_issues(lg)
+                    rep["warnings"] = log_issues(lg, world)
                     txt, steps = fit_size(rep)
                     fname = f"{eid}__{lg['tag']}.json"
                     (out / "data" / "replays" / fname).write_text(txt + "\n")

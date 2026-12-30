@@ -10,6 +10,6 @@
    "model_runs": [{"dir": "build/standin/runs/standin", "tag": "standin", "label": "Scripted stand-in (not a model)"}]}
  ],
  "real_track": {"runs": []},
- "space": {"real_track": false},
+ "space": {"real_track": false, "allow_replay_differences": "the stand-in player plays on a stub forecast engine, which its logs do not record (tsunamisim_core.logs leaves forecast_module out), so its replays wake at other times"},
  "labels": {}
 }

@@ -93,7 +93,16 @@ first page of any session: a model's v3s1 log, like V1's sessions and every refe
   before: the session's minutes were not the label's).
 - **Realised cost (C)** does not depend on the label's minutes: it is the log's products against the truth, and no
   session can issue before minute 3.
-- The report warns when a log was scored this way, with the number of logs.
+- The report says when a log was scored this way, with the number of logs. Since `v2-score-logs-5` that is a note, not
+  a warning, when it is exactly this case: a v3s1 log on a v3s1 season (a season with seismograms). Any other cut
+  stays a warning, which a release refuses.
+
+**Which logs a season takes** (`v2-score-logs-5`, `world_expect`). Every log of a v3s1 season must carry one exact set
+of versions: world v3s1, prompt p7-v3s1, presentation v3-present-2, desk v3-desk-6. Anything else is a warning: a
+V2-world log, a pilot round of desk-5 or earlier (the audit rounds were desk-4), another prompt or presentation, and
+a round with more than one desk version. A v2t1 season takes its own world and prompt, as before, and warns on a v3s1
+log. The Space checks the same (`hub_space_v2.log_issues`) and stops on a replay that differs from its log
+([`../hub.md`](../hub.md)).
 
 How much minute 2 weighs, on the model audit's two labels (Kuril–Kamchatka, world 6, joined 0.9.3): the idle regret
 of minute 2 is 0.0324 in both (three zones where the Bayes action at minute 2 is above level 0), against R0's 6.770 on

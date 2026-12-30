@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import shutil
 import threading
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -338,6 +339,59 @@ def test_score_logs_on_a_v3_label_leaves_out_minute_2_for_model_and_references(s
                 assert e["R"] == pytest.approx(e["refs"]["R0"]["R"])          # idle is still R0, minute for minute
 
 
+def _as_world(src: Path, dest: Path, tag: str, versions: list[dict]) -> Path:
+    """A copy of a run's logs of one tag, each log's harness given ``versions[i]`` (world, prompt_version,
+    present_version, desk_version; None leaves the log's own value)."""
+    (dest / "episodes").mkdir(parents=True)
+    for p, v in zip(sorted((src / "episodes").glob(f"*.{tag}.json")), versions, strict=True):
+        lg = json.loads(p.read_text())
+        hz = lg["harness"]
+        for k in ("world", "prompt_version"):
+            if v.get(k) is not None:
+                hz[k] = v[k]
+        if v.get("present_version") is not None:
+            hz["present"]["version"] = v["present_version"]
+        if v.get("desk_version") is not None:
+            hz["present"]["desk"] = {"version": v["desk_version"], "wphase_runs": 0, "shift_s": 0}
+        (dest / "episodes" / p.name).write_text(json.dumps(lg))
+    return dest
+
+
+def test_score_logs_on_a_v3s1_season_wants_one_exact_version_set(season, season_v3, runs, rep, tmp_path):
+    """A v3s1 season's logs must carry world v3s1, prompt p7-v3s1, presentation v3-present-2 and the current desk;
+    then the label's minute 2 left out is a note, not a warning. Any other version, a V2 log on it, a round of mixed
+    desk versions, and pilot logs of an older desk (desk-4, before the finished-window rule) are warnings, which a
+    release build refuses; a v3s1 log on a v2t1 season is one too."""
+    from tsunamisim_core.prompt import PROMPT_VERSIONS
+    from tsunamisim_v3 import present as P3
+    from tsunamisim_v3.seismic import desk as DK
+
+    cur = {"world": "v3s1", "prompt_version": PROMPT_VERSIONS["v3s1"], "present_version": P3.PRESENT_VERSION,
+           "desk_version": DK.DESK_VERSION}
+    assert rep.world_expect("v3s1") == cur and DK.DESK_VERSION == "v3-desk-6"
+    sd = season_v3["dir"]
+
+    def score(name, versions, world="v3s1", season_dir=sd):
+        d = _as_world(runs["out"], tmp_path / name, "warn", versions)
+        return rep.score_logs(season_dir, d, "warn", name, world=world)[0]
+
+    ok = score("current", [cur] * N_EP)
+    assert ok["warnings"] == [] and ok["world"] == "v3s1"
+    assert any("minute 2 is left out" in n for n in ok["notes"])
+    assert all(e["desk_version"] == DK.DESK_VERSION for e in ok["episodes"])
+    old = score("pilot-desk4", [{**cur, "desk_version": "v3-desk-4"}] * N_EP)
+    assert any("desk_version v3-desk-4" in w for w in old["warnings"])
+    mixed = score("mixed", [cur] + [{**cur, "desk_version": "v3-desk-5"}] * (N_EP - 1))
+    assert any("mixed desk versions" in w for w in mixed["warnings"])
+    for name, bad in (("prompt", {"prompt_version": "p8-v3s1"}), ("present", {"present_version": "v3-present-3"})):
+        assert score(name, [{**cur, **bad}] * N_EP)["warnings"], name
+    v2_log = score("v2-on-v3", [{}] * N_EP)                         # the run's own V2 logs on the v3s1 season
+    assert any("not played with this season's v3s1" in w for w in v2_log["warnings"])
+    assert any("minute 2 is left out" in w for w in v2_log["warnings"]) and not v2_log["notes"]
+    v3_on_v2 = score("v3-on-v2", [cur] * N_EP, world="v2t1", season_dir=season["dir"])
+    assert any("harness.world != v2t1" in w for w in v3_on_v2["warnings"])
+
+
 def test_pick_first_n_and_by_stratum(season, rep):
     sd = season["dir"]
     eps = sorted(season["man"]["episodes"], key=lambda r: r["index"])
@@ -400,7 +454,7 @@ def test_score_logs_headline_pools_the_main_set_and_reports_quiet_tasks_apart(se
         main, quiet = out["score"]["main"], out["score"]["quiet"]
         assert main["n"] == 1 and main["mean"] == pytest.approx(e0["score"]) and main["refs"]["R0"] == e0["refs"]["R0"]["score"]
         assert quiet["n"] == 1 and quiet["mean"] == pytest.approx(e1["score"])
-        assert out["selection"]["sha256"] == sel["sha256"] and out["score_logs_version"] == "v2-score-logs-4"
+        assert out["selection"]["sha256"] == sel["sha256"] and out["score_logs_version"] == "v2-score-logs-5"
         txt = rep.model_table(out)
         assert "main set, the headline" in txt and "quiet tasks, not in the headline" in txt
         # an idle agent scores what idle scores; its regret over the same minutes is R_idle

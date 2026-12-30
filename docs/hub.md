@@ -152,12 +152,12 @@ TSUNAMISIM_RUNS=<the runs/ folder> .venv/bin/python scripts/hub_space.py --confi
 
 | Key | What |
 |---|---|
-| `release` | true for the release: the builders refuse a DRY RUN season, a model run with a warning (`score-logs`: an old prompt, no events.json hash, a cost that differs on rescore), a model run that did not ask the awareness probe on every episode (`run_episode.py --awareness-probe`), and a log without the current prompt and presentation (Space) |
+| `release` | true for the release: the builders refuse a DRY RUN season, a model run with a warning (`score-logs`: a log not played with the season's world and its current versions, a round of mixed desk versions, a label minute left out other than v3s1's, no events.json hash, a cost that differs on rescore), a model run that did not ask the awareness probe on every episode (`run_episode.py --awareness-probe`), a log without the season's world and versions or without a presentation record (Space), and a replay that differs from its log (Space) |
 | `dry_run` | true labels every season DRY RUN in every file |
 | `seasons` | the list of seasons, in display order: `name`, `zone`, `role` (`train` or `held-out`), `dir` (default `runs/v2/seasons/<name>`), `episodes` (`all`, `played`, `available`, `models` or a count: the first N in play order), `report` and `sbc` (default `<dir>/report.json`, else `data/v2/seasons/<name>/`), `model_runs` (`[{dir, tag?, label?}]`), `episodes_per_shard` (default 100), `note` (a line for the seasons tables), `include` (default true) |
 | `seasons[].include: false` | the zone is not in this build: the entry needs only `zone`, `role` and `deferred` (the reason, one sentence). It is not built and its placeholders do not count; the card, the README, the contract and `leaderboard.json` (`deferred`) list it as not in the release, with the reason. Turning a zone on or off is this one key |
 | `real_track` | `runs`: the real-event run folders (as for V1); `data_root` (default `data/v1`) |
-| `space` | `simulated_episodes` (default: every published episode with a model log), `real_events` (default: all), `default` (`{event, player}`), `real_track` (default true) |
+| `space` | `simulated_episodes` (default: every published episode with a model log), `real_events` (default: all), `default` (`{event, player}`), `real_track` (default true), `allow_replay_differences` (a dry run only: why its replays may differ from their logs; a release, or a build that is not a dry run, refuses it) |
 | `labels` | display names, as `--label` |
 | `selection` | the hidden task selection (`scripts/v3_select_tasks.py`), read at build time: the leaderboard's score pools its main set and scores the quiet tasks apart, `rows.jsonl` and each model's `score.json` carry every task's set, `leaderboard.json` its rule and counts (never its seed or task list), and `unpack` writes the sets back as `selection.json` beside the root. A release whose play rows carry the score refuses to build without it |
 
@@ -189,6 +189,14 @@ pages, the desk's six tools included; other seasons as v2t1. The card's tools ta
 `seismic_tools_md()`. `tests/test_hub_v3.py` keeps the card, `tasks/` and the Space's `data/prompts.json` equal to
 the tools a v3s1 agent is given.
 
+**Which logs a season takes.** The season's world fixes the versions every model log must carry
+(`v2_season_report.world_expect`): on a v2t1 season, world v2t1 and its current prompt, as before; on a v3s1 season,
+one exact set: world v3s1, prompt p7-v3s1, presentation v3-present-2 and desk v3-desk-6. Any other combination is a
+warning from `score-logs` (and the Space's `log_issues`), which a release refuses: a V2-world log on a v3s1 season
+and the reverse, a pilot round of desk-5 or earlier, another prompt or presentation, and a round whose logs carry
+more than one desk version. A v3s1 log on a v3s1 season starts at minute 3 on a label from minute 2, as every session
+does; that cut is a note, not a warning. Any other cut stays a warning.
+
 Shards are deterministic: tar members sorted, mtime 0, uid and gid 0, mode 0644, no user names; gzip with mtime 0
 and no file name. Same inputs, same bytes.
 
@@ -214,7 +222,7 @@ the agent saw them, in the season's world as in the dataset's `tasks/`. A simula
 | Key | What |
 |---|---|
 | `season` | name, zone, role, label (`season` or `DRY RUN`) |
-| `agent_view` | the pages and console results as the agent saw them, rebuilt by playing the log's calls again through a fresh session and `tsunamisim_v2.present`: per page the turn, `t`, the displayed time, the page text, the requests (name, arguments, result cut to 700 characters) and the agent's notes; `fidelity` (calls whose re-run output differs from the log), `matches_log_present` (the rebuilt presentation record against the log's `harness.present`; null for a log played before the layer) |
+| `agent_view` | the pages and console results as the agent saw them, rebuilt by playing the log's calls again through a fresh session and the presentation of the log's world (`tsunamisim_v2.present`, or for a v3s1 log `tsunamisim_v3.present`, with V3's clock and origin offset): per page the turn, `t`, the displayed time, the page text, the requests (name, arguments, result cut to 700 characters) and the agent's notes; `fidelity` (calls whose re-run output differs from the log; `desk_from_log`, the seismic desk's answers, which are the log's own and never run again; `desk_cut_in_log`, those of them the log keeps only the first 4 kB of, in internal times, marked `cut_in_log` on the request), `matches_log_present` (the rebuilt presentation record against the log's `harness.present`; null for a log played before the layer), `present_differs` (the same, apart from version strings). A replay whose outputs or presentation record differ from its log stops the build, unless a dry run's `space.allow_replay_differences` says why |
 | `oracle` | P(Y ≥ 0.3, 1, 3 m) per zone in integer percent at 5-min steps (zones whose largest probability reaches 5%), the Bayes action's level changes, the oracle version and mode |
 | `regret` | R, R(idle), R / R(idle), the policy's and the Bayes action's expected cost, R per zone |
 | `compare` | every reference (R0-R3, the Bayes action) and every model on the episode, with R, C, miss, fa and S |

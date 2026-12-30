@@ -6,6 +6,7 @@ from __future__ import annotations
 import inspect
 import io
 import json
+import shutil
 import tarfile
 from pathlib import Path
 
@@ -29,11 +30,11 @@ def standin(tmp_path_factory, mods):
     return {"dir": out, **mods["hub_standin"].build(out)}
 
 
-def config(mods, standin, path: Path, release=False, **season):
+def config(mods, standin, path: Path, release=False, runs=None, **season):
     cfg = json.loads((ROOT / "hub" / "v3" / "dryrun.json").read_text())
     cfg.update(release=release, dry_run=not release)
     cfg["seasons"][0].update(dir=standin["season"], **season)
-    cfg["seasons"][0]["model_runs"][0]["dir"] = standin["runs"]
+    cfg["seasons"][0]["model_runs"][0]["dir"] = str(runs or standin["runs"])
     path.write_text(json.dumps(cfg))
     return mods["hub_seasons"].load_config(path, allow_placeholders=True)
 
@@ -496,3 +497,188 @@ def test_the_published_task_and_the_space_show_the_desk(built):
 
 def test_the_readme_seismic_table_is_made_from_the_desk_schemas(mods):
     assert mods["hub_dataset_v2"].seismic_tools_md() in (ROOT / "README.md").read_text()
+
+
+# ---------------------------------------------------------------- v3s1 logs: what a release accepts and how they replay
+
+class _ScriptedDesk:
+    """A desk for a live v3s1 session in the tests: scripted answers and times, W-phase inversions counted as the desk
+    counts them (a "too early" reply and a refusal are not)."""
+
+    SECRET = "/private/maintainer-only-path-1f2e"
+
+    def __init__(self, shift_s):
+        self.shift_s, self.n_wphase, self._asked = shift_s, 0, 0
+
+    def call(self, name, now, args):
+        from tsunamisim_v3.seismic import desk as DK
+
+        if name == "pick_p":
+            return {"station": "XX.AAA", "channel": "BHZ", "pick": None, "now_utc": DK.iso_ms(now)}, 10.0
+        if name == "list_seismic_stations":            # longer than a log keeps (tsunamisim_core.logs.truncate)
+            return {"now_utc": DK.iso_ms(now), "stations": [{"station": f"XX.S{i:03d}", "lat": 10.0 + i / 10,
+                                                              "lon": 140.0, "latency_s": 3.5} for i in range(150)]}, 0.0
+        if name == "get_seismogram":
+            return {"now_utc": DK.iso_ms(now), "station": args.get("station"), "start_utc": DK.iso_ms(now - 600),
+                    "sample_interval_s": 1.0, "samples": list(range(-900, 900))}, 30.0
+        if name == "mwp":                                # a bug in the desk: the agent reads only that it failed
+            raise RuntimeError(f"no such file {self.SECRET}/z.npz")
+        if name == "wphase":
+            if args.get("lat") is None:
+                raise ValueError("lat, lon, depth_km and origin_utc are required")
+            self._asked += 1
+            base = {"stations_given": 40, "now_utc": DK.iso_ms(now)}
+            if self._asked == 1:
+                return {**base, "stations_ready": 4, "ok": False, "error": DK.TOO_EARLY.format(r=4, g=40, n=10),
+                        "enough_windows_utc": DK.iso_ms(now + 300)}, float(DK.WPHASE_EARLY_S)
+            self.n_wphase += 1
+            return {**base, "stations_ready": 31, "ok": True, "mww": 8.12}, 11.3
+        raise ValueError(f"not scripted: {name}")
+
+
+@pytest.fixture()
+def v3s1_log(standin, monkeypatch):
+    """A log of a live v3s1 session on the stand-in season (tsunamisim_v3.present on ``_ScriptedDesk``), as
+    run_episode writes it, with what the agent was shown at each request and page."""
+    from fixtures.common import STUB_FORECAST
+
+    from tsunamisim_core import data as D
+    from tsunamisim_core import session as SS
+    from tsunamisim_core.logs import episode_log
+    from tsunamisim_core.prompt import PROMPT_VERSIONS
+    from tsunamisim_v2 import present as P2
+    from tsunamisim_v3 import present as P3
+
+    monkeypatch.setitem(SS.DEFAULTS, "forecast_module", STUB_FORECAST)      # live and replayed sessions alike
+    root = Path(standin["season"]) / "root"
+    eid = json.loads((root / "events.json").read_text())[0]["event_id"]
+    s = SS.Session(eid, root)
+    desk = _ScriptedDesk(P2.origin_offset_s(eid))
+    pres = P3.Presenter(s, desk)
+    page = (pres.digest(s, s.wakes[-1]), pres.page_utc)
+    ev = D.get_event(root, eid)
+    hyp = {"lat": ev["lat"], "lon": ev["lon"], "depth_km": 30, "origin_utc": pres.text(pres.origin_iso)}
+    shown = [pres.call(s, n, a)[0] for n, a in (("get_situation", {}), ("pick_p", {"station": "XX.AAA"}),
+                                                ("wphase", hyp), ("wphase", {}), ("wphase", hyp),
+                                                ("list_darts", {}), ("list_seismic_stations", {}),
+                                                ("get_seismogram", {"station": "XX.S001", "channel": "BHZ"}),
+                                                ("mwp", hyp))]
+    lg = episode_log(s, "model", "v3fake", model="fake/v3", extra={"harness": {
+        "world": "v3s1", "prompt_version": PROMPT_VERSIONS["v3s1"], "present": pres.record()}})
+    assert pres.record()["desk"]["wphase_runs"] == 1
+    calls = lg["turns"][0]["calls"]
+    assert ["_truncated" in c["output"] for c in calls[6:8]] == [True, True]
+    assert _ScriptedDesk.SECRET in calls[8]["internal_error"]                       # the run's own log keeps it
+    return {"root": root, "log": lg, "page": page, "shown": shown, "origin": D.iso_to_epoch(ev["origin_utc"])}
+
+
+def test_a_v3s1_replay_shows_v3s_clock_and_the_desk_answers_from_the_log(mods, v3s1_log):
+    HSP = mods["hub_space_v2"]
+    lg = v3s1_log["log"]
+    av = HSP.agent_view(v3s1_log["root"], lg, v3s1_log["origin"])
+    assert av["world"] == "v3s1" and av["fidelity"]["differ"] == 0 and av["fidelity"]["logged_only"] == 0
+    assert av["matches_log_present"] is True and av["present_differs"] is False
+    p1 = av["pages"][0]
+    assert (p1["text"], p1["shown_utc"]) == v3s1_log["page"]                  # V3's clock, the origin offset in it
+    reqs = p1["requests"]
+    got = [json.loads(r["result"]) for i, r in enumerate(reqs) if i not in (6, 7)]
+    assert got == [x for i, x in enumerate(v3s1_log["shown"]) if i not in (6, 7)]     # what the agent was shown
+    assert got[2]["error"].startswith("Too early") and got[4]["mww"] == 8.12 and "error" in got[3]
+    assert got[-1] == {"error": got[-1]["error"]} and "internal" not in json.dumps(got[-1]).lower().replace(
+        "internal error", "")
+    # the log keeps the first bytes of a long desk answer only: the page shows that, marked, never a re-run
+    assert [bool(r.get("cut_in_log")) for r in reqs] == [False] * 6 + [True, True, False]
+    assert all("[truncated:" in r["result"] for r in reqs[6:8])
+    assert av["fidelity"]["desk_from_log"] == 7 and av["fidelity"]["desk_cut_in_log"] == 2
+    # nothing private of the run's log reaches the page: an internal error's text stays in the log
+    assert _ScriptedDesk.SECRET not in json.dumps(av)
+    # a desk answer is the log's own: a different logged output shows as that output, never a recomputed one
+    lg2 = json.loads(json.dumps(lg))
+    lg2["turns"][0]["calls"][4]["output"]["mww"] = 7.0
+    av2 = HSP.agent_view(v3s1_log["root"], lg2, v3s1_log["origin"])
+    assert json.loads(av2["pages"][0]["requests"][4]["result"])["mww"] == 7.0 and av2["fidelity"]["differ"] == 0
+    # a session output that differs from the log is counted, and so is a presentation record that does
+    lg3 = json.loads(json.dumps(lg))
+    lg3["turns"][0]["calls"][5]["output"] = {"darts": []}
+    assert HSP.agent_view(v3s1_log["root"], lg3, v3s1_log["origin"])["fidelity"]["differ"] == 1
+    lg4 = json.loads(json.dumps(lg))
+    lg4["harness"]["present"]["desk"]["wphase_runs"] = 2
+    assert HSP.agent_view(v3s1_log["root"], lg4, v3s1_log["origin"])["present_differs"] is True
+
+
+def test_a_release_takes_only_logs_of_the_seasons_world_and_current_desk(mods, standin, v3s1_log):
+    """log_issues: a v3s1 season takes only world v3s1, p7-v3s1, v3-present-2 and v3-desk-6; pilot logs of desk-5 or
+    earlier, other prompts and presentations, V2 logs on it, and v3s1 logs on a v2t1 season are refused."""
+    HSP = mods["hub_space_v2"]
+    lg = v3s1_log["log"]
+    assert HSP.log_issues(lg, "v3s1") == []
+    assert HSP.log_issues(lg, "v2t1")
+    for path, bad in ((("present", "desk", "version"), "v3-desk-5"), (("present", "desk", "version"), "v3-desk-4"),
+                      (("prompt_version",), "p8-v3s1"), (("present", "version"), "v3-present-3"),
+                      (("world",), "v2t1")):
+        x = json.loads(json.dumps(lg))
+        d = x["harness"]
+        for k in path[:-1]:
+            d = d[k]
+        d[path[-1]] = bad
+        assert any(bad in i for i in HSP.log_issues(x, "v3s1")), bad
+    v2 = json.loads(next((Path(standin["runs"]) / "episodes").glob("*.json")).read_text())
+    assert v2["harness"]["world"] == "v2t1" and HSP.log_issues(v2, "v3s1")
+
+
+def test_a_replay_that_differs_from_its_log_stops_the_build(mods, standin, tmp_path):
+    """The stand-in's logs cannot replay (a stub forecast engine its logs do not record): without the dry run's
+    stated exception the build stops, and a release may not state one."""
+    cfg = config(mods, standin, tmp_path / "c.json")
+    cfg["space"] = {k: v for k, v in cfg["space"].items() if k != "allow_replay_differences"}
+    with pytest.raises(SystemExit, match="replayed view differs from the log"):
+        mods["hub_space_v2"].build(cfg, tmp_path / "space", quiet=True, allow_placeholders=True)
+    cfg2 = config(mods, standin, tmp_path / "c2.json")
+    cfg2.update(release=True, dry_run=False)
+    with pytest.raises(SystemExit, match="dry run only"):
+        mods["hub_space_v2"].build(cfg2, tmp_path / "space2", quiet=True, allow_placeholders=True)
+
+
+def _round_as(src: Path, dest: Path, desk_version: str) -> Path:
+    """A copy of a run directory whose logs say they were played on v3s1 at the current prompt and presentation and
+    the given desk version (only the versions; score_logs reads nothing else of them)."""
+    from tsunamisim_core.prompt import PROMPT_VERSIONS
+    from tsunamisim_v3 import present as P3
+
+    shutil.copytree(src, dest)
+    for f in (dest / "episodes").glob("*.json"):
+        lg = json.loads(f.read_text())
+        pres = {**(lg["harness"].get("present") or {}), "version": P3.PRESENT_VERSION,
+                "desk": {"version": desk_version, "wphase_runs": 0}}
+        lg["harness"].update(world="v3s1", prompt_version=PROMPT_VERSIONS["v3s1"], present=pres)
+        f.write_text(json.dumps(lg))
+    return dest
+
+
+def test_a_pilot_round_of_an_older_desk_does_not_enter_a_release(mods, standin, tmp_path):
+    """A model round played on desk-5 or earlier (the pilot rounds were desk-4) gets a warning from the season's
+    model scoring (hub_dataset_v2.model_run on the staged v3s1 season), and a release build refuses any model run with
+    a warning; the same round on the current desk gets none of those. (A release of the stand-in itself stops
+    earlier: it is a dry run with stand-in seismograms.)"""
+    import inspect as _inspect
+
+    from tsunamisim_v3.seismic import desk as DK
+
+    HSN, HD = mods["hub_seasons"], mods["hub_dataset_v2"]
+    import v2_season_report as rep
+
+    assert 'model runs with warnings, not for a release' in _inspect.getsource(HD.build)
+    for version, refused in (("v3-desk-4", True), ("v3-desk-5", True), (DK.DESK_VERSION, False)):
+        cfg = config(mods, standin, tmp_path / f"c-{version}.json",
+                     runs=_round_as(Path(standin["runs"]), tmp_path / version, version))
+        spec = cfg["seasons"][0]
+        season = HSN.Season(spec)
+        sel = season.select()
+        stage = HSN.stage_public(season, sel, HSN.labelled_report(season, cfg), tmp_path / f"stage-{version}")
+        assert HSN.world_of(spec) == "v3s1"
+        models = HD.model_run(stage, spec.model_runs[0], {r["episode_id"] for r in sel}, rep,
+                              tmp_path / f"models-{version}", cfg["labels"], None, HSN.world_of(spec))
+        warns = [w for m in models for w in m["score"].get("warnings") or []]
+        assert any(version in w for w in warns) is refused, warns
+        if not refused:
+            assert warns == []

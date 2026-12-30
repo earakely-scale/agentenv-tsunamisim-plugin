@@ -103,7 +103,8 @@ JOINED_TABLES = {"min2-3": (2, 3), "min4-720": (4, 5, 10, 15, 20, 30, 45, 60, 90
 # 0-499 and Tier 2's bank 0-74, so no joined-gate episode has been looked at before the gate.
 JOINED_START, JOINED_N = 500, 1000
 V2_SBC_N = 500
-SCORE_LOGS_VERSION = "v2-score-logs-4"           # 4: the main score (v3-score-1); 3: a V3 label's minute 2 left out
+SCORE_LOGS_VERSION = "v2-score-logs-5"           # 5: the season's world (v3s1: one exact version set; the documented
+#                                                   minute cut a note); 4: the main score; 3: a V3 label's minute 2 cut
 # The one label minute score-logs may leave out: minute 2, where a V3 label with the seismic desk starts
 # (integrated.SEIS_T_START_S) a minute before the first page of any session (V1's Session, the v3s1 runner and every
 # reference alike start at minute 3). Defined in tsunamisim_v2.regret, which the env's grade shares.
@@ -903,12 +904,54 @@ def selection_sets(selection: dict | None, season: str) -> dict[str, str] | None
     return {t["episode_id"]: t["set"] for t in tasks}
 
 
+def world_expect(world: str) -> dict:
+    """The one set of versions a current log of ``world`` carries (``harness``: world, prompt_version,
+    present.version, present.desk.version). v2t1 is checked on its world and prompt only, as before v3s1 existed."""
+    if world == "v2t1":
+        return {"world": "v2t1", "prompt_version": V2_PROMPT}
+    if world == "v3s1":
+        from tsunamisim_v3 import present as P3
+        from tsunamisim_v3.seismic import desk as DK
+
+        return {"world": "v3s1", "prompt_version": PROMPT_VERSIONS["v3s1"], "present_version": P3.PRESENT_VERSION,
+                "desk_version": DK.DESK_VERSION}
+    raise SystemExit(f"no expected versions for world {world!r}")
+
+
+def log_versions(lg: dict) -> dict:
+    """What a log says it was played with: world, prompt, presentation and desk versions (None where it says nothing)."""
+    hz = lg.get("harness") or {}
+    pr = hz.get("present") or {}
+    return {"world": hz.get("world"), "prompt_version": hz.get("prompt_version"), "present_version": pr.get("version"),
+            "desk_version": (pr.get("desk") or {}).get("version") if isinstance(pr.get("desk"), dict) else None}
+
+
+def version_issues(lg: dict, world: str) -> list[str]:
+    """How a log's versions differ from the one set of ``world`` (``world_expect``); empty when they are that set."""
+    want, got = world_expect(world), log_versions(lg)
+    return [f"{k} {got[k]!r}, not {v!r}" for k, v in want.items() if got[k] != v]
+
+
+def season_world(season_dir: Path, man: dict) -> str:
+    """The world a season's episodes are played on: v3s1 (the seismic desk) when any of its event folders has
+    seismograms, else v2t1. The hub builders pass the world their config gives instead."""
+    ev = season_dir / "root" / "events"
+    return "v3s1" if any((ev / m["episode_id"] / "seismic").is_dir() for m in man["episodes"]) else "v2t1"
+
+
 def score_logs(season_dir: Path, runs_dir: Path, tag: str | None = None, label: str | None = None,
-               selection: dict | None = None) -> list[dict]:
+               selection: dict | None = None, world: str | None = None) -> list[dict]:
     """Score every model log of a run directory (one tag, or each tag in turn) against the season; one summary per
     tag, written to <season>/models/<label>.json (label: the tag unless given). ``selection``: the task selection
-    (scripts/v3_select_tasks.py): the headline score pools the main set, the quiet tasks get their own row."""
+    (scripts/v3_select_tasks.py): the headline score pools the main set, the quiet tasks get their own row.
+    ``world``: the season's world (default ``season_world``). Every log must carry that world's versions
+    (``world_expect``): v2t1 its world and prompt, v3s1 one exact set of world, prompt, presentation and desk; any
+    other log, and a round of mixed desk versions, is a warning (a release build refuses a model run with one). The
+    label minute a v3s1 log leaves out (``minutes_cut`` 1: label from minute 2, play from minute 3) is a note on a
+    v3s1 season; any other cut is a warning."""
     man = load_manifest(season_dir)
+    world = world or season_world(season_dir, man)
+    want = world_expect(world)
     sets = selection_sets(selection, man["season"]["season"])
     by_id = {m["episode_id"]: m for m in man["episodes"]}
     events_sha = (man.get("root_files") or {}).get("events.json")
@@ -940,26 +983,44 @@ def score_logs(season_dir: Path, runs_dir: Path, tag: str | None = None, label: 
                  "refs": _refs(season_dir, mrow, sl["R_idle_cut"], sl["R_idle"]),
                  "n_products": len(lg["products"]), "n_turns": lg.get("n_turns"),
                  "n_tool_calls": lg.get("n_tool_calls"), "usage": lg.get("usage"), "wall_s": rrow.get("wall_s"),
-                 "prompt_version": hz.get("prompt_version"), "world": hz.get("world"),
+                 **log_versions(lg),
                  "data_check": ("events.json hash matches" if hz.get("events_sha256") and events_sha else
                                 "no hash in the log"),
                  "awareness_probe": ({k: lg["awareness_probe"].get(k) for k in ("answer", "reply", "error")}
                                      if isinstance(lg.get("awareness_probe"), dict) else None)}
             eps.append(e)
         fin = [e for e in eps if e["finished"]]
-        warn = []
-        if any(e["world"] != "v2t1" for e in eps):
-            warn.append("some episodes were not played with the V2 Tier-1 prompt (harness.world != v2t1)")
-        old = sorted({str(e["prompt_version"]) for e in eps if e["world"] == "v2t1" and e["prompt_version"] != V2_PROMPT})
-        if old:
-            warn.append(f"some episodes were played with an older V2 prompt ({', '.join(old)}), not the current "
-                        f"{V2_PROMPT}: p5-v2t1 told the agent the event was simulated")
+        warn, notes = [], []
+        if world == "v2t1":
+            if any(e["world"] != "v2t1" for e in eps):
+                warn.append("some episodes were not played with the V2 Tier-1 prompt (harness.world != v2t1)")
+            old = sorted({str(e["prompt_version"]) for e in eps
+                          if e["world"] == "v2t1" and e["prompt_version"] != V2_PROMPT})
+            if old:
+                warn.append(f"some episodes were played with an older V2 prompt ({', '.join(old)}), not the current "
+                            f"{V2_PROMPT}: p5-v2t1 told the agent the event was simulated")
+        else:
+            off = sorted({tuple(e[k] for k in want) for e in eps if any(e[k] != v for k, v in want.items())},
+                         key=str)
+            if off:
+                n_off = sum(1 for e in eps if any(e[k] != v for k, v in want.items()))
+                warn.append(f"{n_off} log(s) were not played with this season's {world} "
+                            f"({', '.join(f'{k} {v}' for k, v in want.items())}): "
+                            + "; ".join(", ".join(f"{k} {v}" for k, v in zip(want, o, strict=True)) for o in off))
+        desks = sorted({str(e["desk_version"]) for e in eps})
+        if len(desks) > 1:
+            warn.append(f"one round with mixed desk versions ({', '.join(desks)})")
         if any(e["data_check"] != "events.json hash matches" for e in eps):
             warn.append("some logs carry no events.json hash: not checked against this season's data root")
-        n_cut = sum(1 for e in eps if e["minutes_cut"])
-        if n_cut:
-            warn.append(f"{n_cut} log(s) start at minute 3 on a label from minute 2 (V3): the label's minute 2 is left "
-                        f"out for the model and the references alike")
+        cut_v3 = [e for e in eps if e["minutes_cut"] == 1 and world == "v3s1" and e["world"] == "v3s1"]
+        v3_ids = {e["episode_id"] for e in cut_v3}
+        cut_other = [e for e in eps if e["minutes_cut"] and e["episode_id"] not in v3_ids]
+        if cut_v3:
+            notes.append(f"{len(cut_v3)} log(s) start at minute 3 on a label from minute 2, as every session does: the "
+                         f"label's minute 2 is left out for the model and the references alike")
+        if cut_other:
+            warn.append(f"{len(cut_other)} log(s) start at minute 3 on a label from minute 2: the label's minute 2 is "
+                        f"left out, which is expected only of a v3s1 log on a v3s1 season")
         if any(e["C_logged_agrees"] is False for e in eps):
             warn.append("some logs' realised cost differs from a rescore against this season's truth")
         models = sorted({lg.get("model") or lg.get("policy") for lg in logs[tg]})
@@ -968,7 +1029,7 @@ def score_logs(season_dir: Path, runs_dir: Path, tag: str | None = None, label: 
                "season": man["season"]["season"], "mode": man["season"]["mode"], "model_label": label or tg,
                "tag": tg, "models": models, "reasoning_effort": efforts, "run": runs_dir.name,
                "prompt_versions": sorted({str(e["prompt_version"]) for e in eps}),
-               "n_logs": len(eps), "n_finished": len(fin), "warnings": warn,
+               "world": world, "n_logs": len(eps), "n_finished": len(fin), "warnings": warn, "notes": notes,
                "unfinished": [{"episode_id": e["episode_id"], "end_reason": e["end_reason"], "error": e["error"]}
                               for e in eps if not e["finished"]],
                "score": score_sets(fin), "score_all_logs": score_sets(eps), "selection": (
@@ -996,7 +1057,8 @@ def model_table(out: dict) -> str:
             f"{', '.join(out['prompt_versions'])}): {out['n_finished']} of {out['n_logs']} episodes finished")
     cols = (f"{'episode':24} {'stratum':8} {'end':9} {'R':>8} " + " ".join(f"{'R_' + p:>8}" for p in refs)
             + f" {'C':>8} {'C_idle':>8} {'turns':>5} {'calls':>5} {'in_tok':>9} {'out_tok':>8} {'usd':>7} {'wall_s':>7}")
-    lines = [head, *(f"WARNING: {w}" for w in out.get("warnings") or []), cols]
+    lines = [head, *(f"WARNING: {w}" for w in out.get("warnings") or []), *(f"note: {n}" for n in out.get("notes") or []),
+             cols]
     for e in out["episodes"]:
         u = e.get("usage") or {}
         lines.append(f"{e['episode_id'][:24]:24} {e['stratum']:8} {str(e['end_reason'])[:9]:9} {_f(e['R']):>8} "
@@ -1059,6 +1121,8 @@ def main() -> int:
             p.add_argument("--label", default=None)
             p.add_argument("--selection", default=None,
                            help="the task selection (scripts/v3_select_tasks.py): main set and quiet tasks scored apart")
+            p.add_argument("--world", default=None, choices=("v2t1", "v3s1"),
+                           help="the season's world (default: v3s1 when its event folders have seismograms)")
     p = sub.add_parser("sbc-pool")
     p.add_argument("--dirs", required=True, help="the seasons' directories, comma-separated, in order")
     p.add_argument("--name", default="sbc", help="the sbc run's name in each directory")
@@ -1109,7 +1173,7 @@ def main() -> int:
         print(" ".join(pick(sd, a.n, [s for s in a.strata.split(",") if s], a.start)))
         return 0
     if a.cmd == "score-logs":
-        for out in score_logs(sd, Path(a.runs), a.tag, a.label, load_selection(a.selection)):
+        for out in score_logs(sd, Path(a.runs), a.tag, a.label, load_selection(a.selection), a.world):
             print(model_table(out))
         return 0
     if a.cmd == "report":
