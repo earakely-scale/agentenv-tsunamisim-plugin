@@ -619,6 +619,13 @@ Every other file, and every random draw, stays the season's own (`v2_generate_se
   - a 1-min sample kept as it was but released at its episode's trigger plus the latency;
   - a timestamp whose 1-min sample its episode's trigger now releases after the 15-min sample there, so the
     15-min sample comes out first and is kept.
+  - a 1-min sample kept as it was at or after its episode's trigger, now released live (its own release) where the
+    old model held it back to the next trigger's back-fill because a gap in the record split the run
+    (`live_after_gap`).
+
+  The stored emulator episodes keep their triggers in whole seconds. A trigger less than 0.5 s after a 15-s sample
+  time is stored on it, while its burst starts 15 s later, so the check also accepts that later burst start for a
+  trigger on the 15-s grid, where it explains more, and counts it (`known_trigger_plus15`).
 
   A changed trigger_utc or trigger_basis must be a burst-less 1-min run's trigger that equals one of the emulator's
   own triggers (counted by the old basis, none included), or, where the old trigger was such a run's start, the
@@ -630,7 +637,8 @@ Every other file, and every random draw, stays the season's own (`v2_generate_se
   beyond the DART hashes. No 1-min sample may come out before its episode allows.
 - **Tier 2** runs the same rebuild on its build directory, with its substitution files (`--built`, `--subst`).
 - **Tests:** `test_dart_rebuild_control_reproduces_the_dart_files_and_only_the_dart_rows` and
-  `test_dart_explain_sorts_each_change_into_the_kinds_the_fix_allows`.
+  `test_dart_explain_sorts_each_change_into_the_kinds_the_fix_allows`,
+  `test_dart_explain_live_after_gap_and_a_stored_trigger_15_s_short`.
 
 ## Licences and pins
 

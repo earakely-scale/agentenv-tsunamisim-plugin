@@ -1022,6 +1022,52 @@ def test_dart_explain_sorts_each_change_into_the_kinds_the_fix_allows(toy):
         assert not gen.dart_check_passes({k: 1}), k
     assert gen.dart_check_passes({"backfill_release": 3, "trigger_old_none": 2, "trigger_late": 1})
 
+
+def test_dart_explain_live_after_gap_and_a_stored_trigger_15_s_short(toy):
+    gen = toy["gen"]
+    iso = D.epoch_to_iso
+    o = 1_700_000_000.0 - (1_700_000_000.0 % 3600)
+    lat = 180.0
+    models = [{"trigger": iso(o + 600), "start": iso(o - 3600), "end": iso(o + 4 * 3600 - 60), "last_exceedance": iso(o + 600)},
+              {"trigger": iso(o + 6 * 3600 + 30), "start": iso(o + 5 * 3600), "end": iso(o + 9 * 3600 - 60),
+               "last_exceedance": iso(o + 6 * 3600 + 30)}]
+    trig2 = o + 6 * 3600 + 30
+    head = {"station": "x", "origin_utc": iso(o), "latency_s": lat, "trigger_utc": iso(o + 600), "trigger_basis": "15-s burst"}
+    # after a gap: the old model held a stretch of each episode back to the next trigger's back-fill (or later);
+    # the new releases it live, its own release. Released later than its own: unexplained
+    a, b, c = o + 3 * 3600, o + 8 * 3600, o + 3 * 3600 + 60
+    old = dict(head, samples=[[iso(a), 1.0, 1.0, iso(trig2 + lat)], [iso(b), 1.1, 1.0, iso(b + 3600)],
+                              [iso(c), 1.2, 1.0, iso(trig2 + lat)]])
+    new = dict(head, samples=[[iso(a), 1.0, 1.0, iso(a + lat)], [iso(b), 1.1, 1.0, iso(b + lat)],
+                              [iso(c), 1.2, 1.0, iso(c + lat + 60)]])
+    e = gen.dart_explain(old, new, models)
+    assert (e["changed"], e["live_after_gap_first"], e["live_after_gap"], e["unexplained"]) == (3, 1, 1, 1)
+    assert e["new_early"] == 0 and e["known_trigger_plus15"] == 0
+    # a trigger stored on the 15-s grid may stand for a burst 15 s later (the emulator's time was < 0.5 s after it):
+    # the burst-less run's trigger and its back-fill 15 s after the stored time are explained, and counted
+    run = gen.RUN_BASIS
+    f = o - 1800
+    old = dict(head, trigger_utc=None, trigger_basis=None, samples=[[iso(f), 0.9, 1.0, iso(f + lat)]])
+    new = dict(head, trigger_utc=iso(o + 615), trigger_basis=run, samples=[[iso(f), 0.9, 1.0, iso(o + 615 + lat)]])
+    e = gen.dart_explain(old, new, models)
+    assert (e["known_trigger_plus15"], e["trigger_old_none"], e["backfill_release_first"], e["unexplained"]) == (1, 1, 1, 0)
+    assert e["trigger_late"] == 0 and e["trigger_early"] == 0 and e["new_early"] == 0
+    # the stored times win a tie; 30 s later, or a stored trigger off the grid, is not explained
+    assert gen.dart_explain(old, dict(new, trigger_utc=iso(o + 600), samples=[[iso(f), 0.9, 1.0, iso(o + 600 + lat)]]),
+                            models)["known_trigger_plus15"] == 0
+    e = gen.dart_explain(old, dict(new, trigger_utc=iso(o + 630), samples=[[iso(f), 0.9, 1.0, iso(o + 630 + lat)]]), models)
+    assert e["trigger_unexplained"] == 1 and e["unexplained"] == 2
+    off = [dict(models[0], trigger=iso(o + 607)), models[1]]
+    new2 = dict(new, trigger_utc=iso(o + 630), samples=[[iso(f), 0.9, 1.0, iso(o + 630 + lat)]])
+    e = gen.dart_explain(old, new2, off)
+    assert e["known_trigger_plus15"] == 0 and e["trigger_unexplained"] == 1
+    # with the burst 15 s later, a back-fill minute released at the stored time + latency is early
+    g = f + 60
+    e = gen.dart_explain(dict(old, samples=[*old["samples"], [iso(g), 0.95, 1.0, iso(g + lat)]]),
+                         dict(new, samples=[*new["samples"], [iso(g), 0.95, 1.0, iso(o + 600 + lat)]]), models)
+    assert (e["known_trigger_plus15"], e["new_early"], e["unexplained"], e["trigger_old_none"]) == (1, 1, 1, 1)
+    assert gen.dart_check_passes({"live_after_gap": 3, "live_after_gap_first": 1, "known_trigger_plus15": 2})
+
 @pytest.fixture(scope="module")
 def toy_gauss(toy):
     """The toy season again, same name and seed, with gauge_noise "gauss" (docs/v2/oracle.md, "The Gaussian law")."""

@@ -1600,7 +1600,16 @@ def trigger_basis_bad(doc: dict) -> int:
 
 def dart_explain(old: dict, new: dict, models: list[dict]) -> dict:
     """Every difference between two DART files of one station made from the same rows (an old and a new release
-    model), sorted into the kinds the dartsim-4 fix allows, given the episodes the emulator built (``episodes_model``):
+    model), sorted into the kinds the dartsim-4 fix allows, given the episodes the emulator built (``episodes_model``).
+
+    ``episodes_model`` keeps each trigger in whole seconds, but build_samples got the emulator's own time: a trigger
+    less than 0.5 s after a 15-s sample time is stored on it, and its burst (``dartsim.burst_start``) then starts 15 s
+    later than the stored time gives. So a stored trigger on the 15-s grid may stand for either burst start: the
+    episodes are taken as the variant (each such trigger's burst at the stored time or 15 s later) that leaves the
+    fewest changes unexplained, the stored times first on a tie (``known_trigger_plus15`` counts the episodes moved).
+    A later burst start only makes the early checks stricter (``new_early``, ``trigger_early``).
+
+    The kinds (``_dart_explain_known``):
 
     - backfill_release: a 1-min sample kept as it was but now released at a re-trigger's trigger + latency;
     - fifteen_first: a timestamp whose 1-min sample a re-trigger now releases after the 15-min sample there, which
@@ -1608,6 +1617,9 @@ def dart_explain(old: dict, new: dict, models: list[dict]) -> dict:
     - backfill_release_first, fifteen_first_first: the same for the first episode's own back-fill (before its
       trigger), which the old model released live where it misread the first trigger (no 15-s burst in the record:
       the 1-min run's start taken as the trigger);
+    - live_after_gap (``_first`` for the first episode): a 1-min sample kept as it was at or after its episode's
+      trigger, now released live (itself + latency, its own release) where the old model released it later: a gap in
+      the record split the run, and the old model held the part after the gap back to the next trigger's back-fill;
     - a changed trigger_utc / trigger_basis (``trigger_changed``) is explained when the new trigger is a burst-less
       1-min run's (basis "1-min run (no 15-s burst)") and equals the emulator's own trigger of an episode
       (``build_samples`` now takes a burst-less run's trigger from the episode covering its start, never the run's
@@ -1624,10 +1636,27 @@ def dart_explain(old: dict, new: dict, models: list[dict]) -> dict:
     ``old_trigger_early``), or later than it (``trigger_late``, e.g. a burst-less run that starts after a gap), and a
     trigger_basis that does not say "15-s burst" exactly when there is a 15-s sample at trigger_utc
     (``trigger_basis_bad``; the old file's: ``old_trigger_basis_bad``)."""
-    lat = float(new.get("latency_s", D1.LATENCY_S))
     known = _known_episodes(models)
+    best = _dart_explain_known(old, new, known)
+    amb = [j for j, e in enumerate(models) if D1.epoch(e["trigger"]) % dartsim.DT15_S == 0.0]
+    if best["unexplained"] and amb:
+        subsets = ([[j for b, j in enumerate(amb) if m >> b & 1] for m in range(1, 1 << len(amb))]
+                   if len(amb) <= 6 else [amb])
+        for sub in subsets:
+            kv = [dict(k, trigger=k["trigger"] + dartsim.DT15_S) if j in sub else k for j, k in enumerate(known)]
+            r = _dart_explain_known(old, new, kv)
+            r["known_trigger_plus15"] = len(sub)
+            if (r["unexplained"], len(sub)) < (best["unexplained"], best["known_trigger_plus15"]):
+                best = r
+    return best
+
+
+def _dart_explain_known(old: dict, new: dict, known: list[dict]) -> dict:
+    """``dart_explain`` given the emulator's episodes as the release model takes them (``_known_episodes``)."""
+    lat = float(new.get("latency_s", D1.LATENCY_S))
     res = {"rows": len(new.get("samples", [])), "changed": 0, "backfill_release": 0, "fifteen_first": 0,
-           "backfill_release_first": 0, "fifteen_first_first": 0, "unexplained": 0, "header_differ": 0,
+           "backfill_release_first": 0, "fifteen_first_first": 0, "live_after_gap": 0, "live_after_gap_first": 0,
+           "known_trigger_plus15": 0, "unexplained": 0, "header_differ": 0,
            "old_early": 0, "new_early": 0, "outside_episodes": 0, "trigger_changed": 0, "trigger_old_none": 0,
            "trigger_old_run": 0, "trigger_old_burst": 0, "trigger_next_candidate": 0, "trigger_unexplained": 0,
            "trigger_early": 0, "trigger_late": 0, "examples": [], "trigger_changes": []}
@@ -1705,6 +1734,9 @@ def dart_explain(old: dict, new: dict, models: list[dict]) -> dict:
         elif (fill and o[2] == 1.0 and n[2] == 15.0 and D1.epoch(n[3]) < r1 - 0.5
               and D1.epoch(o[3]) <= D1.epoch(n[3]) + 0.5):
             res["fifteen_first" + sfx] += 1
+        elif (r1 is not None and t >= known[j]["trigger"] - 0.5 and o[:3] == n[:3] and n[2] == 1.0
+              and abs(D1.epoch(n[3]) - r1) < 0.5 and D1.epoch(o[3]) > D1.epoch(n[3]) + 0.5):
+            res["live_after_gap" + sfx] += 1
         else:
             res["unexplained"] += 1
             if len(res["examples"]) < 5:
