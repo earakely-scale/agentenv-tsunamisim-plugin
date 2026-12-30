@@ -45,7 +45,8 @@ dartsim-2 (docs/v2/realworld.md, section 2, "dartsim-2"):
 
 dartsim-4: the emulator passes its episodes to the release model, so a re-trigger's back-filled minutes are released at
 that trigger + latency. Before, back-fill that touched the previous episode was read as one run and released live, up
-to 2 hours before the trigger that caused it.
+to 2 hours before the trigger that caused it. An episode whose burst falls in a gap of the record likewise took the
+start of its back-fill as its trigger: that trigger was announced, and the back-fill released, before the real one.
 """
 
 from __future__ import annotations

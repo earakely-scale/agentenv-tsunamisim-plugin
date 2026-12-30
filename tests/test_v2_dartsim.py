@@ -361,3 +361,22 @@ def test_nothing_visible_before_a_later_wave_depends_on_it(late_h):
     end1 = D.epoch(two["episodes_model"][0]["end"])
     fill = (a["mode"] == 1.0) & (a["t"] > end1) & (a["t"] < trig2)
     assert fill.any() and np.allclose(a["release"][fill], trig2 + D.LATENCY_S)
+
+
+@pytest.mark.parametrize("gap", [(-600.0, 900.0), (-1500.0, 300.0)])
+def test_a_missing_burst_does_not_move_the_trigger_to_the_back_fill(gap):
+    """dartsim-4: with the burst in a gap of the record, neither the trigger nor any sample comes before the trigger."""
+    origin = D.epoch("2026-01-01T00:20:00Z")
+    trig = origin + 3.5 * 3600
+    eps = S.episodes([trig], [trig + 30.0])
+
+    def level(x):
+        x = np.asarray(x, float)
+        return np.where((x >= trig + gap[0]) & (x <= trig + gap[1]), np.nan, 0.0)
+
+    rows = S.ndbc_rows(np.array([]), level, level, eps)
+    known = [{"start": e["start"], "trigger": S.burst_start(e["trigger"]), "end": e["end"]} for e in eps]
+    assert D.epoch(D.build_samples(rows, origin)["trigger_utc"]) < trig - 3600       # inferred: the back-fill's start
+    b = D.build_samples(rows, origin, known_episodes=known)
+    assert D.epoch(b["trigger_utc"]) == trig
+    assert min(D.epoch(s[3]) for s in b["samples"]) >= trig + D.LATENCY_S
