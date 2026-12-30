@@ -1587,6 +1587,17 @@ def _own_release(t: float, known: list[dict], latency_s: float) -> tuple[float |
     return r + latency_s, j
 
 
+def trigger_basis_bad(doc: dict) -> int:
+    """1 unless trigger_basis says "15-s burst" exactly when the file has a 15-s sample at trigger_utc (and no basis
+    without a trigger), else 0."""
+    tu, basis = doc.get("trigger_utc"), doc.get("trigger_basis")
+    if tu is None:
+        return int(basis is not None)
+    t = D1.epoch(tu)
+    burst = any(s[2] == 0.25 and abs(D1.epoch(s[0]) - t) < 0.5 for s in doc.get("samples", []))
+    return int((basis == "15-s burst") != burst)
+
+
 def dart_explain(old: dict, new: dict, models: list[dict]) -> dict:
     """Every difference between two DART files of one station made from the same rows (an old and a new release
     model), sorted into the kinds the dartsim-4 fix allows, given the episodes the emulator built (``episodes_model``):
@@ -1610,7 +1621,9 @@ def dart_explain(old: dict, new: dict, models: list[dict]) -> dict:
     Also counts each file's 1-min samples released before their episode allows (``old_early``, ``new_early``), the
     new file's 1-min samples outside every episode (``outside_episodes``), and a new trigger_utc earlier than the
     emulator's first own trigger at or after the origin, or announced with none (``trigger_early``; the old file's:
-    ``old_trigger_early``), or later than it (``trigger_late``, e.g. a burst-less run that starts after a gap)."""
+    ``old_trigger_early``), or later than it (``trigger_late``, e.g. a burst-less run that starts after a gap), and a
+    trigger_basis that does not say "15-s burst" exactly when there is a 15-s sample at trigger_utc
+    (``trigger_basis_bad``; the old file's: ``old_trigger_basis_bad``)."""
     lat = float(new.get("latency_s", D1.LATENCY_S))
     known = _known_episodes(models)
     res = {"rows": len(new.get("samples", [])), "changed": 0, "backfill_release": 0, "fifteen_first": 0,
@@ -1638,6 +1651,8 @@ def dart_explain(old: dict, new: dict, models: list[dict]) -> dict:
         elif tn > first_own + 0.5:
             res["trigger_late"] += 1
     res["old_trigger_early"] = int(to is not None and (first_own is None or to < first_own - 0.5))
+    res["trigger_basis_bad"] = trigger_basis_bad(new)
+    res["old_trigger_basis_bad"] = trigger_basis_bad(old)
     if (old.get("trigger_utc"), old.get("trigger_basis")) != (new.get("trigger_utc"), new.get("trigger_basis")):
         res["trigger_changed"] += 1
         ob = old.get("trigger_basis")
@@ -1731,10 +1746,11 @@ def dart_check(built_dir: Path, dest: Path, indices: list[int], season_dir: Path
 
 
 def dart_check_passes(tot: dict) -> bool:
-    """Every change explained (samples and triggers), no early release and no early trigger left, nothing on one side
-    only, no row out of place."""
+    """Every change explained (samples and triggers), no early release and no early trigger left, every trigger_basis
+    true to the samples, nothing on one side only, no row out of place."""
     return not any(tot.get(k, 0) for k in ("unexplained", "header_differ", "new_early", "outside_episodes",
-                                           "files_one_side", "rows_differ", "trigger_early", "trigger_unexplained"))
+                                           "files_one_side", "rows_differ", "trigger_early", "trigger_unexplained",
+                                           "trigger_basis_bad"))
 
 
 def season_config(season_dir: Path) -> SeasonConfig:

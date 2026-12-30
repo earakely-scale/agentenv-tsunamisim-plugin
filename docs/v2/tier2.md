@@ -590,7 +590,8 @@ substitution file instead of the linear store.
 
 ## DART files
 
-The final seasons' DART files are rebuilt alone, with the dartsim-4 release fix (commits 9f7425a8 and 0d93dbb3).
+The final seasons' DART files are rebuilt alone, with the dartsim-4 release fix (commits 9f7425a8, 0d93dbb3 and
+ffc9a356).
 Every other file, and every random draw, stays the season's own (`v2_generate_season.py dart-rebuild`,
 `dart_rebuild`).
 
@@ -601,7 +602,7 @@ Every other file, and every random draw, stays the season's own (`v2_generate_se
 - **The trigger fix** (0d93dbb3). Where a gap in the real 15-min record drops a burst, or isolates the first minute
   of a back-fill, the record shows a 1-min run with no 15-s burst. Its start used to be taken as the trigger, which
   could be announced (trigger_utc) before the emulator's own trigger. Such a run now takes its trigger from the
-  emulator's episode covering its start.
+  emulator's episode covering its start. Where that trigger falls on a burst, the burst names it (ffc9a356).
 - **One code path.** Step 3b of `build_episode` is `episode_darts`. The rebuild runs it alone for each built episode,
   from the episode's own draws. Each DART's discrepancy draw and emulator seed are the station's own, so they don't
   depend on the gauges. The rebuild refuses an episode unless its real day, its DART discrepancy draws (against the
@@ -622,7 +623,8 @@ Every other file, and every random draw, stays the season's own (`v2_generate_se
   A changed trigger_utc or trigger_basis must be a burst-less 1-min run's trigger that equals one of the emulator's
   own triggers (counted by the old basis, none included), or, where the old trigger was such a run's start, the
   candidate that comes first once that run's trigger moved later. Every change is listed. No file may announce a
-  trigger before the emulator's first own trigger at or after the origin; later ones are counted.
+  trigger before the emulator's first own trigger at or after the origin; later ones are counted. trigger_basis must
+  say "15-s burst" exactly when the file has a 15-s sample at trigger_utc.
 
   Everything else must be unchanged: every other sample, every other field, the set of timestamps, and the rows
   beyond the DART hashes. No 1-min sample may come out before its episode allows.

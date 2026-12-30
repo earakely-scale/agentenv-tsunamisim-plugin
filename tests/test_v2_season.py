@@ -1013,7 +1013,12 @@ def test_dart_explain_sorts_each_change_into_the_kinds_the_fix_allows(toy):
         assert e["trigger_changes"][0]["kind"] == kind and e["trigger_changes"][0]["new_min"] == round((D.iso_to_epoch(b["trigger_utc"]) - o) / 60, 2)
     assert e["trigger_early"] == 1 and e["old_trigger_early"] == 0
     assert gen.dart_explain(dict(old, trigger_utc=iso(o + 300)), new, models)["old_trigger_early"] == 1
-    for k in ("unexplained", "trigger_early", "trigger_unexplained", "header_differ"):
+    # trigger_basis says "15-s burst" exactly when there is a 15-s sample at trigger_utc
+    assert gen.dart_explain(oldc, dict(newc, trigger_utc=iso(c), trigger_basis=burst), models)["trigger_basis_bad"] == 0
+    assert gen.dart_explain(oldc, dict(newc, trigger_utc=iso(c), trigger_basis=run), models)["trigger_basis_bad"] == 1
+    assert gen.dart_explain(old, dict(new, trigger_utc=iso(t1), trigger_basis=burst), models)["trigger_basis_bad"] == 1
+    assert gen.dart_explain(old, dict(new, trigger_utc=None, trigger_basis=run), models)["trigger_basis_bad"] == 1
+    for k in ("unexplained", "trigger_early", "trigger_unexplained", "header_differ", "trigger_basis_bad"):
         assert not gen.dart_check_passes({k: 1}), k
     assert gen.dart_check_passes({"backfill_release": 3, "trigger_old_none": 2, "trigger_late": 1})
 
