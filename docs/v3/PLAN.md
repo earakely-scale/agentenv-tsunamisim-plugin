@@ -584,6 +584,11 @@ The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_t
   with misses, false alarms and first warning times. It is labelled "PTWC's real warnings", not a human score, and
   kept apart from the 0-1 score on simulated tasks. Those tasks get no human score, and nobody is recruited to play
   them for V3.
+- **A held-out eval set of about 50 tasks**, checked far more closely than the rest and costing at most $500 to run
+  once on one model. Working design (lead): the 19 real earthquakes plus 31 simulated tasks from the two held-out
+  regions, a few of them quiet, reported as two results and never averaged. The selection rule and the quality limits
+  are fixed before any candidate is looked at, and no model result is used.
+- **The release model round stays at $300.** Its few simulated tasks are published as examples, not a ranking.
 
 ## Held-out protocol HO-1 (fixed 2026-12-18, before the model's first run on the test scenario)
 
