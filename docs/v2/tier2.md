@@ -1031,6 +1031,55 @@ The Hann smoother on the same pairs, every pair counted when its smoothed linear
 above 1 cm (6.3 cm, ratio 1.14) and 18 above 1 mm. At most 3 receivers above 1 cm in Tier 1: **consistent**. The
 fewer receivers above 1 mm in Tier 2 are GeoClaw's 1 mm refinement tolerance.
 
+### The approximate oracle's terms: the fit as pre-registered (2026-12-30)
+
+`fit.py` by moments on the twin pairs of all 275 episodes (the folds' terms differ little; each fold's are fitted on
+the other four):
+
+| Term | Moments (all 275) | Robust (median, MAD-sd), for comparison only |
+|---|---|---|
+| DART ln first-wave ratio: a0, s0 | −0.022, 0.146 | −0.003, 0.054 |
+| DART ln late-rms ratio (arrival + 70 min to + 6 h): a1, s1 | −0.583, 0.476 | −0.467, 0.383 |
+| DART arrival shift (min): m, s | −0.26, 3.46 | 0.0, 1.48 |
+| Gauge arrival shift (min): m, s | **+6.56, 51.4** | **+3.0, 4.45** |
+| Zone site term u: μ, s | −0.084, 0.772 | −0.056, 0.694 |
+
+How far the two wave models differ, in the terms that moved: GeoClaw's late DART energy is about **56 %** of Tier 1's
+(e^a1; with the terms of all 275, the class's late mean mu_a1 0.98 → 0.55 and c1 0.215 → 0.286, e1 and kappa1
+about halved), and the site term's
+sd grows from **0.38 to 0.86** (s 0.77 added), with the gauge class's amplitude factor e^μ = 0.92. The DART first wave
+moves little (e^a0 = 0.98, c0 0.116 → 0.182) and its timing hardly at all (s_tau 0 → 3.3 min).
+
+### The gauge shift term: decision A (post hoc) and its check (fixed 2026-12-30, before the check is run)
+
+The moment fit's gauge shift, m +6.56 and s 51.4 min, would make the gauge class's mu_tau 11.8 and s_tau 53.6. The
+class cuts its shift at ±12 min (`tau_cap`), so the oracle's gauge timing would be nearly flat over 0 to +24 min and
+would leave out the shifts below 0 that the world (its own shift, 5 ± 4.4 min, plus GeoClaw's) gives about one time
+in ten. The shifts' median is +3 min and their robust sd 4.45 min, but 15 % lie more than 3 robust sds out (1st
+percentile −51 min, 99th +159 min). The shift is the difference of the two series' arrival picks (first sample at 5 %
+of the peak), and a change in a gauge's peak or early wiggles can move a pick by hours; that is an inference from the
+distribution, which the check below tests.
+
+**Decision A (coordinator, 2026-12-30): post hoc, chosen after seeing the fit and before any prior, label or gate
+number.** The gauge shift term is fitted by median and MAD-sd: m +3.0, s 4.45, so mu_tau 8.0 and s_tau 6.3 (support
+−4 to +20 min). Every other term stays exactly as pre-registered by moments, including where moments run wide. The
+Tier-2 gate stays as written and is not adjusted for this choice; if it fails, it fails. A holds only if this check
+passes; if it fails or is inconclusive, the work stops and the numbers go to the coordinator.
+
+- **Pairs.** The fit's gauge pairs: every bank episode, every gauge but `coops:9462620`, the noise-free series over
+  0–24 h, the linear peak at least 1 cm and both picks defined (12,856). *Outliers*: pick shift more than 3 × 4.448 min
+  from +3 (≤ −11 or ≥ +17 min); *control*: the rest.
+- **A second measure of the shift, without the pick.** Both series smoothed with the Hann smoother fixed above (so
+  the sub-8-min content where 15″ and 4′ cells differ most does not drive it). The window: Tier-1 minutes
+  [k1 − 20, k1 + 100] (k1 the Tier-1 pick; cut at 0). Tier 2 extended before 0 by its value at 0 and past its end
+  by its last value. For each lag L from −120 to +120 min in whole minutes, r(L) = Σ x1(t) x2(t + L) /
+  √(Σ x1(t)² Σ x2(t + L)²) over the window; the shift is the L with the largest r. The lag is **usable** when that r
+  is at least 0.6 and |L| < 120.
+- **Criterion** (the coordinator's): (1) the control agrees: the median of (lag − pick shift) over the control pairs
+  with a usable lag is within 2 min of 0; (2) at least 90 % of the outliers with a usable lag have their lag inside
+  A's support (−4 to +20 min); (3) the share of outliers with no usable lag is reported, and above one third the check
+  is **inconclusive**. A goes on only if (1) and (2) hold and the check is not inconclusive.
+
 ## Licences and pins
 
 | Item | Licence | Pin |
