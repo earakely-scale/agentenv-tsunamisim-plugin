@@ -590,13 +590,18 @@ substitution file instead of the linear store.
 
 ## DART files
 
-The final seasons' DART files are rebuilt alone, with the dartsim-4 release fix (commit 9f7425a8). Every other
-file, and every random draw, stays the season's own (`v2_generate_season.py dart-rebuild`, `dart_rebuild`).
+The final seasons' DART files are rebuilt alone, with the dartsim-4 release fix (commits 9f7425a8 and 0d93dbb3).
+Every other file, and every random draw, stays the season's own (`v2_generate_season.py dart-rebuild`,
+`dart_rebuild`).
 
 - **The fix.** The release model used to work out the event-mode episodes from the finished record. Where a
   re-trigger's back-filled 1-min samples touched the episode before it, both read as one run, so the back-fill came
   out live, up to 2 hours before the trigger that made the buoy send it. dartsim-4 passes the emulator's own episodes
   to the release model, so that back-fill now comes out at its trigger plus the latency.
+- **The trigger fix** (0d93dbb3). Where a gap in the real 15-min record drops a burst, or isolates the first minute
+  of a back-fill, the record shows a 1-min run with no 15-s burst. Its start used to be taken as the trigger, which
+  could be announced (trigger_utc) before the emulator's own trigger. Such a run now takes its trigger from the
+  emulator's episode covering its start.
 - **One code path.** Step 3b of `build_episode` is `episode_darts`. The rebuild runs it alone for each built episode,
   from the episode's own draws. Each DART's discrepancy draw and emulator seed are the station's own, so they don't
   depend on the gauges. The rebuild refuses an episode unless its real day, its DART discrepancy draws (against the
@@ -608,13 +613,19 @@ file, and every random draw, stays the season's own (`v2_generate_season.py dart
     the old ones. A season assembled from these rows can't pass a hash check with the old DART files.
 - **The control.** With the season's own emulator (dartsim-3, before the fix), the rebuild must give the season's
   DART files byte for byte, and rows that differ only in `dart_rebuild` (`dart_compare`).
-- **The check** (`dart_check`, `dart_explain`). Every changed sample must be one of two kinds:
-  - a 1-min sample kept as it was but released at a re-trigger's trigger plus the latency;
-  - a timestamp whose 1-min sample a re-trigger now releases after the 15-min sample there, so the 15-min sample
-    comes out first and is kept.
+- **The check** (`dart_check`, `dart_explain`). Every changed sample must be one of two kinds, for any episode's
+  own back-fill (the first episode's included):
+  - a 1-min sample kept as it was but released at its episode's trigger plus the latency;
+  - a timestamp whose 1-min sample its episode's trigger now releases after the 15-min sample there, so the
+    15-min sample comes out first and is kept.
 
-  Everything else must be unchanged: every other sample, every other field (trigger_utc among them), the set of
-  timestamps, and the rows beyond the DART hashes. No 1-min sample may come out before its episode allows.
+  A changed trigger_utc or trigger_basis must be a burst-less 1-min run's trigger that equals one of the emulator's
+  own triggers (counted by the old basis, none included), or, where the old trigger was such a run's start, the
+  candidate that comes first once that run's trigger moved later. Every change is listed. No file may announce a
+  trigger before the emulator's first own trigger at or after the origin; later ones are counted.
+
+  Everything else must be unchanged: every other sample, every other field, the set of timestamps, and the rows
+  beyond the DART hashes. No 1-min sample may come out before its episode allows.
 - **Tier 2** runs the same rebuild on its build directory, with its substitution files (`--built`, `--subst`).
 - **Tests:** `test_dart_rebuild_control_reproduces_the_dart_files_and_only_the_dart_rows` and
   `test_dart_explain_sorts_each_change_into_the_kinds_the_fix_allows`.
