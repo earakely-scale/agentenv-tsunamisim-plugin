@@ -1131,6 +1131,35 @@ zone, as V2's), with a publicly derived seed in place of the catalogue's; the or
 (coordinator, 2026-12-30: independent seeds, matched seeds would cost more than the money left). The labels read the
 Tier-2 files built with the corrected DART release model (`dartsim-4`), not the first build.
 
+### The labels' run (fixed 2026-12-30, before any prior or label)
+
+- **Code.** Commit e4d2659f for the priors, the labels and the play (`zoneint`, `integrated.run_episode` as V2's
+  relabel calls it, `v2_tier2_gate.play_episode`). The `dartsim-4` fix (9f7425a8) changes how the DART files are
+  made, not how the oracle reads them. With no seismic term, `integrated.py` at the two commits differs only in a
+  record no table reads, so e4d2659f reads the rebuilt files unchanged.
+- **Seeds**, as `int.from_bytes(sha256(tag)[:8], "big") & (2**63 − 1)` on public tags:
+  - zone prior: `v2-tier2-approx-0/zone-prior/<season>`, the same for the five folds of a season;
+  - oracle draws: `v2-tier2-approx-0/oracle-int/<season>/<index>`.
+  No season or catalogue seed is read, printed or stored. Each prior's `meta.json` records its tag.
+- **Per episode**, as the season generator's `oracle_tables`, with two inputs changed:
+  - the discrepancy file is fold (index mod 5)'s file (its SHA-256 and base checked);
+  - the site-term sd is that file's, in the catalogue's `zone_int` meta;
+  - the prior is the fold's, checked to carry the same gauge class and sd.
+  Each result's meta records the fold, the file's SHA-256 and the code commit.
+- **Runtime.** A pinned CPython 3.11.9 with numpy 2.4.6 and scipy 1.17.1 (the versions every local check has run
+  on), from the archives in the table below. The box checks the versions before it starts.
+- **Box.** One c7a.16xlarge spot box (64 cores, no SMT), with the job's role and the bank's limits (one-time, at most
+  $1.60/h, a life timer, volumes deleted with it). It runs 60 workers, the type and worker count of the Tier-1
+  relabel whose per-episode times plan the run.
+- **Measuring.** One episode per zone, the one whose Tier-1 time is nearest that zone's median. The five run in the
+  first wave, which fills all 60 workers (the rest are the longest episodes), so the five are timed under the load
+  the rest will run at. Then nothing new starts until the projection is read:
+  - the ratio of the five times to their Tier-1 times: the larger of the median ratio and the ratio of the sums;
+  - applied to every unlabelled episode's Tier-1 time, longest first onto the least-loaded worker, + 0.75 h;
+  - cost at the box's price, and all-in = spent so far + that.
+  The run goes on only if all-in stays within $490 and the run ends inside the box's life. A failed measuring
+  episode stops the run and is reported.
+
 ## Licences and pins
 
 | Item | Licence | Pin |
@@ -1142,6 +1171,8 @@ Tier-2 files built with the corrected DART release model (`dartsim-4`), not the 
 | Our change to AMRClaw 5.15.0's `amr_module.f90` (free list `lfdim` 5,000 to 200,000) | BSD-3-Clause (as AMRClaw) | `data/v2/tier2/amrclaw-5.15.0-lfdim.patch`; file hashes before and after in `tier2.AMR_LFDIM_PATCH` |
 | libgfortran5 and libgomp1 14.2.0-4ubuntu2~24.04.2 (Ubuntu packages; the solver links them at run time; copied into the spot boxes' runtime archive, which stays in the private bucket) | GPL-3.0 with the GCC Runtime Library Exception | the archive's SHA-256 in the queue's `tasks.json` |
 | PETSc 3.24.6 (with MPICH 4.3.2, downloaded by its configure) | BSD-2-Clause; MPICH permissive | release tarball SHA-256 `d6ad1465…` (`tier2.PETSC`) |
+| CPython 3.11.9, python-build-standalone 20240726 `install_only` build for x86_64 Linux (the Tier-2 labels' box only; in the private bucket) | PSF-2.0 (CPython); the build's bundled libraries under their own licences, listed in the archive | `cpython-3.11.9+20240726-x86_64-unknown-linux-gnu-install_only.tar.gz` SHA-256 `f6e955dc9ddfcad74e77abe6f439dac48ebca14b101ed7c85a5bf3206ed2c53d`, as the release's SHA256SUMS |
+| numpy 2.4.6 and scipy 1.17.1, cp311 manylinux_2_28 x86_64 wheels (the same box) | BSD-3-Clause; the wheels bundle OpenBLAS (BSD-3-Clause) and libgfortran (GPL-3.0 with the GCC Runtime Library Exception) | SHA-256 `89cd4683…86e93` and `43af8d1f…92de4`, as PyPI lists them |
 | ETOPO 2022 15″ patches | public domain (NOAA NCEI, doi:10.25921/fd45-gt74) | per patch in `data/v2/tier2/gauges_fine.json` |
 | USGS finite-fault models | public domain | existing pins (`data/v2/m1/prospective/ffm_sources.json`) |
 
