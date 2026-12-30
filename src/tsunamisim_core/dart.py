@@ -322,7 +322,8 @@ def build_samples(rows: Sequence[tuple[float, int, float]], origin: float, laten
     # at or after the origin and within 24 h
     cands = [(b, "15-s burst") for e in eps for b in e["bursts"]]
     cands += [(e["trigger"], e["basis"]) for e in eps if e["basis"] != "15-s burst"]
-    cands = sorted(c for c in cands if origin <= c[0] <= origin + TRIGGER_SEARCH_S)
+    cands = sorted((c for c in cands if origin <= c[0] <= origin + TRIGGER_SEARCH_S),
+                   key=lambda c: (c[0], c[1] != "15-s burst"))       # a burst at the same time names the trigger
     trig, basis = cands[0] if cands else (None, None)
     in_mode_at_origin = any(e["start"] < origin <= e["end"] + 60.0 and e["trigger"] < origin for e in eps)
     counts = {"15": 0, "1": 0, "0.25": 0}

@@ -380,3 +380,19 @@ def test_a_missing_burst_does_not_move_the_trigger_to_the_back_fill(gap):
     b = D.build_samples(rows, origin, known_episodes=known)
     assert D.epoch(b["trigger_utc"]) == trig
     assert min(D.epoch(s[3]) for s in b["samples"]) >= trig + D.LATENCY_S
+
+
+def test_a_burst_names_the_trigger_when_a_gap_cuts_off_the_first_back_fill_minute():
+    origin = D.epoch("2026-01-01T00:20:00Z")
+    trig = origin + 600.0
+    eps = S.episodes([trig], [trig + 30.0])
+    start = eps[0]["start"]
+
+    def level(x):
+        x = np.asarray(x, float)
+        return np.where((x > start + 30.0) & (x < start + 75 * 60.0), np.nan, 0.0)
+
+    rows = S.ndbc_rows(np.array([]), level, level, eps)
+    known = [{"start": e["start"], "trigger": S.burst_start(e["trigger"]), "end": e["end"]} for e in eps]
+    b = D.build_samples(rows, origin, known_episodes=known)
+    assert (D.epoch(b["trigger_utc"]), b["trigger_basis"]) == (trig, "15-s burst")
