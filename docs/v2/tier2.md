@@ -588,6 +588,37 @@ substitution file instead of the linear store.
   `test_tier2_subst_store_refuses_another_source_and_bad_files`. Both run on the toy season, which is a plain
   catalogue (so the guard is lifted there).
 
+## DART files
+
+The final seasons' DART files are rebuilt alone, with the dartsim-4 release fix (commit 9f7425a8). Every other
+file, and every random draw, stays the season's own (`v2_generate_season.py dart-rebuild`, `dart_rebuild`).
+
+- **The fix.** The release model used to work out the event-mode episodes from the finished record. Where a
+  re-trigger's back-filled 1-min samples touched the episode before it, both read as one run, so the back-fill came
+  out live, up to 2 hours before the trigger that made the buoy send it. dartsim-4 passes the emulator's own episodes
+  to the release model, so that back-fill now comes out at its trigger plus the latency.
+- **One code path.** Step 3b of `build_episode` is `episode_darts`. The rebuild runs it alone for each built episode,
+  from the episode's own draws. Each DART's discrepancy draw and emulator seed are the station's own, so they don't
+  depend on the gauges. The rebuild refuses an episode unless its real day, its DART discrepancy draws (against the
+  disc file), its DARTs left out and its set of DART files are the built episode's own.
+- **What it writes.** Under a new directory:
+  - root/events/<id>/dart/<station>.json;
+  - dartmeta/<id>.json, each station's emulator episodes, which the check reads;
+  - manifest.d/<id>.json, the built row with only its DART files' sha256 replaced, plus a `dart_rebuild` entry with
+    the old ones. A season assembled from these rows can't pass a hash check with the old DART files.
+- **The control.** With the season's own emulator (dartsim-3, before the fix), the rebuild must give the season's
+  DART files byte for byte, and rows that differ only in `dart_rebuild` (`dart_compare`).
+- **The check** (`dart_check`, `dart_explain`). Every changed sample must be one of two kinds:
+  - a 1-min sample kept as it was but released at a re-trigger's trigger plus the latency;
+  - a timestamp whose 1-min sample a re-trigger now releases after the 15-min sample there, so the 15-min sample
+    comes out first and is kept.
+
+  Everything else must be unchanged: every other sample, every other field (trigger_utc among them), the set of
+  timestamps, and the rows beyond the DART hashes. No 1-min sample may come out before its episode allows.
+- **Tier 2** runs the same rebuild on its build directory, with its substitution files (`--built`, `--subst`).
+- **Tests:** `test_dart_rebuild_control_reproduces_the_dart_files_and_only_the_dart_rows` and
+  `test_dart_explain_sorts_each_change_into_the_kinds_the_fix_allows`.
+
 ## Licences and pins
 
 | Item | Licence | Pin |

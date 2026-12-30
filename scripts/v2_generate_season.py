@@ -21,6 +21,9 @@ Stages:
   eqlist     the earthquakes of a rebuilt season's first episodes, without the seed; eqcheck a built season against it
   nowave     no-wave twins of generated episodes (the gauge false-signal test's records).
   tier2      Tier-2 builds: episodes rebuilt with given waves of the true source (GeoClaw's), every draw the same.
+  dart-rebuild  only the DART files of built episodes, with this code's emulator (every draw the same);
+             --compare checks them byte for byte against the built ones (the control); dart-check sorts
+             every change into the kinds dartsim-4's release fix allows (docs/v2/tier2.md, "DART files").
   merge      <season>/root/events.json, zones.json, gauges_extra.json and <season>/manifest.json from the rows.
 
 A season directory (default runs/v2/seasons/<season>/, git-ignored):
@@ -45,6 +48,10 @@ Usage:
   .venv/bin/python -I scripts/v2_generate_season.py nowave --season S --dest DIR --indices FILE|a-b [--all-gauges]
   .venv/bin/python -I scripts/v2_generate_season.py tier2 --season S --dest DIR --indices FILE|a-b --subst PATTERN
       [--compare]
+  .venv/bin/python -I scripts/v2_generate_season.py dart-rebuild --season S --dest DIR --indices FILE|a-b
+      [--built DIR [--subst PATTERN]] [--compare]
+  .venv/bin/python -I scripts/v2_generate_season.py dart-check --season S --dest DIR --indices FILE|a-b
+      [--built DIR] --json OUT
   .venv/bin/python -I scripts/v2_generate_season.py merge --season S
 """
 
@@ -752,6 +759,59 @@ def noise_blob(ph: Physics, eid: str, noise: dict) -> bytes:
     return E.dumps({"episode_id": eid, "version": GN.VERSION, "gauge_mix": gm, "gauges": noise})
 
 
+def episode_darts(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int, eid: str, origin: float,
+                  origin_utc: str, sc: dict, disc_on: bool, draws: dict, dropped: dict,
+                  models: dict | None = None) -> list[dict]:
+    """Step 3b of ``build_episode``: the episode's DART files (a real 15-min record plus the signal, through the DART
+    emulator). Adds each DART's discrepancy draw to ``draws``, the DARTs left out to ``dropped`` and, when given,
+    each built station's emulator episodes (``episodes_model``) to ``models``. ``dart_rebuild`` runs this same code
+    alone. Every draw is the station's own (``disc_draw``, the emulator's seed), so it does not depend on the gauges."""
+    darts = []
+    for meta in sorted(pool.darts, key=lambda m: m["station"]):
+        st = meta["station"]
+        pos = dart_position(meta, origin)
+        if pos is None:
+            dropped["dart_no_position"].append(st)
+            continue
+        row = O.dart_receiver(ph.rmap, st, pos[0], pos[1])
+        if row is None:
+            dropped["dart_no_receiver"].append(st)
+            continue
+        bg = pool.dart_background(st, origin - D1.WINDOW_BEFORE_S - dartsim.HISTORY_S - 2 * 3600.0,
+                                  origin + D1.WINDOW_AFTER_S + 6 * 3600.0)
+        pre = [x for x in bg if origin - D1.WINDOW_BEFORE_S <= x[0] < origin]
+        if len(pre) < 96:          # less than a day of 15-min samples in the 3 days before the origin
+            dropped["dart_no_data"].append(st)
+            continue
+        if dart_level_step(bg) > DART_STEP_M:
+            dropped["dart_level_step_v4"].append(st)
+        if dart_tide_step(bg) > DART_STEP_M:
+            dropped["dart_level_step"].append(st)
+            continue
+        eta = station_series(ph, sc, "dart", [row])[0]
+        if sc.get("kin") is not None:
+            # the seafloor offset at the origin as the emulator expects it, the dynamic part timed by the rupture
+            eta = station_series(ph, sc, "dart", [row], dynamic=True)[0] + eta[0]
+        if disc_on:
+            # the discrepancy acts on the dynamic part (a bottom-pressure sensor rides the seafloor: the emulator
+            # removes the coseismic offset eta[0] itself)
+            d = disc_draw(cfg, ph, index, "dart", f"dart:{st}", eta - eta[0])
+            if d is not None:
+                draws[f"dart:{st}"] = d
+                eta = Dz.apply(eta - eta[0], d) + eta[0]
+        dist = float(faults.gc_km(sc["hypo"][0], sc["hypo"][1], pos[0], pos[1]))
+        nm = ph.dart_noise["stations"].get(st) or ph.dart_noise["pooled"]
+        built = dartsim.emulate(origin, dist, sc["mw"], bg, origin + ph.store.t_s, eta, nm, ph.seismic,
+                                seed_of("dart", cfg.season, cfg.seed, index, st))
+        if not built["samples"]:
+            dropped["dart_no_data"].append(st)
+            continue
+        if models is not None:
+            models[st] = built["episodes_model"]
+        darts.append(E.dart_doc(eid, origin_utc, meta, pos[0], pos[1], built, D1.LATENCY_S))
+    return darts
+
+
 def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) -> dict:
     t_wall = time.time()
     eid = episode_id(cfg.season, cfg.seed, index)
@@ -817,47 +877,7 @@ def build_episode(cfg: SeasonConfig, ph: Physics, pool: RealDays, index: int) ->
 
     # step 3b: DARTs (real 15-min record + signal through the DART emulator)
     t0 = time.time()
-    darts = []
-    for meta in sorted(pool.darts, key=lambda m: m["station"]):
-        st = meta["station"]
-        pos = dart_position(meta, origin)
-        if pos is None:
-            dropped["dart_no_position"].append(st)
-            continue
-        row = O.dart_receiver(ph.rmap, st, pos[0], pos[1])
-        if row is None:
-            dropped["dart_no_receiver"].append(st)
-            continue
-        bg = pool.dart_background(st, origin - D1.WINDOW_BEFORE_S - dartsim.HISTORY_S - 2 * 3600.0,
-                                  origin + D1.WINDOW_AFTER_S + 6 * 3600.0)
-        pre = [x for x in bg if origin - D1.WINDOW_BEFORE_S <= x[0] < origin]
-        if len(pre) < 96:          # less than a day of 15-min samples in the 3 days before the origin
-            dropped["dart_no_data"].append(st)
-            continue
-        if dart_level_step(bg) > DART_STEP_M:
-            dropped["dart_level_step_v4"].append(st)
-        if dart_tide_step(bg) > DART_STEP_M:
-            dropped["dart_level_step"].append(st)
-            continue
-        eta = station_series(ph, sc, "dart", [row])[0]
-        if sc.get("kin") is not None:
-            # the seafloor offset at the origin as the emulator expects it, the dynamic part timed by the rupture
-            eta = station_series(ph, sc, "dart", [row], dynamic=True)[0] + eta[0]
-        if disc_on:
-            # the discrepancy acts on the dynamic part (a bottom-pressure sensor rides the seafloor: the emulator
-            # removes the coseismic offset eta[0] itself)
-            d = disc_draw(cfg, ph, index, "dart", f"dart:{st}", eta - eta[0])
-            if d is not None:
-                draws[f"dart:{st}"] = d
-                eta = Dz.apply(eta - eta[0], d) + eta[0]
-        dist = float(faults.gc_km(sc["hypo"][0], sc["hypo"][1], pos[0], pos[1]))
-        nm = ph.dart_noise["stations"].get(st) or ph.dart_noise["pooled"]
-        built = dartsim.emulate(origin, dist, sc["mw"], bg, origin + ph.store.t_s, eta, nm, ph.seismic,
-                                seed_of("dart", cfg.season, cfg.seed, index, st))
-        if not built["samples"]:
-            dropped["dart_no_data"].append(st)
-            continue
-        darts.append(E.dart_doc(eid, origin_utc, meta, pos[0], pos[1], built, D1.LATENCY_S))
+    darts = episode_darts(cfg, ph, pool, index, eid, origin, origin_utc, sc, disc_on, draws, dropped)
     timing["darts_s"] = time.time() - t0
 
     # step 4: the product stream; step 5: truth
@@ -1432,6 +1452,238 @@ def tier2_identical(c: dict) -> bool:
     return not (c["differ"] or c["only_build"] or c["only_season"] or c["row_differ"])
 
 
+# ---------------------------------------------------------------- DART-only rebuilds (docs/v2/tier2.md, "DART files")
+
+DART_REBUILD_VERSION = "v2-dart-rebuild-1"
+DART_DROPPED = ("dart_no_position", "dart_no_receiver", "dart_no_data", "dart_level_step", "dart_level_step_v4")
+
+
+def dart_rebuild(season_dir: Path, indices: list[int], dest: Path, built_dir: Path | None = None, subst_of=None,
+                 pool: RealDays | None = None) -> list[dict]:
+    """Rebuild only the DART files of built episodes with this code's emulator (``dartsim.VERSION``): step 3b of
+    ``build_episode`` (``episode_darts``) run alone, from the episode's own draws. Nothing else is rebuilt.
+
+    ``season_dir`` gives the season's config and inputs; ``built_dir`` (default ``season_dir``) holds the episodes
+    whose DART files are replaced (a Tier-2 build's directory with ``subst_of``, whose waves replace the true source's
+    as in ``tier2_build``). Writes under ``dest`` (never the season or the built directory, never over an episode
+    already there): root/events/<id>/dart/<station>.json; dartmeta/<id>.json, each built station's emulator episodes
+    (for ``dart_check``); and manifest.d/<id>.json last, the built row with its DART files' sha256 replaced and a
+    ``dart_rebuild`` entry (the old sha256s). Raises unless the episode's real day, its DART discrepancy draws, its
+    DARTs left out and its set of DART files are the built episode's own. With the built episodes' emulator the
+    files come out byte for byte (``dart_compare``, the control)."""
+    season_dir, dest = Path(season_dir), Path(dest)
+    built = Path(built_dir) if built_dir else season_dir
+    if dest.resolve() in (season_dir.resolve(), built.resolve()):
+        raise SystemExit("dart-rebuild: dest is the season or the built directory")
+    cfg = season_config(season_dir)
+    ph = Physics(cfg)
+    pool = pool or RealDays(cfg.inputs["stations"], cfg.inputs["pool"])
+    disc_on = Dz.params_on(ph.disc)
+    commit = os.environ.get(CODE_COMMIT_ENV)
+    out = []
+    for i in indices:
+        eid = episode_id(cfg.season, cfg.seed, i)
+        if (dest / "manifest.d" / f"{eid}.json").exists() or (dest / "root" / "events" / eid).exists():
+            raise SystemExit(f"dart-rebuild: episode {i} is already under {dest}")
+        row = json.loads((built / "manifest.d" / f"{eid}.json").read_text())
+        dr = draw(cfg, i, ph.cat.n, len(pool.blocks))
+        block = pool.blocks[dr["block"]]
+        origin = pool.block_start(block) + 60.0 * dr["minute"]
+        origin_utc = D.epoch_to_iso(origin)
+        if {"block_id": block["block_id"], "origin_utc": origin_utc} != row["real_day"]:
+            raise SystemExit(f"dart-rebuild: episode {i}'s real day is not its row's")
+        sc = scenario_of(cfg, ph, i, dr["row"])
+        php, sub_sha = ph, None
+        if subst_of is not None:
+            if sc.get("kin") is not None:
+                raise SystemExit(f"dart-rebuild: episode {i} has a timed rupture (not supported)")
+            sub = read_subst(subst_of(i), ph.store)
+            php = copy.copy(ph)
+            php.store = SubstStore(ph.store, sub["X"], sc["units"], sc["slip"])
+            sub_sha = sub["sha256"]
+        draws: dict[str, dict] = {}
+        dropped: dict[str, list] = {k: [] for k in DART_DROPPED}
+        models: dict[str, list] = {}
+        darts = episode_darts(cfg, php, pool, i, eid, origin, origin_utc, sc, disc_on, draws, dropped, models)
+        if dropped != {k: row["dropped"][k] for k in DART_DROPPED}:
+            raise SystemExit(f"dart-rebuild: episode {i}'s DARTs left out are not its row's")
+        if disc_on:
+            old = json.loads((built / "disc" / f"{eid}.json").read_bytes())["draws"]
+            if {k: v for k, v in old.items() if k.startswith("dart:")} != json.loads(E.dumps(draws)):
+                raise SystemExit(f"dart-rebuild: episode {i}'s DART discrepancy draws are not its disc file's")
+        rel = f"events/{eid}/dart/"
+        old_files = {k: v for k, v in row["files"].items() if k.startswith(rel)}
+        new_files = {f"{rel}{d['station']}.json": d for d in darts}
+        if new_files.keys() != old_files.keys():
+            raise SystemExit(f"dart-rebuild: episode {i}'s DART files are not its row's")
+        new_sha = {k: E._write(dest / "root" / k, E.dumps(d)) for k, d in sorted(new_files.items())}
+        E._write(dest / "dartmeta" / f"{eid}.json",
+                 E.dumps({"episode_id": eid, "dartsim": dartsim.VERSION, "episodes_model": models}, indent=1))
+        row2 = dict(row)
+        row2["files"] = {k: new_sha.get(k, v) for k, v in row["files"].items()}
+        row2["dart_rebuild"] = {"version": DART_REBUILD_VERSION, "dartsim": dartsim.VERSION, "code_commit": commit,
+                                "subst_sha256": sub_sha, "n_files": len(new_sha),
+                                "n_changed": sum(new_sha[k] != old_files[k] for k in new_sha), "old_sha256": old_files}
+        mdir = dest / "manifest.d"
+        mdir.mkdir(parents=True, exist_ok=True)
+        tmp = mdir / f".{eid}.json.tmp"
+        tmp.write_bytes(E.dumps(row2, indent=1))
+        os.replace(tmp, mdir / f"{eid}.json")
+        out.append({"index": i, "episode_id": eid, "n_files": len(new_sha),
+                    "n_changed": row2["dart_rebuild"]["n_changed"]})
+    return out
+
+
+def _dart_files(root: Path, eid: str) -> dict[str, Path]:
+    d = Path(root) / "root" / "events" / eid / "dart"
+    return {p.name: p for p in sorted(d.glob("*.json"))} if d.exists() else {}
+
+
+def dart_compare(built_dir: Path, dest: Path, indices: list[int], season_dir: Path | None = None) -> dict:
+    """A DART-only rebuild against the built episodes' DART files, byte for byte, and its manifest rows against the
+    built rows (only the DART files' sha256 and the ``dart_rebuild`` entry may differ). The control must match."""
+    cfg = season_config(Path(season_dir or built_dir))
+    out = {}
+    for i in indices:
+        eid = episode_id(cfg.season, cfg.seed, i)
+        a, b = _dart_files(dest, eid), _dart_files(built_dir, eid)
+        same = [k for k in sorted(a.keys() & b.keys()) if a[k].read_bytes() == b[k].read_bytes()]
+        out[i] = {"same": len(same), "differ": sorted(set(a.keys() & b.keys()) - set(same)),
+                  "only_build": sorted(a.keys() - b.keys()), "only_season": sorted(b.keys() - a.keys()),
+                  "row_differ": _dart_row_differ(built_dir, dest, eid)}
+    return out
+
+
+def _dart_row_differ(built_dir: Path, dest: Path, eid: str) -> list[str]:
+    """What in a rebuilt row differs from the built row beyond what may: the DART files' sha256 (as the files
+    written) and ``dart_rebuild``."""
+    ra = json.loads((Path(dest) / "manifest.d" / f"{eid}.json").read_text())
+    rb = json.loads((Path(built_dir) / "manifest.d" / f"{eid}.json").read_text())
+    bad = sorted(k for k in ra.keys() | rb.keys() if k not in ("files", "dart_rebuild") and ra.get(k) != rb.get(k))
+    rel = f"events/{eid}/dart/"
+    fa, fb = ra.get("files", {}), rb.get("files", {})
+    if list(fa) != list(fb) or any(fa[k] != fb[k] for k in fa if not k.startswith(rel)):
+        bad.append("files")
+    bad += [f"files:{k.rsplit('/', 1)[-1]}" for k in fa if k.startswith(rel)
+            and fa[k] != hashlib.sha256((Path(dest) / "root" / k).read_bytes()).hexdigest()]
+    return bad
+
+
+def _known_episodes(models: list[dict]) -> list[dict]:
+    """The emulator's episodes as dartsim-4's release model takes them: start, trigger at its burst, end (epoch s)."""
+    return [{"start": D1.epoch(e["start"]), "trigger": dartsim.burst_start(D1.epoch(e["trigger"])),
+             "end": D1.epoch(e["end"])} for e in models]
+
+
+def _own_release(t: float, known: list[dict], latency_s: float) -> tuple[float | None, int | None]:
+    """When a 1-min sample at ``t`` may first be seen (the trigger of an episode it belongs to, or itself once that
+    trigger has passed, plus the latency) and the episode that sets it (its order in ``known``); (None, None) outside
+    every episode."""
+    own = [(max(t, k["trigger"]), j) for j, k in enumerate(known) if k["start"] - 1.0 <= t <= k["end"] + 1.0]
+    if not own:
+        return None, None
+    r, j = min(own)
+    return r + latency_s, j
+
+
+def dart_explain(old: dict, new: dict, models: list[dict]) -> dict:
+    """Every difference between two DART files of one station made from the same rows (an old and a new release
+    model), sorted into the kinds the dartsim-4 fix allows, given the episodes the emulator built (``episodes_model``):
+
+    - backfill_release: a 1-min sample kept as it was but now released at a re-trigger's trigger + latency;
+    - fifteen_first: a timestamp whose 1-min sample a re-trigger now releases after the 15-min sample there, which
+      therefore comes out first and is kept (the 1-min sample was kept before);
+    - unexplained: anything else, including a change in any field but the samples and a timestamp on one side only.
+
+    Also counts each file's 1-min samples released before their episode allows (``old_early``, ``new_early``) and
+    the new file's 1-min samples outside every episode (``outside_episodes``)."""
+    lat = float(new.get("latency_s", D1.LATENCY_S))
+    known = _known_episodes(models)
+    res = {"rows": len(new.get("samples", [])), "changed": 0, "backfill_release": 0, "fifteen_first": 0,
+           "unexplained": 0, "header_differ": 0, "old_early": 0, "new_early": 0, "outside_episodes": 0,
+           "examples": []}
+    ha = {k: v for k, v in old.items() if k != "samples"}
+    hb = {k: v for k, v in new.items() if k != "samples"}
+    if ha != hb:
+        res["header_differ"] = 1
+        res["unexplained"] += 1
+        res["examples"].append({"kind": "header",
+                                "keys": sorted(k for k in ha.keys() | hb.keys() if ha.get(k) != hb.get(k))})
+    for name, doc in (("old_early", old), ("new_early", new)):
+        for t_, _h, mode, rel in doc.get("samples", []):
+            if mode != 1.0:
+                continue
+            r, _ = _own_release(D1.epoch(t_), known, lat)
+            if r is None:
+                res["outside_episodes"] += name == "new_early"
+            elif D1.epoch(rel) < r - 0.5:
+                res[name] += 1
+    A = {s[0]: s for s in old.get("samples", [])}
+    B = {s[0]: s for s in new.get("samples", [])}
+    if A.keys() != B.keys():
+        res["unexplained"] += 1
+        res["examples"].append({"kind": "timestamps", "only_old": len(A.keys() - B.keys()),
+                                "only_new": len(B.keys() - A.keys())})
+    origin = D1.epoch(new["origin_utc"])
+    for t_ in sorted(A.keys() & B.keys()):
+        o, n = A[t_], B[t_]
+        if o == n:
+            continue
+        res["changed"] += 1
+        t = D1.epoch(t_)
+        r1, j = _own_release(t, known, lat)
+        retrig = r1 is not None and j > 0 and abs(r1 - known[j]["trigger"] - lat) < 0.5
+        if (retrig and o[:3] == n[:3] and n[2] == 1.0 and abs(D1.epoch(n[3]) - r1) < 0.5
+                and D1.epoch(o[3]) < D1.epoch(n[3])):
+            res["backfill_release"] += 1
+        elif (retrig and o[2] == 1.0 and n[2] == 15.0 and D1.epoch(n[3]) < r1 - 0.5
+              and D1.epoch(o[3]) <= D1.epoch(n[3]) + 0.5):
+            res["fifteen_first"] += 1
+        else:
+            res["unexplained"] += 1
+            if len(res["examples"]) < 5:
+                res["examples"].append({"kind": "row", "t_min": round((t - origin) / 60.0, 2), "modes": [o[2], n[2]],
+                                        "height_same": o[1] == n[1], "episode": j,
+                                        "release_min_after_t": [round((D1.epoch(o[3]) - t) / 60.0, 2),
+                                                                round((D1.epoch(n[3]) - t) / 60.0, 2)]})
+    return res
+
+
+def dart_check(built_dir: Path, dest: Path, indices: list[int], season_dir: Path | None = None) -> dict:
+    """A DART-only rebuild against the built episodes: ``dart_explain`` for every DART file (an unchanged file is
+    still checked for early releases) and the manifest rows as in ``dart_compare``. Returns per episode the counts,
+    and their totals."""
+    cfg = season_config(Path(season_dir or built_dir))
+    per, tot = {}, {}
+    for i in indices:
+        eid = episode_id(cfg.season, cfg.seed, i)
+        a, b = _dart_files(built_dir, eid), _dart_files(dest, eid)
+        models = json.loads((Path(dest) / "dartmeta" / f"{eid}.json").read_text())["episodes_model"]
+        r = {"files": len(b), "files_changed": 0, "files_one_side": len(a.keys() ^ b.keys()),
+             "row_differ": _dart_row_differ(built_dir, dest, eid), "examples": []}
+        for k in sorted(a.keys() & b.keys()):
+            x, y = a[k].read_bytes(), b[k].read_bytes()
+            r["files_changed"] += x != y
+            e = dart_explain(json.loads(x), json.loads(y), models.get(k[:-5], []))
+            r["examples"] += [dict(v, station=k[:-5]) for v in e.pop("examples")][: max(0, 5 - len(r["examples"]))]
+            for c, v in e.items():
+                r[c] = r.get(c, 0) + v
+        per[i] = r
+        for c, v in r.items():
+            if isinstance(v, int):
+                tot[c] = tot.get(c, 0) + v
+        tot["episodes"] = tot.get("episodes", 0) + 1
+        tot["episodes_changed"] = tot.get("episodes_changed", 0) + bool(r["files_changed"])
+        tot["rows_differ"] = tot.get("rows_differ", 0) + bool(r["row_differ"])
+    return {"episodes": per, "totals": tot}
+
+
+def dart_check_passes(tot: dict) -> bool:
+    """Every change explained, no early release left, nothing on one side only, no row out of place."""
+    return not any(tot.get(k, 0) for k in ("unexplained", "header_differ", "new_early", "outside_episodes",
+                                           "files_one_side", "rows_differ"))
+
+
 def season_config(season_dir: Path) -> SeasonConfig:
     """The season's SeasonConfig from its season.json (written where it was generated: the inputs are its paths)."""
     sj = json.loads((season_dir / "season.json").read_text())
@@ -1761,6 +2013,21 @@ def main() -> int:
                                                     "(e.g. in/m2r3/{index:03d}.npz)")
     t2.add_argument("--compare", action="store_true",
                     help="then compare with the season's own files, byte for byte (counts only)")
+    for name in ("dart-rebuild", "dart-check"):
+        dp = sub.add_parser(name, help="DART-only rebuilds of built episodes" if name == "dart-rebuild"
+                            else "a DART-only rebuild's changes against the built files, sorted by kind")
+        dp.add_argument("--season", required=True)
+        dp.add_argument("--out", default="")
+        dp.add_argument("--built", default="", help="the built episodes (default the season; a Tier-2 build's dir)")
+        dp.add_argument("--dest", required=True)
+        dp.add_argument("--indices", required=True, help="a file of episode indices (whitespace-separated) or a-b")
+        if name == "dart-rebuild":
+            dp.add_argument("--subst", default="", help="with --built a Tier-2 build: its substitution files, "
+                                                         "{index:03d} for the index")
+            dp.add_argument("--compare", action="store_true",
+                            help="then compare with the built DART files, byte for byte (counts only)")
+        else:
+            dp.add_argument("--json", required=True, help="where the per-episode counts go")
     m = sub.add_parser("merge")
     m.add_argument("--season", required=True)
     m.add_argument("--out", default="")
@@ -1834,6 +2101,31 @@ def main() -> int:
                 f"{sum(v['same'] for v in c.values())} files same, {sum(len(v['differ']) for v in c.values())} differ, "
                 f"{sum(len(v['only_build']) + len(v['only_season']) for v in c.values())} on one side only, "
                 f"{sum(bool(v['row_differ']) for v in c.values())} manifest rows differ")
+        return 0
+    if a.cmd in ("dart-rebuild", "dart-check"):
+        if "-" in a.indices and not Path(a.indices).exists():
+            lo, hi = (int(v) for v in a.indices.split("-"))
+            idx = list(range(lo, hi))
+        else:
+            idx = [int(v) for v in Path(a.indices).read_text().split()]
+        built = Path(a.built) if a.built else sd
+        if a.cmd == "dart-check":
+            res = dart_check(built, Path(a.dest), idx, season_dir=sd)
+            E._write(Path(a.json), E.dumps(res, indent=1))
+            log("dart-check " + json.dumps(res["totals"]))
+            return 0 if dart_check_passes(res["totals"]) else 3
+        sub_of = (lambda i: Path(a.subst.format(index=i))) if a.subst else None
+        rows = dart_rebuild(sd, idx, Path(a.dest), built_dir=built, subst_of=sub_of)
+        log(f"dart-rebuild: {len(rows)} episodes, {sum(r['n_files'] for r in rows)} DART files "
+            f"({sum(r['n_changed'] for r in rows)} changed) under {a.dest}")
+        if a.compare:
+            c = dart_compare(built, Path(a.dest), idx, season_dir=sd)
+            n_ok = sum(tier2_identical(v) for v in c.values())
+            log(f"dart-rebuild compare: {n_ok} of {len(c)} episodes identical; "
+                f"{sum(v['same'] for v in c.values())} files same, {sum(len(v['differ']) for v in c.values())} differ, "
+                f"{sum(len(v['only_build']) + len(v['only_season']) for v in c.values())} on one side only, "
+                f"{sum(bool(v['row_differ']) for v in c.values())} manifest rows differ")
+            return 0 if n_ok == len(c) else 3
         return 0
     if a.cmd == "label":
         label(sd, a.start, a.stop, a.workers, a.cap_file)

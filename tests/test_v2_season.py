@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import os
+import shutil
 from dataclasses import replace
 from pathlib import Path
 
@@ -912,6 +913,79 @@ def test_tier2_subst_store_refuses_another_source_and_bad_files(toy, tmp_path):
     with pytest.raises(ValueError, match="store's rows"):
         gen.read_subst(tmp_path / "ids.npz", ph.store)
 
+
+
+def test_dart_rebuild_control_reproduces_the_dart_files_and_only_the_dart_rows(toy, toy_model, tmp_path):
+    gen, cfg = toy["gen"], toy_model["cfg"]
+    rows = toy_model["man"]["episodes"]
+    idx = [r["index"] for r in rows]
+    out = gen.dart_rebuild(cfg.dir, idx, tmp_path / "d", pool=toy["pool"])
+    assert [o["index"] for o in out] == idx and all(o["n_changed"] == 0 for o in out)
+    cmp = gen.dart_compare(cfg.dir, tmp_path / "d", idx)
+    for r in rows:
+        c = cmp[r["index"]]
+        assert gen.tier2_identical(c), (r["index"], c)
+        assert c["same"] == r["n_darts"] > 0
+        row = json.loads((tmp_path / "d" / "manifest.d" / f"{r['episode_id']}.json").read_text())
+        assert row["dart_rebuild"]["dartsim"] == gen.dartsim.VERSION and len(row["dart_rebuild"]["old_sha256"]) == c["same"]
+        meta = json.loads((tmp_path / "d" / "dartmeta" / f"{r['episode_id']}.json").read_text())
+        assert len(meta["episodes_model"]) == c["same"]
+    written = [p.relative_to(tmp_path / "d" / "root").parts for p in (tmp_path / "d" / "root").rglob("*") if p.is_file()]
+    assert written and all(len(w) == 4 and w[0] == "events" and w[2] == "dart" for w in written)
+    chk = gen.dart_check(cfg.dir, tmp_path / "d", idx)["totals"]
+    assert chk["episodes"] == len(idx) and chk["files_changed"] == 0 and chk["unexplained"] == 0
+    assert chk["rows_differ"] == 0 and chk["files_one_side"] == 0
+    with pytest.raises(SystemExit, match="already under"):
+        gen.dart_rebuild(cfg.dir, idx[:1], tmp_path / "d", pool=toy["pool"])
+    with pytest.raises(SystemExit, match="dest is the season"):
+        gen.dart_rebuild(cfg.dir, idx[:1], cfg.dir, pool=toy["pool"])
+
+    # a Tier-2 build's DART files, from its own waves; the linear waves against it do not pass for its draws
+    ph = gen.Physics(cfg)
+    for r in rows:
+        sc = gen.scenario_of(cfg, ph, r["index"], r["scenario"]["row"])
+        _subst_file(gen, ph, sc, tmp_path / f"x15{r['index']:03d}.npz", scale=1.5)
+    sub = lambda i: tmp_path / f"x15{i:03d}.npz"
+    gen.tier2_build(cfg.dir, idx, tmp_path / "x15", sub, pool=toy["pool"], series_truth=False)
+    gen.dart_rebuild(cfg.dir, idx, tmp_path / "d15", built_dir=tmp_path / "x15", subst_of=sub, pool=toy["pool"])
+    cmp = gen.dart_compare(tmp_path / "x15", tmp_path / "d15", idx, season_dir=cfg.dir)
+    assert all(gen.tier2_identical(c) for c in cmp.values())
+    gen.dart_rebuild(cfg.dir, idx, tmp_path / "lin", built_dir=tmp_path / "x15", pool=toy["pool"])
+    cmp = gen.dart_compare(tmp_path / "x15", tmp_path / "lin", idx, season_dir=cfg.dir)
+    assert any(c["differ"] for c in cmp.values())
+    # a built row whose DARTs left out are not what the rebuild finds is refused
+    fake = tmp_path / "fake"
+    shutil.copytree(cfg.dir / "manifest.d", fake / "manifest.d")
+    shutil.copytree(cfg.dir / "disc", fake / "disc")
+    r0 = json.loads((fake / "manifest.d" / f"{rows[0]['episode_id']}.json").read_text())
+    r0["dropped"]["dart_no_data"].append("00000")
+    (fake / "manifest.d" / f"{rows[0]['episode_id']}.json").write_text(json.dumps(r0))
+    with pytest.raises(SystemExit, match="left out"):
+        gen.dart_rebuild(cfg.dir, idx[:1], tmp_path / "bad", built_dir=fake, pool=toy["pool"])
+
+
+def test_dart_explain_sorts_each_change_into_the_kinds_the_fix_allows(toy):
+    gen = toy["gen"]
+    iso = D.epoch_to_iso
+    o = 1_700_000_000.0 - (1_700_000_000.0 % 3600)
+    lat = 180.0
+    models = [{"trigger": iso(o + 600), "start": iso(o - 3600), "end": iso(o + 4 * 3600 - 60), "last_exceedance": iso(o + 600)},
+              {"trigger": iso(o + 6 * 3600 + 30), "start": iso(o + 5 * 3600), "end": iso(o + 9 * 3600 - 60),
+               "last_exceedance": iso(o + 6 * 3600 + 30)}]
+    trig2 = o + 6 * 3600 + 30
+    head = {"station": "x", "origin_utc": iso(o), "latency_s": lat, "trigger_utc": iso(o + 600)}
+    fill, quarter, live, other = o + 5 * 3600 + 120, o + 5 * 3600 + 900, o + 2 * 3600, o + 7 * 3600
+    old = dict(head, samples=[[iso(fill), 1.0, 1.0, iso(fill + lat)], [iso(quarter), 1.1, 1.0, iso(quarter + lat)],
+                              [iso(live), 1.2, 1.0, iso(live + lat)], [iso(other), 1.3, 1.0, iso(other + lat)]])
+    new = dict(head, samples=[[iso(fill), 1.0, 1.0, iso(trig2 + lat)], [iso(quarter), 1.05, 15.0, iso(o + 6 * 3600 + lat)],
+                              [iso(live), 1.2, 1.0, iso(live + lat)], [iso(other), 1.31, 1.0, iso(other + lat)]])
+    e = gen.dart_explain(old, new, models)
+    assert (e["changed"], e["backfill_release"], e["fifteen_first"], e["unexplained"]) == (3, 1, 1, 1)
+    assert e["old_early"] == 2 and e["new_early"] == 0 and e["outside_episodes"] == 0 and e["header_differ"] == 0
+    assert e["examples"][0]["kind"] == "row" and e["examples"][0]["height_same"] is False
+    e = gen.dart_explain(old, dict(new, trigger_utc=None), models)
+    assert e["header_differ"] == 1 and e["examples"][0]["keys"] == ["trigger_utc"]
+    assert not gen.dart_check_passes({"unexplained": 1}) and gen.dart_check_passes({"backfill_release": 3})
 
 @pytest.fixture(scope="module")
 def toy_gauss(toy):
