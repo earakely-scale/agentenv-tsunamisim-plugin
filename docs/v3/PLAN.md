@@ -576,6 +576,11 @@ The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_t
 - **Release model round approved**, at the suggested budget: Claude Opus 5.6 and GPT-6.1 Terra on the same episodes,
   hard cap $300 for everything in the round, smoke runs and reruns included. It starts after the joined gate, the
   brute-force check and the task selection. A plan that doesn't fit in $300 comes back to the maintainer first.
+- **The human reference is what the real warning centre did.** The 19 held-out real earthquakes are reserved for
+  showing it: PTWC's real warnings next to the models' on the same events, over the 7 US zones PTWC warns directly,
+  with misses, false alarms and first warning times. It is labelled "PTWC's real warnings", not a human score, and
+  kept apart from the 0-1 score on simulated tasks. Those tasks get no human score, and nobody is recruited to play
+  them for V3.
 
 ## Held-out protocol HO-1 (fixed 2026-12-18, before the model's first run on the test scenario)
 
