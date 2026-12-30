@@ -3591,6 +3591,61 @@ The approved limit was $45.
 **Not done here:** the joined labels of the final seasons and the brute-force runs (each needs its own approval), and
 publishing.
 
+**The seis7 tars' check members after the DART rebuild.** Each final episode's tar holds `check/<index>.json`, which
+lists the sha256 of the episode's non-seismic event files as built, the DART files among them. The DART files are
+rebuilt with `dartsim-4` before any joined label, so those entries name the `dartsim-3` files. Nothing in the
+labelling path reads the check member (only this build's own checks did); the DART files are checked against the
+rebuild's `files.json` instead. The seismic members are unchanged: the seismic draw has its own random streams, and
+`dartsim-4` changes only when DART samples are released.
+
+### World 7: the brute-force runs (fixed 2026-12-30, before any run or selection)
+
+The joined labelling of all 10,000 tasks was approved on 2026-12-30 in two steps; the first (episodes 500–1499 of
+each final season) comes with the accuracy gate and these runs. This section was written and pushed before the
+episodes were chosen and before any run.
+
+**The code.** `v3-integration` at 644528d0 or later with no change under `src/` or `scripts/` (labels
+`v2-oracle-0.9.3+v3seis-world-7+seis-config-5`), the same `v3_seis_join_check.py` and the same options as world 6's
+runs above, `--rows-file` included.
+
+**The data.** The final seasons as built (seis7) with the DART files rebuilt by `dartsim-4` (the rebuild's overlays,
+every DART file checked against its `files.json`; the seis7 manifest rows kept, with only their DART entries
+replaced). No run reads a `dartsim-3` DART file.
+
+**The episodes.** World 6's rule, unchanged, on G6 runs (the seismic term alone over the catalogue's rows, pruned at
+50 nats; it reads no DART file) of episodes 500–519 of each of the five final seasons (100 episodes):
+- **Peru–Chile:** the episode of `m3pc2` with the most stages that end with more than one row kept (a tie at the
+  top: the lower index);
+- **clipped, by rows kept:** of the 100, among those with a clipped channel, the most such stages, then the most
+  clipped channels, then the most clipped samples;
+- **clipped, by clipping:** among those with a clipped channel and at least two such stages, the most clipped
+  channels, then the most clipped samples, then the most such stages.
+If one episode is chosen twice, the next in the second ordering replaces it. If no episode of the 100 has a clipped
+channel, or none of the Peru–Chile 20 has a stage that ends with more than one row, the next 20 episodes of each
+season (520–539) are added, and so on. The choice is made from the G6 runs and the clip counts only, never from a
+brute-force result, and the episodes are recorded by season and index with the sha256 of each row set.
+
+**The row sets.** As world 6's: N = 150 = the truth, the 99 other rows with the highest seismic log likelihood at
+the end of the last stage that starts with more than one row (s), and the 50 rows dropped at the end of the stage
+before it (s′) with the highest log likelihood there (fill from s if s′ dropped fewer).
+
+**The runs**, one process per episode on one c7a.16xlarge spot box: B (no row pruned or screened, the seismic term of
+all 150 rows from one unstaged call), A at `--screen-min` 2000 and at 100, and the dense check on 2 rows (the best row
+at minute 3 under B and one row at random; minutes 2, 3, 4 and 6). First the two plumbing checks as before: the row
+set equal to the first 12 rows against the catalogue's first 12 (tables and stages identical), and a 6-row run of
+the whole script.
+
+**Pass**, for every episode and both A runs (the limit in "The brute-force rerun: the pass limit", unchanged):
+1. A never drops the truth's row, and max |W_A − W_B| ≤ 1e-6 over every row of the set and every grid minute.
+2. max |p_A − p_B| ≤ 0.01.
+
+The other tables and the dense check are reported, not judged. **A failure of either part stops the work and goes to
+the coordinator; the labelling's second step waits for it.**
+
+**Money and time.** World 6's B runs took 7–13 h. The box is one-time spot at most $1.60/h with a maximum life; the
+whole check stops at $25. If the box is taken back during B, it is relaunched once; after that, the coordinator
+decides. The cost counts in the labelling job's $740.
+
 ## Option A: unmodelled stations served as no data (desk `v3-desk-5`; approved 2026-12-28)
 
 **What.** The stores reach from about 5 to 90 degrees. A station nearer to every unit or farther from every unit
