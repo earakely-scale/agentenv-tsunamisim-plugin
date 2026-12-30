@@ -9,8 +9,11 @@
     .venv/bin/python scripts/v3_model_round.py status
     .venv/bin/python scripts/v3_model_round.py exclude --selection <hidden>/selection.json --episode <id> --reason "<why>"
 
-``plan`` lists the episodes, the reserves, how many tasks of each kind each model plays, the expected cost against the
-part of the cap that new simulated episodes may use, and what is missing; it calls no model.
+``plan`` lists the episodes, the reserves, how many tasks of each kind each model plays, the projected cost against
+the part of the cap that new simulated episodes may use (from the ledger's measured costs once there are any, as after
+the smoke pairs), the task list's SHA-256 and what is missing; it calls no model. ``--out`` writes the list (hidden).
+The task list is fixed by rule before any play: ``run --go`` refuses unless the config's ``episodes_sha256`` is the
+plan's, so it is committed once the selection is made, and more pairs, if money allows, follow the same list.
 
 **The tasks.** A simulated pick plays only tasks of the task selection (scripts/v3_select_tasks.py, hidden): main-set
 tasks, and a quiet task where a pick says ``"set": "quiet"``, never a dropped one. Each pick takes the next tasks of its
@@ -58,6 +61,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -181,20 +185,45 @@ def per_model(cfg: dict, eps: list[dict]) -> dict:
     return {m["tag"]: {k: v for k, v in n.items() if v or k in SETS} for m in cfg["models"]}
 
 
-def expected(cfg: dict, eps: list[dict]) -> dict:
-    """The round's expected cost from each model's ``expected_usd`` per track, in play order, against the cap less its
-    hold-back: how many simulated pairs that budget leaves after the real-event episodes."""
+def expected(cfg: dict, eps: list[dict], led: Ledger | None = None) -> dict:
+    """The round's projected cost against the cap less its hold-back: how many simulated pairs the budget leaves after
+    the real-event episodes still to play. Per model and track an episode costs the mean of that model's finished
+    episodes on the track in the ledger, where there are any (``basis`` says so), else the config's ``expected_usd``."""
     tags = [m["tag"] for m in cfg["models"]]
-    per_ep = {m["tag"]: (m.get("expected_usd") or {}) for m in cfg["models"]}
+    per = {m["tag"]: dict(m.get("expected_usd") or {}) for m in cfg["models"]}
+    basis = {t: {k: "config" for k in per[t]} for t in tags}
+    done: set[str] = set()
+    if led is not None:
+        for t in tags:
+            for k in ("sim", "real"):
+                xs = [r["usd"] for (_e, x, _a), r in led.rows.items()
+                      if x == t and r.get("track", "sim") == k and scored(r["state"])]
+                if xs:
+                    per[t][k], basis[t][k] = sum(xs) / len(xs), f"measured, {len(xs)} episode(s)"
+        done = {e["episode"] for e in eps
+                if all(scored((led.latest(e["episode"], t) or {}).get("state")) for t in tags)}
+    spent = led.spent() if led is not None else 0.0
+    todo = [e for e in eps if e.get("episode") not in done]
     budget = cfg["cap_usd"] * (1 - cfg.get("hold_back", 0))
-    real = sum(per_ep[t].get("real", 0.0) for e in eps if e["track"] == "real" for t in tags)
-    pair = sum(per_ep[t].get("sim", 0.0) for t in tags)
-    n_sim = sum(1 for e in eps if e["track"] == "sim")
-    fit = min(n_sim, int((budget - real) // pair)) if pair > 0 and budget > real else 0
-    return {"usd_per_episode": per_ep, "real_events_usd": round(real, 2), "sim_pair_usd": round(pair, 2),
+    real = sum(per[t].get("real", 0.0) for e in todo if e["track"] == "real" for t in tags)
+    pair = sum(per[t].get("sim", 0.0) for t in tags)
+    n_sim = sum(1 for e in todo if e["track"] == "sim")
+    room = budget - spent - real
+    fit = min(n_sim, int(room // pair)) if pair > 0 and room > 0 else 0
+    return {"usd_per_episode": {t: {k: round(v, 2) for k, v in per[t].items()} for t in tags}, "basis": basis,
+            "spent_usd": round(spent, 2), "real_events_to_play": sum(1 for e in todo if e["track"] == "real"),
+            "real_events_usd": round(real, 2), "sim_pair_usd": round(pair, 2),
             "planned_within_usd": round(budget, 2), "held_back_usd": round(cfg["cap_usd"] - budget, 2),
             "sim_pairs_listed": n_sim, "sim_pairs_expected": fit,
-            "expected_total_usd": round(real + fit * pair, 2), "real_fits": real <= budget}
+            "expected_total_usd": round(spent + real + fit * pair, 2), "real_fits": spent + real <= budget,
+            "real_fits_cap": spent + real <= cfg["cap_usd"]}
+
+
+def episodes_sha256(eps: list[dict]) -> str:
+    """SHA-256 of the round's task list in play order (track, season, episode; never a task's set or stratum). The
+    config's ``episodes_sha256`` fixes the list before any play: ``run --go`` refuses another list."""
+    rows = [[e.get("track", "sim"), e["season"], e["episode"]] for e in eps]
+    return hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest()
 
 
 def run_dir(runs: Path, ep: dict, tag: str) -> Path:
@@ -358,6 +387,10 @@ def run(cfg: dict, eps: list[dict], seasons: Path, runs: Path, base_url: str, go
     todo = missing(cfg)
     if todo:
         raise SystemExit("not ready: " + "; ".join(todo))
+    if go and cfg.get("episodes_sha256") != episodes_sha256(eps):
+        raise SystemExit(f"the round's task list is fixed by rule before any play: this plan's is {episodes_sha256(eps)}"
+                         f", the config's {cfg.get('episodes_sha256')}. Commit plan's episodes_sha256 in the config "
+                         "first, once the selection is made")
     led = Ledger(runs / "rounds" / cfg["round"] / "ledger.jsonl")
     other = {r["selection_sha256"] for r in led.rows.values() if r.get("selection_sha256") not in (None, selection_sha)}
     if other:
@@ -472,6 +505,7 @@ def main(argv=None) -> int:
     ap.add_argument("--desk-secret-file", help="run: the seismic desk's secret, passed to the runner by path")
     ap.add_argument("--wphase-gf", help="run: ga-wphase's Green's-function database")
     ap.add_argument("--wphase-python", help="run: the interpreter with ga-wphase installed")
+    ap.add_argument("--out", help="plan: write the task list (hidden: it names the selected tasks) to this file")
     ap.add_argument("--episode", help="exclude: the episode to take out")
     ap.add_argument("--reason", help="exclude: why, in a few words (kept in the ledger)")
     a = ap.parse_args(argv)
@@ -499,7 +533,13 @@ def main(argv=None) -> int:
                           {"version": selection.get("selection_version"), "sha256": selection["sha256"]},
                           "cap_usd": cfg["cap_usd"], "spent_usd": round(led.spent(), 2), "missing": todo,
                           "reserve_usd": {m["tag"]: round(led.reserve(m, cfg["reserve_factor"]), 2) for m in priced},
-                          "expected": expected(cfg, eps)}, indent=1))
+                          "episodes_sha256": episodes_sha256(eps),
+                          "episodes_sha256_committed": cfg.get("episodes_sha256") == episodes_sha256(eps),
+                          "expected": expected(cfg, eps, led)}, indent=1))
+        if a.out:
+            Path(a.out).write_text(json.dumps({"round": cfg["round"], "episodes_sha256": episodes_sha256(eps),
+                                               "episodes": [{k: e[k] for k in ("track", "season", "episode")}
+                                                            for e in eps]}, indent=1) + "\n")
         return 1 if todo else 0
     if not a.base_url:
         raise SystemExit("run needs --base-url")

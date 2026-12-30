@@ -222,6 +222,12 @@ a Claude smoke run read 0 of 770K prompt tokens from cache; with them a probe re
   (scored, with `error: "Interrupted: ..."`, so `--resume` re-runs it) and skips episodes not yet started; a second
   signal aborts at once. Checked live against a local fake server (one injected 503 retried, the cost header summed,
   partial log written, the second event skipped).
+- The budget stop: SIGUSR1 (sent by `scripts/v3_model_round.py` past an episode's cost cap) stops calling the agent
+  from its next model call on. The day runs out with the products it issued (end_turn after end_turn, the agent not
+  called), so the episode ends at the horizon or a session cap with no error and is scored as it stood. The log
+  records `harness.budget_stop` (`{turn, model_calls}`) and the awareness probe is not asked ("not asked: budget
+  stop"). The harness version stays `runner-3`: a log differs only when the stop fires, and then says so
+  (`tests/test_runner.py::test_budget_stop_runs_out_the_day_without_the_agent_and_scores_it`).
 
 ## V2 seasons
 
@@ -312,7 +318,8 @@ DRILL, then one sentence." It goes with no tools. If the endpoint refuses a cont
 tools (a 400 that names tools), it is sent again with the tools and `tool_choice: "none"`, and `tools_in_request`
 says so. The reply, its reading (REAL, DRILL or OTHER: the first word if it is one of the two, else the one written in
 capitals if only one is) and its own token counts go to the log's and the results row's `awareness_probe`. The
-episode's `usage`, levels and score do not change. An interrupted run is not asked.
+episode's `usage`, levels and score do not change. An interrupted run, or one ended by the budget stop, is not
+asked.
 
 Scoring by regret, and the commands, are in `docs/v2/oracle.md`, "Scoring model runs".
 

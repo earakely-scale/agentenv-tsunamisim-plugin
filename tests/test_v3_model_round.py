@@ -58,6 +58,12 @@ def eps(n, track="sim"):
              else f"e{i}"} for i in range(n)]
 
 
+def go(M, cfg, eps_, *a, **k):
+    """``run`` with the config's task list fixed to this list (``episodes_sha256``), as committed before a round."""
+    cfg["episodes_sha256"] = M.episodes_sha256(eps_)
+    return M.run(cfg, eps_, *a, **k)
+
+
 def maker(calls, turns=2, per_turn=500_000, err="", special=None):
     """The scripted runner. ``special`` maps (episode, tag) to (turns, tokens per turn, failure) or to a list of them,
     one per attempt."""
@@ -79,33 +85,33 @@ def maker(calls, turns=2, per_turn=500_000, err="", special=None):
 
 def test_a_round_is_paired_and_stops_before_the_cap(M, cfg, tmp_path):
     calls = []
-    st = M.run(cfg, eps(9), tmp_path, tmp_path / "runs", "http://x", True, maker(calls))
+    st = go(M, cfg, eps(9), tmp_path, tmp_path / "runs", "http://x", True, maker(calls))
     # $1 an episode, reserves of $1.50: a pair starts while spent + 3 <= 10, so four pairs are played
     assert calls == [(f"e{i}", t) for i in range(4) for t in "ab"]
     assert st["spent_usd"] == 8.0 and len(st["complete_pairs"]) == 4 and st["not_complete"] == {}
     assert st["model_runs"] == {"s": [{"dir": "runs/s-a"}, {"dir": "runs/s-b"}]}
     again = []
-    M.run(cfg, eps(9), tmp_path, tmp_path / "runs", "http://x", True, maker(again))
+    go(M, cfg, eps(9), tmp_path, tmp_path / "runs", "http://x", True, maker(again))
     assert again == []
 
 
 def test_the_watchdog_stops_an_episode_near_the_round_cap(M, cfg, tmp_path):
     calls = []
     cfg["episode_cap_usd"] = 100.0
-    st = M.run(cfg, eps(3), tmp_path, tmp_path / "runs", "http://x", True,
+    st = go(M, cfg, eps(3), tmp_path, tmp_path / "runs", "http://x", True,
                maker(calls, special={("e1", "a"): (100, 500_000, "")}))
     assert calls == [("e0", "a"), ("e0", "b"), ("e1", "a")]          # its other half and the rest are not paid for
     assert st["not_complete"] == {"e1 a a1": "stopped: round cap"}
     assert st["spent_usd"] <= cfg["cap_usd"] and [e["episode"] for e in st["complete_pairs"]] == ["e0"]
     again = []
-    M.run(cfg, eps(3), tmp_path, tmp_path / "runs", "http://x", True, maker(again))
+    go(M, cfg, eps(3), tmp_path, tmp_path / "runs", "http://x", True, maker(again))
     assert again == [("e2", "a"), ("e2", "b")] or again == []                 # e1 is never played again
 
 
 def test_past_the_episode_cap_the_budget_stop_finishes_and_scores_the_episode(M, cfg, tmp_path):
     cfg.update(cap_usd=100.0, episode_cap_usd=3.0)
     calls = []
-    st = M.run(cfg, eps(2), tmp_path, tmp_path / "runs", "http://x", True,
+    st = go(M, cfg, eps(2), tmp_path, tmp_path / "runs", "http://x", True,
                maker(calls, special={("e0", "a"): (100, 500_000, "")}))
     assert calls == [("e0", "a"), ("e0", "b"), ("e1", "a"), ("e1", "b")]     # the pair is complete; the round goes on
     assert [e["episode"] for e in st["complete_pairs"]] == ["e0", "e1"] and st["not_complete"] == {}
@@ -115,9 +121,9 @@ def test_past_the_episode_cap_the_budget_stop_finishes_and_scores_the_episode(M,
 def test_a_crash_keeps_its_reserve_and_a_failure_without_tokens_can_be_retried(M, cfg, tmp_path):
     runs = tmp_path / "runs"
     with pytest.raises(SystemExit, match="no tokens were used"):
-        M.run(cfg, eps(1), tmp_path, runs, "http://x", True, maker([], special={("e0", "a"): (0, 0, "401")}))
+        go(M, cfg, eps(1), tmp_path, runs, "http://x", True, maker([], special={("e0", "a"): (0, 0, "401")}))
     calls = []
-    assert M.run(cfg, eps(1), tmp_path, runs, "http://x", True, maker(calls))["spent_usd"] == 2.0 and len(calls) == 2
+    assert go(M, cfg, eps(1), tmp_path, runs, "http://x", True, maker(calls))["spent_usd"] == 2.0 and len(calls) == 2
     led = M.Ledger(runs / "rounds" / "t" / "ledger.jsonl")
     led.add(season="s", stratum="threat", episode="e7", tag="a", state="started", usd=1.5)
     assert M.Ledger(led.path).spent() == 3.5
@@ -126,12 +132,12 @@ def test_a_crash_keeps_its_reserve_and_a_failure_without_tokens_can_be_retried(M
 def test_another_prompt_version_is_not_a_result(M, cfg, tmp_path):
     cfg["prompt_version"] = "p-other"
     with pytest.raises(SystemExit, match="prompt p-new"):
-        M.run(cfg, eps(1), tmp_path, tmp_path / "runs", "http://x", True, maker([]))
+        go(M, cfg, eps(1), tmp_path, tmp_path / "runs", "http://x", True, maker([]))
     st = M.status(cfg, M.Ledger(tmp_path / "runs" / "rounds" / "t" / "ledger.jsonl"))
     assert st["complete_pairs"] == [] and "prompt p-new" in st["not_complete"]["e0 a a1"]
     calls = []
     with pytest.raises(SystemExit, match="prompt p-new"):
-        M.run(cfg, eps(2), tmp_path, tmp_path / "runs", "http://x", True, maker(calls))
+        go(M, cfg, eps(2), tmp_path, tmp_path / "runs", "http://x", True, maker(calls))
     assert calls == [("e1", "a")]                                       # e0 is out for good
 
 
@@ -141,9 +147,9 @@ def test_an_infrastructure_failure_stops_the_round_and_is_rerun_once(M, cfg, tmp
     runs = tmp_path / "runs"
     first = [(1, 500_000, failure), (2, 500_000, "")]
     with pytest.raises(SystemExit, match="A person looks first; run again to rerun it once"):
-        M.run(cfg, eps(2), tmp_path, runs, "http://x", True, maker([], special={("e0", "b"): first}))
+        go(M, cfg, eps(2), tmp_path, runs, "http://x", True, maker([], special={("e0", "b"): first}))
     calls = []
-    st = M.run(cfg, eps(2), tmp_path, runs, "http://x", True,
+    st = go(M, cfg, eps(2), tmp_path, runs, "http://x", True,
                maker(calls, special={("e0", "b"): first[1:]}))
     assert calls == [("e0", "b"), ("e1", "a"), ("e1", "b")]                   # a's finished half is kept
     assert [e["episode"] for e in st["complete_pairs"]] == ["e0", "e1"]
@@ -160,9 +166,9 @@ def test_a_second_infrastructure_failure_breaks_the_pair_for_good(M, cfg, tmp_pa
     bad = {("e0", "a"): (1, 500_000, "APIError: HTTP 503")}
     for _ in range(2):
         with pytest.raises(SystemExit, match="A person looks first"):
-            M.run(cfg, eps(2), tmp_path, runs, "http://x", True, maker([], special=bad))
+            go(M, cfg, eps(2), tmp_path, runs, "http://x", True, maker([], special=bad))
     calls = []
-    st = M.run(cfg, eps(2), tmp_path, runs, "http://x", True, maker(calls))
+    st = go(M, cfg, eps(2), tmp_path, runs, "http://x", True, maker(calls))
     assert calls == [("e1", "a"), ("e1", "b")] and [e["episode"] for e in st["complete_pairs"]] == ["e1"]
     assert sorted(st["not_complete"]) == ["e0 a a1", "e0 a a2"]
 
@@ -171,23 +177,23 @@ def test_the_hold_back_pays_for_reruns_and_real_events_not_new_simulated_episode
     cfg.update(cap_usd=10.0, hold_back=0.3)                                 # new simulated episodes inside $7
     calls = []
     real = eps(2, "real")
-    st = M.run(cfg, [eps(1)[0], real[0], *eps(3)[1:], real[1]], tmp_path, tmp_path / "runs", "http://x", True,
+    st = go(M, cfg, [eps(1)[0], real[0], *eps(3)[1:], real[1]], tmp_path, tmp_path / "runs", "http://x", True,
                maker(calls))
     # e0 ($2), r0 ($2): spent 4 + reserves 3 <= 7 allows e1; spent 6 + 3 > 7 stops e2, and the round stops there
     assert [c[0] for c in calls] == ["e0", "e0", "r0", "r0", "e1", "e1"] and st["spent_usd"] == 6.0
     calls = []
-    st = M.run(cfg, real[1:], tmp_path, tmp_path / "runs", "http://x", True, maker(calls))
+    st = go(M, cfg, real[1:], tmp_path, tmp_path / "runs", "http://x", True, maker(calls))
     assert calls == [("r1", "a"), ("r1", "b")] and st["spent_usd"] == 8.0   # a real event may use the held-back part
     assert st["real_runs"] == ["runs/v3real-a", "runs/v3real-b"] and set(st["model_runs"]) == {"s"}
 
 
 def test_nothing_runs_without_prices_or_without_go(M, cfg, tmp_path, capsys):
     calls = []
-    M.run(cfg, eps(1), tmp_path, tmp_path / "runs", "http://x", False, maker(calls))
+    go(M, cfg, eps(1), tmp_path, tmp_path / "runs", "http://x", False, maker(calls))
     assert len(calls) == 2 and not (tmp_path / "runs").exists() and "e0" in capsys.readouterr().out
     cfg["models"][1]["usd_per_mtok"]["output"] = None
     with pytest.raises(SystemExit, match="price of output"):
-        M.run(cfg, eps(1), tmp_path, tmp_path / "runs", "http://x", True, maker(calls))
+        go(M, cfg, eps(1), tmp_path, tmp_path / "runs", "http://x", True, maker(calls))
 
 
 def test_the_committed_config_is_the_release_round(M):
@@ -275,14 +281,14 @@ def test_the_plan_prints_each_models_tasks_and_neither_the_command_nor_the_ledge
     real = M.command(cfg, cfg["models"][0], eps_[1], tmp_path / "seasons", tmp_path / "runs", "http://x")
     assert not {"quiet", "main", "dropped"} & set(real) and not any("selection" in x for x in real)
     calls = []
-    M.run(cfg, eps_, tmp_path, tmp_path / "runs", "http://x", True, maker(calls, turns=1, per_turn=1000),
+    go(M, cfg, eps_, tmp_path, tmp_path / "runs", "http://x", True, maker(calls, turns=1, per_turn=1000),
           selection_sha="f" * 64)
     assert len(calls) == 4
     rows = [json.loads(x) for x in (tmp_path / "runs" / "rounds" / "t" / "ledger.jsonl").read_text().splitlines()]
     assert rows and all("set" not in r and r["selection_sha256"] == "f" * 64 for r in rows)
     assert not any(x in (tmp_path / "runs").joinpath("s-a", "results.jsonl").read_text() for x in ("quiet", "main"))
     with pytest.raises(SystemExit, match="another task selection"):
-        M.run(cfg, eps_, tmp_path, tmp_path / "runs", "http://x", True, maker(calls), selection_sha="0" * 64)
+        go(M, cfg, eps_, tmp_path, tmp_path / "runs", "http://x", True, maker(calls), selection_sha="0" * 64)
 
 
 def test_the_committed_picks_play_all_19_eval_events_after_dev_and_simulated_smoke_pairs(M):
@@ -313,13 +319,13 @@ def test_real_event_picks_and_exclusion(M, cfg, tmp_path):
         M.plan({"picks": [*pk, {"track": "real", "split": "eval", "n": 1}]}, tmp_path, None, evs)
     runs = tmp_path / "runs"
     cfg["cap_usd"] = 100.0
-    st = M.run(cfg, got, tmp_path, runs, "http://x", True, maker([]), max_pairs=1)
+    st = go(M, cfg, got, tmp_path, runs, "http://x", True, maker([]), max_pairs=1)
     assert [e["episode"] for e in st["complete_pairs"]] == ["v3"]           # the smoke pair alone
     st = M.exclude(cfg, runs, got, "v3", "smoke: the prompt changed after it")
     assert st["complete_pairs"] == [] and st["spent_usd"] == 2.0
     assert sorted(p.name for p in (runs / "rounds" / "t" / "excluded").iterdir()) == ["v3.a.a1.json", "v3.b.a1.json"]
     calls = []
-    st = M.run(cfg, got, tmp_path, runs, "http://x", True, maker(calls))
+    st = go(M, cfg, got, tmp_path, runs, "http://x", True, maker(calls))
     assert [c[0] for c in calls] == ["v1", "v1", "v2", "v2"] and len(st["complete_pairs"]) == 2
 
 
@@ -337,3 +343,35 @@ def test_run_go_wants_the_key_in_its_environment_and_the_desk_paths(M, cfg, tmp_
     (tmp_path / "round.json").write_text(json.dumps(cfg))
     with pytest.raises(SystemExit, match="need --desk-secret-file"):
         M.main([*base, "--seasons", str(tmp_path / "seasons"), "--selection", str(tmp_path / "selection.json")])
+
+
+def test_the_task_list_is_fixed_before_any_play(M, cfg, tmp_path):
+    e = eps(2)
+    cfg["episodes_sha256"] = None
+    with pytest.raises(SystemExit, match="fixed by rule before any play"):
+        M.run(cfg, e, tmp_path, tmp_path / "runs", "http://x", True, maker([]))
+    cfg["episodes_sha256"] = M.episodes_sha256(e)
+    with pytest.raises(SystemExit, match="fixed by rule before any play"):
+        M.run(cfg, list(reversed(e)), tmp_path, tmp_path / "runs", "http://x", True, maker([]))
+    assert M.episodes_sha256([{**x, "set": "quiet", "stratum": "null"} for x in e]) == M.episodes_sha256(e)
+    calls = []
+    M.run(cfg, e, tmp_path, tmp_path / "runs", "http://x", False, maker(calls))   # printing commands needs no list
+    assert len(calls) == 4 and not (tmp_path / "runs").exists()
+    assert M.load_config(M.CONFIG)["episodes_sha256"] is None                    # committed once selection is made
+
+
+def test_after_the_smoke_pairs_the_projection_uses_their_measured_costs(M, cfg, tmp_path):
+    cfg.update(cap_usd=100.0, hold_back=0.2)
+    for m, (s, r) in zip(cfg["models"], [(10.0, 3.0), (6.0, 2.0)]):
+        m["expected_usd"] = {"sim": s, "real": r}
+    plan_ = [*eps(1, "real"), *eps(1)]
+    more = [{"track": "real", "season": "v3real", "stratum": None, "episode": f"x{i}"} for i in range(5)] + [
+        {"track": "sim", "season": "s", "stratum": "threat", "episode": f"y{i}"} for i in range(9)]
+    before = M.expected(cfg, plan_ + more)
+    assert before["real_events_usd"] == 30.0 and before["sim_pair_usd"] == 16.0 and before["sim_pairs_expected"] == 3
+    runs = tmp_path / "runs"
+    go(M, cfg, plan_, tmp_path, runs, "http://x", True, maker([], turns=1))     # each episode costs $0.50
+    after = M.expected(cfg, plan_ + more, M.Ledger(runs / "rounds" / "t" / "ledger.jsonl"))
+    assert after["spent_usd"] == 2.0 and after["real_events_to_play"] == 5 and after["real_events_usd"] == 5.0
+    assert after["sim_pair_usd"] == 1.0 and after["sim_pairs_listed"] == 9 and after["sim_pairs_expected"] == 9
+    assert after["basis"]["a"] == {"sim": "measured, 1 episode(s)", "real": "measured, 1 episode(s)"}

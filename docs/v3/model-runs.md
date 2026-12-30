@@ -19,8 +19,8 @@ Terra (`gpt-6.1-terra`), reasoning effort high, one run per model and episode, p
   the $300 the episode gets SIGTERM: it stops at its next model call and the round ends. Past $40 for one episode it
   gets SIGUSR1, the runner's budget stop: the agent is not called again, the day runs out with the products it issued,
   and the episode is finished and scored as it stood (the log's `harness.budget_stop` says at which turn and model
-  call). The budget stop leaves the runner's version at `runner-3`: it changes a log only when it fires, and then says
-  so.
+  call; `docs/runner.md`, Outputs). The budget stop leaves the runner's version at `runner-3` (the coordinator's
+  decision, 2026-12-30): it changes a log only when it fires, and then says so.
 - **What the cap cannot see.** An endpoint does not report the tokens of failed requests, and a single turn can cost
   more than the $1.50 margin. Set a spending limit of $300 on the key as well: that is the real guarantee.
 - **The ledger.** `runs/rounds/r1/ledger.jsonl` holds one line when an attempt starts (at its reserve) and one when it
@@ -83,8 +83,14 @@ The order decides what is left when the money runs out. The config's order:
 5. **A second pass**, one main-set task per region, as the budget allows (`plan` expects none of it).
 
 A simulated pick takes the next main-set tasks of its season in the season's index order (the generator's, fixed
-before any label), with no stratum filter, so each region's tasks are drawn like a sample of its main set. Ties to
-nothing in the scores: the episodes are fixed by the selection and this order alone, before any model runs.
+before any label), with no stratum filter, so each region's tasks are drawn like a sample of its main set. The
+episodes are fixed by the selection and this order alone, before any model runs.
+
+**The list is fixed before any play.** Once the selection is made, `plan --out <hidden>/round_tasks.json` writes the
+task list and prints its SHA-256 (`episodes_sha256`: track, season and episode in play order, never a task's set);
+that value goes into the config's `episodes_sha256` and is committed before the smoke. `run --go` refuses any other
+list. If money allows more pairs, they come from the same list in its order: nobody picks a task after seeing a
+result. The list itself is published with the results.
 
 **Only selected tasks.** The round plays tasks of the task selection (see "The main score" below) and never a dropped
 one. A pick takes main-set tasks unless it says `"set": "quiet"`; that task is scored in the quiet row only, never in
@@ -111,7 +117,7 @@ selection.
 - The picked episodes' season roots and seismic fields are on the laptop (from the transfer bucket), with the desk's
   secret file, ga-wphase's Green's-function database and the interpreter that has ga-wphase.
 - The prices in the config are checked against the providers' pages on the day; the key has a $300 spending limit.
-- `plan` prints `missing: []` and `expected.real_fits: true`.
+- `plan` prints `missing: []`, `expected.real_fits: true` and `episodes_sha256_committed: true`.
 
 ## The smoke check
 
@@ -127,6 +133,8 @@ After `run --go --max-pairs 2`, before the rest:
    the smoke runs: `hub_seasons.py check-config`, `hub_dataset.py ... --allow-placeholders`, `hub_space.py`; the
    replays match their logs (`hub_space_v2.log_issues` clean) and show nothing hidden.
 5. A person reads both models' transcripts of the smoke pairs for the stop rules below.
+6. `plan` again: its `expected` block now uses the smoke pairs' measured costs (`basis`) for the 19 events and the
+   simulated pairs. That projection goes to the coordinator, and the 19 events start only after the reply.
 
 ## Commands
 
@@ -153,7 +161,11 @@ for S in <each season in status>; do for T in claude-opus-5-6 gpt-6.1-terra; do
 ```
 
 `status` prints the `model_runs` lines for `hub/v3/release.json` (seasons with a complete pair) and the `real_runs` to
-add to its real track. A second round is a copy of the config with another `round` name and later picks; its money is
+add to its real track.
+
+**How the results are shown.** With about five simulated pairs, public pages do not rank the two models on simulated
+tasks: they show each task's score for both, each model's mean with its 95 % interval, and say that the sample is too
+small to separate them. The real track is shown event by event, beside PTWC's real warnings. A second round is a copy of the config with another `round` name and later picks; its money is
 a new decision.
 
 ## PTWC's real warnings
