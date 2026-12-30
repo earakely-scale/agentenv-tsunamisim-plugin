@@ -260,7 +260,7 @@ emulated feed in V2, with no analysis by the agent.
      then exact over the catalogue. The seismograms carry rupture timing, so early magnitudes of great earthquakes
      saturate by physics, not by an emulator rule.
   2. **Tools are fixed functions of the waveforms visible at the call.** Examples: arrival picks, an early
-     magnitude per station, a W-phase inversion on chosen stations and window. The oracle conditions on every
+     magnitude per station, a W-phase inversion on chosen stations (the window is the method's own, from the agent's hypocentre and origin time). The oracle conditions on every
      released waveform, so the agent's choices change what it sees, not the information set.
   3. **No inverse crime.** The synthetic seismograms carry a calibrated model-error term, such as a per-station
      amplitude and timing error, and the agent's tools use a different Earth model from the generator's.
