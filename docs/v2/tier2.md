@@ -912,6 +912,125 @@ confirms that corrected reading. It is fixed here before it is run, and it is ru
   other groups (all DARTs, by zone, Mw and distance; gauges and zone points) are reported under the smoother too; they
   change nothing.
 
+### The bank (ended 2026-12-29)
+
+- **Runs.** 275 of 275 complete (blocks 1–11, the first 55 episodes of each final season), no failures; one spot
+  reclaim was given back and run again. Every stored file matches the SHA-256 in its done record. Run lengths
+  26.7–36.0 h. The last box ended at 08:08Z on 2026-12-29; no instance, volume or spot request of the job remains.
+- **The series.** 60-s samples from the origin; the last sample is undefined in 18,346 of the 65,725
+  receiver-episodes and no interior sample is (the Tier-2 files hold the last defined value). `coops:9462620` reads zero
+  over 0–24 h in 274 of 275 runs (its 15″ cell is dry in GeoClaw; its linear series is kept, as fixed above). 911
+  other receiver-episodes read zero over 0–24 h, where the wave stays under GeoClaw's 1 mm refinement tolerance.
+- **Cost.** The bank $461.57 (spot box time and $0.25 of storage); the zone stores' download about $0.95 (estimated);
+  the Tier-2 observation files $2.45 (0.86 box-hours on demand).
+
+### The twin comparison: the pre-registered reading
+
+275 episodes, 65,450 pairs. Medians of Tier 2 over Tier 1; L loss, P possible loss, H Tier 2 higher, blank no loss.
+The groups by zone use the season tags. Arrival shift: Tier 2's arrival minus Tier 1's, raw series.
+
+**DARTs (dynamic part)** (pre-registered filter)
+
+| Group | Pairs (filtered first wave) | First wave, raw | First wave, filtered | 24-h peak, raw | 24-h peak, filtered | Arrival shift (min) |
+|---|---|---|---|---|---|---|
+| all | 13,465 | 0.997 | 0.957 | 0.964 | 0.989 | +0 |
+| m2r3 | 2,824 | 1.000 | 0.971 | 0.942 | 0.991 | +0 |
+| m3jt2 | 3,370 | 0.998 | 0.944 | 0.955 | 0.984 | +0 |
+| m3ca2 | 2,527 | 0.995 | 0.975 | 0.986 | 0.992 | +0 |
+| m3al2 | 3,125 | 0.995 | 0.955 | 0.949 | 0.987 | +0 |
+| m3pc2 | 1,619 | 1.004 | 0.911 | 0.980 | 0.990 | +1 |
+| Mw < 7.9 | 3,738 | 0.986 | 0.976 | 0.968 | 0.988 | +0 |
+| Mw 7.9–8.7 | 8,434 | 1.003 | 0.914 | 0.969 | 0.991 | +0 |
+| Mw ≥ 8.7 | 1,293 | 0.987 | 0.923 | 0.901 | 0.977 | +0 |
+| ≤ 1,500 km | 3,616 | 0.992 | 0.992 | 0.987 | 0.996 | +0 |
+| > 1,500 km | 9,849 | 1.000 | 0.692 L | 0.944 | 0.981 | +0 |
+
+**Tide gauges** (pre-registered filter)
+
+| Group | Pairs (filtered first wave) | First wave, raw | First wave, filtered | 24-h peak, raw | 24-h peak, filtered | Arrival shift (min) |
+|---|---|---|---|---|---|---|
+| all | 12,568 | 1.286 H | 0.315 L | 0.924 | 0.948 | +3 |
+| m2r3 | 2,941 | 1.348 H | 0.272 L | 0.914 | 0.942 | +3 |
+| m3jt2 | 2,963 | 1.411 H | 0.256 L | 1.006 | 1.026 | +3 |
+| m3ca2 | 1,904 | 1.173 | 0.406 L | 0.873 P | 0.886 P | +3 |
+| m3al2 | 2,524 | 1.283 H | 0.263 L | 0.868 P | 0.914 | +3 |
+| m3pc2 | 2,236 | 1.195 | 0.445 L | 0.940 | 0.964 | +4 |
+| Mw < 7.9 | 6,229 | 1.330 H | 0.141 L | 0.865 P | 0.889 P | +3 |
+| Mw 7.9–8.7 | 5,729 | 1.259 H | 0.519 L | 0.970 | 0.985 | +3 |
+| Mw ≥ 8.7 | 610 | 1.238 | 0.538 L | 0.944 | 0.999 | +3 |
+| ≤ 1,500 km | 1,244 | 1.132 | 0.308 L | 0.783 L | 0.778 L | +2 |
+| > 1,500 km | 11,324 | 1.302 H | 0.316 L | 0.939 | 0.963 | +3 |
+
+**Zone points** (pre-registered filter)
+
+| Group | Pairs (filtered first wave) | First wave, raw | First wave, filtered | 24-h peak, raw | 24-h peak, filtered | Arrival shift (min) |
+|---|---|---|---|---|---|---|
+| all | 9,223 | 1.365 H | 0.349 L | 1.008 | 1.044 | +4 |
+| m2r3 | 2,201 | 1.407 H | 0.285 L | 0.989 | 1.025 | +3 |
+| m3jt2 | 2,210 | 1.454 H | 0.313 L | 1.104 | 1.137 | +4 |
+| m3ca2 | 1,303 | 1.272 H | 0.482 L | 0.987 | 1.014 | +4 |
+| m3al2 | 1,820 | 1.373 H | 0.285 L | 0.941 | 0.980 | +4 |
+| m3pc2 | 1,689 | 1.273 H | 0.447 L | 1.026 | 1.056 | +4 |
+| Mw < 7.9 | 4,530 | 1.420 H | 0.153 L | 0.953 | 1.004 | +4 |
+| Mw 7.9–8.7 | 4,233 | 1.339 H | 0.554 L | 1.064 | 1.081 | +4 |
+| Mw ≥ 8.7 | 460 | 1.282 H | 0.579 L | 0.995 | 1.049 | +3 |
+| ≤ 1,500 km | 719 | 1.297 H | 0.346 L | 0.940 | 0.936 | +3 |
+| > 1,500 km | 8,504 | 1.371 H | 0.349 L | 1.015 | 1.052 | +4 |
+
+- **The reading.** The far-DART filtered first wave, **0.692, reads loss**: under the amended stop rule this stopped
+  the work on 2026-12-29, and it stays on record as the pre-registered reading that failed. Every other DART group and
+  measure reads no loss.
+- **Reported, not stopping** (the amendment): the filtered first wave reads loss in all 22 gauge and zone-point groups.
+  The raw first wave reads Tier 2 higher in most of them (1.13–1.45). The 24-h peak reads loss at the gauges within
+  1,500 km (0.78 raw) and possible loss at the m3ca2 and m3al2 gauges and for Mw < 7.9 (0.87 raw). At the coast
+  Tier 2's arrival is 2–4 minutes later.
+
+### Post hoc: the filter's edge ringing (2026-12-29, after the reading)
+
+The cause is set out above ("Why the work stopped"). In numbers:
+
+| | Far DARTs | Near DARTs | Gauges | Zone points |
+|---|---|---|---|---|
+| Pairs (raw first wave counted) | 11,149 | 3,737 | 12,909 | 9,481 |
+| Filtered Tier-1 arrival > 60 min before the raw arrival | 6,756 (61 %) | 499 | 9,245 (72 %) | 6,893 (73 %) |
+| Filtered first wave where that arrival is early / not early | 0.216 / 0.998 | 0.160 / 0.995 | | |
+| Filtered first wave, window at the raw linear arrival (p10–p90) | 0.997 (0.92–1.06) | 0.997 (0.97–1.02) | 1.24 (0.49–2.88) | 1.33 (0.56–3.00) |
+
+The far DARTs' Tier-1 series stand at a median 13 % of their peak at 24 h; the ringing at t = 0 is a median 6.4 % of
+the peak in Tier 1 and 1.7 % in Tier 2, against the arrival rule's 5 %.
+
+### The confirmation with the second filter (run once on 2026-12-30, as fixed above in ea9f7020)
+
+The Hann smoother on the same pairs, every pair counted when its smoothed linear peak is at least 1 cm:
+
+| Group | DART pairs | DART first wave | DART 24-h peak | Gauge pairs | Gauge first wave | Gauge 24-h peak | Zone pairs | Zone first wave | Zone 24-h peak |
+|---|---|---|---|---|---|---|---|---|---|
+| all | 10,045 | 1.002 | 0.999 | 10,315 | 1.155 | 0.936 | 7,418 | 1.215 | 1.045 |
+| m2r3 | 1,942 | 1.004 | 1.001 | 2,365 | 1.178 | 0.931 | 1,729 | 1.227 | 1.015 |
+| m3jt2 | 2,280 | 1.002 | 0.998 | 2,448 | 1.239 | 1.013 | 1,793 | 1.272 H | 1.135 |
+| m3ca2 | 2,103 | 1.000 | 0.997 | 1,611 | 1.085 | 0.864 P | 1,066 | 1.171 | 1.004 |
+| m3al2 | 2,520 | 1.001 | 0.998 | 2,049 | 1.136 | 0.903 | 1,417 | 1.203 | 1.018 |
+| m3pc2 | 1,200 | 1.000 | 0.996 | 1,842 | 1.105 | 0.947 | 1,413 | 1.174 | 1.032 |
+| Mw < 7.9 | 1,785 | 0.999 | 0.999 | 4,441 | 1.157 | 0.822 P | 3,074 | 1.222 | 0.945 |
+| Mw 7.9–8.7 | 6,977 | 1.002 | 0.999 | 5,280 | 1.155 | 0.992 | 3,894 | 1.216 | 1.090 |
+| Mw ≥ 8.7 | 1,283 | 1.002 | 0.996 | 594 | 1.133 | 1.020 | 450 | 1.169 | 1.079 |
+| ≤ 1,500 km | 3,240 | 1.001 | 1.000 | 1,180 | 1.035 | 0.765 L | 687 | 1.155 | 0.911 |
+| > 1,500 km | 6,805 | 1.002 | 0.997 | 9,135 | 1.166 | 0.957 | 6,731 | 1.222 | 1.056 |
+
+- **Far DARTs: 1.002 over 6,805 pairs, no loss; no smoothed arrival more than 60 minutes early (0 of 6,805);
+  within 0.05 of 0.997. All three agreement conditions hold: the post hoc reading is confirmed and the work goes on
+  (option A).** Across all groups the smoothed arrival is early in 0 of 10,045 DART pairs, 5 of 10,555 gauge pairs
+  and 4 of 7,504 zone-point pairs.
+- The smoother finds no first-wave loss anywhere: DARTs 0.999–1.004, gauges and zone points 1.04–1.27 (Tier 2
+  higher at the coast, as the 15″ cells against the store's 4′ cells lead one to expect). Its 24-h peak agrees with the
+  raw one: loss at the gauges within 1,500 km (0.765), possible loss at the m3ca2 gauges and for Mw < 7.9.
+
+### The Cascadia check (as fixed above)
+
+`b03-m3ca2-010`: Tier 1 has 1 receiver above 1 cm (5.5 cm) and 52 above 1 mm over 24 h; Tier 2 has the same receiver
+above 1 cm (6.3 cm, ratio 1.14) and 18 above 1 mm. At most 3 receivers above 1 cm in Tier 1: **consistent**. The
+fewer receivers above 1 mm in Tier 2 are GeoClaw's 1 mm refinement tolerance.
+
 ## Licences and pins
 
 | Item | Licence | Pin |
