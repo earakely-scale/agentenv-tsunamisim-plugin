@@ -419,6 +419,14 @@ bring the spread within a cell to 0.050 (pooled). What the cells still hold:
 - The jobs are not independent draws: each cell shares 18 epicentres, one station set and one pair of Earth models,
   so the cells' means and spreads describe this tool on these structures, not sampling errors around a true value.
 
+**Before the finished-window rule (note of 2026-12-30).** The round trip ran before `v3-desk-6` (4.3) and gave
+ga-wphase every released sample. At the 1,200 s release only stations within about 46° of the epicentre have
+finished their W windows (iasp91 P plus 15 s per degree), so the 1,200 s jobs include truncated windows that the desk
+now leaves out. Their split above and in `tool_error.json`, and the cells that pool both releases, describe the tool
+before the rule. Every window ends by about 2,130 s (at 90°), so the 7,200 s jobs are the tool as it runs now. No
+code reads `tool_error.json` at run time: not the desk, not the oracle, and the agent never sees it. Rerunning the
+1,200 s half (2,970 jobs) under the rule needs the round trip's W stores, which are on the boxes and in the bucket.
+
 ### 4.3 Finished windows only (desk `v3-desk-6`, 2026-12-30)
 
 The tool inverts only the stations whose whole W-phase window has arrived. The window is the method's own: from the
@@ -476,6 +484,11 @@ with depth falls from 0.53 to 0.20. The remaining −0.04 is the size of the too
 thrusts in 4.2 (−0.032 and −0.035). That error comes from the two Earth models: the world's W store is QSSP on
 ak135-f with an ocean, and the tool's database is Mineos on PREM with an ocean. Their W-window amplitudes differ by
 0.81–1.13.
+
+Decided 2026-12-30: the residual stays and is disclosed (`docs/v3/known-gaps.md`, "The desk's own W-phase reads
+low"). A real desk's Earth model differs from the real Earth too, and the residual is small next to the method's own
+trade-off. Removing it would touch the tool side only: rebuild the tool's Green's-function database on the world's
+Earth model, then rerun 4.1, 4.2 and `tool_error.json`. No world file, label or oracle input would change.
 
 ## 5. Real noise and outages
 
@@ -1093,6 +1106,11 @@ nothing was deleted there. Both boxes were stopped at the end of each session (c
     not an edit).
 12. **W-phase Mww reads low on the largest ruptures** (−0.2 to −0.33 at Mw ≥ 8.7, section 3.2); about half of the
     overall −0.15 is the dip–moment trade-off. The rest is not explained.
+    *Update 2026-12-30 (world 7, 200 episodes, section 4.3):* at 60 minutes the tool reads 0.13 below the true Mw
+    and 0.12 below the official Mww. The shortfall now grows with shallowness rather than size: −0.28 against the
+    official Mww for centroids at 0–15 km, +0.02 at Mw 8.5 and above. About 70 % of it is the dip–moment trade-off.
+    The rest (about −0.04) is the Earth-model difference measured in 4.2. It stays as it is and is disclosed in
+    known-gaps.md.
 13. **The generator must release the P band continuously** from the origin (or earlier): Mwp needs the 360 s before
     P, and with the band blank outside its window Mwp fails at every station (section 3.2, `f2_window`).
 
@@ -1292,27 +1310,32 @@ simulations, benchmarks or oracles, and leak nothing of the truth through errors
   hypocentre). The W-phase tool's run time is now a function of the session's key and the call index only (item 7).
 
 **Text for the agent (tool descriptions)**, as in `tools.TOOL_DESCRIPTIONS` (the source of truth; this copy is for
-reading):
+reading, brought up to date on 2026-12-30: the call signatures of the integration and the finished-window rule of
+`v3-desk-6`):
 
 > **predicted_arrivals(lat, lon, depth_km, stations)**: first-arrival times (seconds after the origin) of P, p, pP,
-> sP, PcP, PP, S, s, ScS and SS from your hypocentre to each station, with distance and azimuths, on the iasp91 Earth
-> model. lat, lon and depth_km are required. Amplitudes and times at single stations are often off by tens of percent
-> and some seconds.
+> sP, PcP, PP, S, s, ScS and SS from your hypocentre to each station, with distance and azimuths, on the iasp91
+> Earth model. lat, lon and depth_km are required. Amplitudes and times at single stations are often off by tens of
+> percent and some seconds.
 >
-> **pick_p(trace, search, threshold=6)**: the first P onset in a search window on a P-band vertical (5 samples/s):
-> an STA/LTA trigger (2 s / 60 s, 0.5-2 Hz) refined by an AIC onset, with its SNR. It reads only released samples,
-> so a pick does not change as more data arrive. Lower thresholds pick weaker arrivals and trigger on noise more
-> often (at 4, in about a third of 60 s windows of background noise). Clipping after the onset does not move the
-> pick.
+> **pick_p(station, search_from_utc, search_to_utc, threshold=6)**: the first P onset in a search window on a
+> station's P-band vertical (5 samples/s): an STA/LTA trigger (2 s / 60 s, 0.5-2 Hz) refined by an AIC onset, with
+> its SNR. It reads only released samples, so a pick does not change as more data arrive. Lower thresholds pick
+> weaker arrivals and trigger on noise more often (at 4, in about a third of 60 s windows of background noise).
+> Clipping after the onset does not move the pick.
 >
-> **mwp(stations, picks)**: Mwp (Tsuboi et al. 1995) as PTWC computes it: the P-band velocity (counts divided by the
-> channel's sensitivity), double-integrated from the P onset to S or P + 120 s, per station with SNR above 5, the
-> network mean and the Whitmore et al. (2002) correction. A station with a clipped sample (|counts| at 0.98 of the
-> channel's full_scale_counts or more) between P - 360 s (the start of its baseline) and the end of its windows is
-> not used; the result lists the stations left out and why.
+> **mwp(picks, lat, lon, depth_km)**: Mwp (Tsuboi et al. 1995) as PTWC computes it: the P-band velocity (counts
+> divided by the channel's sensitivity), double-integrated from your P onset to S or P + 120 s, per station with SNR
+> above 5, the network mean and the Whitmore et al. (2002) correction. Distances and the S time come from your
+> hypocentre. A station with a clipped sample (|counts| at 0.98 of the channel's full_scale_counts or more) between
+> P - 360 s (the start of its baseline) and the end of its windows is not used; the result lists the stations left
+> out and why.
 >
-> **wphase(stations, hypocentre)**: Geoscience Australia's W-phase inversion (ga-wphase) on the W band's verticals
-> (1 sample/s): Mww, the moment tensor, the centroid and the channels used. Use the long-period channel below 10 mHz
-> only. ga-wphase chooses its passband from a preliminary magnitude (1-5 mHz at Mw 8 and above). Channels clipped
-> (|counts| at 0.98 of full_scale_counts or more) before the end of their W-phase window (P + 15 s per degree) are
-> not used; the result lists them. A run takes some seconds of desk time.
+> **wphase(lat, lon, depth_km, origin_utc, stations)**: Geoscience Australia's W-phase inversion (ga-wphase) from
+> your hypocentre and origin time on the W band's verticals (1 sample/s): Mww, the moment tensor, the centroid and
+> the channels used. Use the long-period channel below 10 mHz only. ga-wphase chooses its passband from a
+> preliminary magnitude (1-5 mHz at Mw 8 and above). Channels clipped (|counts| at 0.98 of full_scale_counts or
+> more) before the end of their W-phase window (P + 15 s per degree) are not used; the result lists them. Only
+> stations whose whole W-phase window (P to P + 15 s per degree of distance, from your hypocentre and origin time)
+> has arrived are inverted; with fewer than 10 the reply says it is too early, how many are ready and when enough
+> windows close, and runs nothing (10 s). A run takes some seconds of desk time.

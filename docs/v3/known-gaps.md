@@ -74,6 +74,27 @@ here. Every check that failed stays on this list, with what was changed after it
   ruptures (the "tsunami earthquakes") can read well below the final one. That warning sign is missing here.
 - **Mwp may read high.** With PTWC's correction it reads 0.2 to 0.3 above the true magnitude on simulated point
   sources, where the correction (fitted to real earthquakes) does not apply as it should. {{MWP_CHECK}}
+- **The desk's own W-phase reads low, more for shallow sources.** At 60 minutes the agent's W-phase tool gives an Mww
+  about 0.12 below the official value (median of 200 simulated episodes; 95 % interval 0.10 to 0.16 below). Its
+  first solution, about 17 minutes after the origin, reads about 0.13 below the true magnitude. The official value is
+  unbiased here (0.01 below the true one). The gap grows as the source gets shallower:
+
+  | Centroid depth | Episodes | Tool − official Mww at 60 min (median) |
+  |---|---|---|
+  | 0–15 km | 20 | −0.28 |
+  | 15–20 km | 44 | −0.20 |
+  | 20–25 km | 29 | −0.17 |
+  | 25–30 km | 43 | −0.10 |
+  | 30–40 km | 43 | −0.10 |
+  | 40–80 km | 21 | +0.02 |
+
+  About 70 % of it is the W-phase method's own trade-off between dip and moment on shallow, gently dipping ruptures:
+  the inversion finds a fault plane about 11° too steep, and so a smaller moment. With the dip held at the true one,
+  about 0.04 is left. That is the size of the tool's error on simulated point sources, and it comes from the two
+  Earth models: the seismograms are made on ak135-f and the tool inverts them on PREM. A real desk's Earth model
+  differs from the real Earth too, so the tool was left as it is. Larger earthquakes read closer: Mw 7.5 to 8.0
+  −0.15 (139 episodes), 8.0 to 8.5 −0.08 (42), 8.5 and above +0.02 (19). The tool inverts only the stations whose
+  whole W-phase window has arrived, and says when it is too early for a solution.
 
 ### The main score
 
