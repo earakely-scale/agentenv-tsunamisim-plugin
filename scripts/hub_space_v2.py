@@ -130,10 +130,13 @@ def present_differs(logged: dict | None, rec: dict) -> bool:
     return strip(logged) != strip(rec)
 
 
-def agent_view(root: Path, log: dict, origin: float) -> dict:
+def agent_view(root: Path, log: dict, origin: float, texts: dict[str, str] | None = None) -> dict:
     """Play the log's calls again through a fresh Session and the presentation layer of the log's world, page by
-    page (v3s1: desk requests answered from the log, ``_LoggedDesk``)."""
-    from tsunamisim_core.logs import truncate
+    page (v3s1: desk requests answered from the log, ``_LoggedDesk``). A desk answer the log keeps as the agent
+    received it (``shown``, long ones in the side file's ``texts``) is shown as that text, and must be what the
+    presentation gives for the log's output when that output is not cut; a long one is left out of the page and
+    named by ``full`` (sha256, bytes), its text in ``full_texts`` for the build to write apart."""
+    from tsunamisim_core.logs import shown_text, tool_text, truncate
     from tsunamisim_core.session import Session
     from tsunamisim_core.tools import call_tool
 
@@ -142,7 +145,8 @@ def agent_view(root: Path, log: dict, origin: float) -> dict:
     pres, desk = _presenter(s, log)
     PRES = HSN.presentation("v2t1")                            # the console's words (V3 shows V2's)
     PW = HSN.presentation("v3s1" if desk is not None else "v2t1")      # the world's names and versions
-    pages, n_calls, bad, first_bad, logged_only, from_log, cut = [], 0, 0, None, 0, 0, 0
+    pages, n_calls, bad, first_bad, logged_only, from_log, cut, full = [], 0, 0, None, 0, 0, 0, 0
+    full_texts: dict[str, str] = {}
     for t in log.get("turns", []):
         if s.done:
             break
@@ -192,7 +196,21 @@ def agent_view(root: Path, log: dict, origin: float) -> dict:
                    "result": res if len(res) <= RESULT_CHARS else res[:RESULT_CHARS] + " …"}
             if served:
                 from_log += 1
-                if isinstance(c.get("output"), dict) and "_truncated" in c["output"]:
+                text = shown_text(c, texts)
+                was_cut = isinstance(c.get("output"), dict) and "_truncated" in c["output"]
+                if text is not None:                # the answer as the agent received it, uncut
+                    full += 1
+                    if not was_cut and tool_text(out) != text:
+                        bad += 1
+                        first_bad = first_bad or (f"page {t['turn']}, request {i + 1} ({c['name']}): the presented "
+                                                  "answer differs from the one the agent received")
+                    if len(text) <= RESULT_CHARS:
+                        req["result"] = text
+                    else:                           # loaded by the viewer only when the request is opened
+                        req["result"] = text[:RESULT_CHARS] + " …"
+                        req["full"] = {"sha256": c["shown"]["sha256"], "bytes": c["shown"]["bytes"]}
+                        full_texts[c["shown"]["sha256"]] = text
+                elif was_cut:
                     cut += 1                       # the log keeps its first bytes only, in the internal clock
                     req["cut_in_log"] = True
             page["requests"].append(req)
@@ -207,7 +225,8 @@ def agent_view(root: Path, log: dict, origin: float) -> dict:
             "present_differs": present_differs(logged, rec),
             "offset_days": rec["offset_days"], "alarm_origin_utc": pres.text(pres.origin_iso),
             "fidelity": {"calls": n_calls, "differ": bad, "first": first_bad, "logged_only": logged_only,
-                         "desk_from_log": from_log, "desk_cut_in_log": cut},
+                         "desk_from_log": from_log, "desk_full": full, "desk_cut_in_log": cut},
+            "full_texts": full_texts,
             "note": (None if logged is not None else
                      "This log was played before the presentation layer existed: the pages below are what the current "
                      "layer shows for the same calls, not necessarily what the model saw."),
@@ -229,10 +248,11 @@ def prompt_of(root: Path, eid: str, world: str = "v2t1") -> dict:
                       for t in pres.tool_specs()]}
 
 
-def log_issues(log: dict, world: str = "v2t1") -> list[str]:
+def log_issues(log: dict, world: str = "v2t1", texts: dict[str, str] | None = None) -> list[str]:
     """Why a model log may not stand for the current episode of a season of ``world`` (a release build refuses any).
     v2t1: its world, prompt and presentation versions, as before v3s1 existed; v3s1: the one exact set of world,
-    prompt, presentation and desk versions (v2_season_report.world_expect), and a presentation record in the log."""
+    prompt, presentation, desk and runner log versions (v2_season_report.world_expect), a presentation record in the
+    log, and every desk answer kept as the agent received it (in the log, or its side file's ``texts``)."""
     from tsunamisim_core.prompt import PROMPT_VERSIONS
     from tsunamisim_v2 import present as PRES
 
@@ -243,6 +263,10 @@ def log_issues(log: dict, world: str = "v2t1") -> list[str]:
         out = [f"played with {x}" for x in rep.version_issues(log, world)]
         if not hz.get("present"):
             out.append("the log records no presentation (played before the presentation layer)")
+        n = rep.desk_answers_missing(log, texts)
+        if n:
+            out.append(f"{n} seismic desk answers not kept as the agent received them (a log before "
+                       f"{rep.V3_RUNNER}, or its side file missing)")
         return out
     out = []
     if hz.get("world") != PRES.WORLD:
@@ -503,7 +527,7 @@ def seismic_blocks(ev_dir: Path, ev: dict, origin: float, logs: list[dict], out:
 
 def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
           allow_placeholders: bool = False) -> dict:
-    from tsunamisim_core.logs import public_log
+    from tsunamisim_core.logs import public_log, read_shown, shown_path
 
     if not allow_placeholders:
         HSN.require_filled(cfg)
@@ -534,6 +558,7 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
             # a model run's label in the config names it here as in the dataset
             labels_s = {**labels, **{mr.tag: mr.label for mr in spec.model_runs if mr.tag and mr.label}}
             by_ep: dict[str, list[dict]] = {}
+            sides: dict[tuple[str, str], dict | None] = {}        # the desk's long answers as received, per log
             for mr in spec.model_runs:
                 for p in sorted((mr.dir / "episodes").glob("*.json")):
                     lg = public_log(json.loads(p.read_text()))
@@ -541,6 +566,7 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
                         continue
                     if lg["event"]["event_id"] in rows:
                         by_ep.setdefault(lg["event"]["event_id"], []).append(lg)
+                        sides[(lg["event"]["event_id"], lg["tag"])] = read_shown(shown_path(p))
             want = space.get("simulated_episodes")           # None: every episode with a model log
             eids = [e for e in (want or [r["episode_id"] for r in sel]) if e in by_ep]
             if eids:
@@ -550,7 +576,7 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
                 logs = sorted(by_ep[eid], key=lambda lg: lg["tag"])
                 world = HSN.world_of(spec)
                 for lg in logs:
-                    issues = log_issues(lg, world)
+                    issues = log_issues(lg, world, sides.get((eid, lg["tag"])))
                     if issues and cfg.get("release"):
                         raise SystemExit(f"{eid} {lg['tag']}: not for a release: {'; '.join(issues)}")
                 ev = D.get_event(stage / "root", eid)
@@ -577,7 +603,10 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
                                      "ratio": rnd(rg["R"] / idle["R"], 4) if idle["R"] > 0 else None,
                                      "EC": rnd(rg["EC"], 4), "EC_bayes": rnd(rg["EC_bayes"], 4),
                                      "per_zone": {z: rnd(v, 4) for z, v in rg["per_zone"].items() if v > 1e-9}}
-                    rep["agent_view"] = av = agent_view(stage / "root", lg, origin)
+                    rep["agent_view"] = av = agent_view(stage / "root", lg, origin, sides.get((eid, lg["tag"])))
+                    for sha, text in av.pop("full_texts").items():      # fetched by the viewer when opened
+                        (out / "data" / "shown").mkdir(exist_ok=True)
+                        (out / "data" / "shown" / f"{sha}.txt").write_text(text)
                     if (av["fidelity"]["differ"] or av["present_differs"]) and not allow_differ:
                         raise SystemExit(f"{eid} {lg['tag']}: the replayed view differs from the log ("
                                          f"{av['fidelity']['first'] or 'its presentation record'})")
@@ -586,7 +615,7 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
                     if rep["agent_view"]["fidelity"]["logged_only"] and cfg.get("release"):
                         raise SystemExit(f"{eid} {lg['tag']}: seismic calls this checkout's session cannot replay, so "
                                          "the agent's view is not checked: not for a release")
-                    rep["warnings"] = log_issues(lg, world)
+                    rep["warnings"] = log_issues(lg, world, sides.get((eid, lg["tag"])))
                     txt, steps = fit_size(rep)
                     fname = f"{eid}__{lg['tag']}.json"
                     (out / "data" / "replays" / fname).write_text(txt + "\n")

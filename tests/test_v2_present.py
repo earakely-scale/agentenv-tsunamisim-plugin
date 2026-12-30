@@ -193,6 +193,9 @@ def _v1_fingerprint(tmp_path) -> dict:
     row = R.run_one(EID, a, tmp_path, "fp", R.ModelDriver(a, client=c))
     log = json.loads((tmp_path / row["log"]).read_text())
     log["usage"].pop("api_s")
+    # runner-3 changed only v3s1 logs (the desk's answers kept as received): a V1 log is main's but for the version
+    assert log["harness"]["version"] == R.HARNESS_VERSION == "runner-3" and "shown" not in log["harness"]
+    log["harness"]["version"] = "runner-2"
     row.pop("wall_s")
     row["usage"].pop("api_s")
     out.update(payloads=_h(c.payloads), log=_h(log), row=_h(row), n_payloads=len(c.payloads),

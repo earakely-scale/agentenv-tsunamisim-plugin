@@ -97,10 +97,14 @@ first page of any session: a model's v3s1 log, like V1's sessions and every refe
   a warning, when it is exactly this case: a v3s1 log on a v3s1 season (a season with seismograms). Any other cut
   stays a warning, which a release refuses.
 
-**Which logs a season takes** (`v2-score-logs-5`, `world_expect`). Every log of a v3s1 season must carry one exact set
-of versions: world v3s1, prompt p7-v3s1, presentation v3-present-2, desk v3-desk-6. Anything else is a warning: a
-V2-world log, a pilot round of desk-5 or earlier (the audit rounds were desk-4), another prompt or presentation, and
-a round with more than one desk version. A v2t1 season takes its own world and prompt, as before, and warns on a v3s1
+**Which logs a season takes** (`v2-score-logs-6`, `world_expect`). Every log of a v3s1 season must carry one exact set
+of versions: world v3s1, prompt p7-v3s1, presentation v3-present-2, desk v3-desk-6 and runner log `runner-3`, and
+keep every seismic desk answer as the agent received it (in the call row, or the episode's `.shown.json.gz` side
+file; `docs/runner.md`, Outputs). Anything else is a warning: a V2-world log, a pilot round of desk-5 or earlier (the
+audit rounds were desk-4, played by `runner-2`), another prompt or presentation, a log of an older runner or without
+its side file, and a round with more than one desk version. The release model round must be played by `runner-3`:
+its logs cannot be completed afterwards. On the four audit logs this adds about 17-24 kB to a log of about 880 kB
+(2-3 %) and a side file of about 75-150 kB of text, about 13-24 kB gzipped (estimated from the logs' own outputs). A v2t1 season takes its own world and prompt, as before, and warns on a v3s1
 log. The Space checks the same (`hub_space_v2.log_issues`) and stops on a replay that differs from its log
 ([`../hub.md`](../hub.md)).
 

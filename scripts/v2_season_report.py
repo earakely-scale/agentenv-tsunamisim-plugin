@@ -103,8 +103,12 @@ JOINED_TABLES = {"min2-3": (2, 3), "min4-720": (4, 5, 10, 15, 20, 30, 45, 60, 90
 # 0-499 and Tier 2's bank 0-74, so no joined-gate episode has been looked at before the gate.
 JOINED_START, JOINED_N = 500, 1000
 V2_SBC_N = 500
-SCORE_LOGS_VERSION = "v2-score-logs-5"           # 5: the season's world (v3s1: one exact version set; the documented
+SCORE_LOGS_VERSION = "v2-score-logs-6"           # 6: a v3s1 log keeps every desk answer as received (runner-3);
+#                                                   5: the season's world (v3s1: one exact version set; the documented
 #                                                   minute cut a note); 4: the main score; 3: a V3 label's minute 2 cut
+# The runner's log version a v3s1 log must carry (scripts/run_episode.py HARNESS_VERSION; the tests keep them equal):
+# runner-3 records every seismic desk answer as the agent received it (tsunamisim_core.logs, "shown").
+V3_RUNNER = "runner-3"
 # The one label minute score-logs may leave out: minute 2, where a V3 label with the seismic desk starts
 # (integrated.SEIS_T_START_S) a minute before the first page of any session (V1's Session, the v3s1 runner and every
 # reference alike start at minute 3). Defined in tsunamisim_v2.regret, which the env's grade shares.
@@ -906,7 +910,8 @@ def selection_sets(selection: dict | None, season: str) -> dict[str, str] | None
 
 def world_expect(world: str) -> dict:
     """The one set of versions a current log of ``world`` carries (``harness``: world, prompt_version,
-    present.version, present.desk.version). v2t1 is checked on its world and prompt only, as before v3s1 existed."""
+    present.version, present.desk.version, version: the runner's log). v2t1 is checked on its world and prompt only,
+    as before v3s1 existed."""
     if world == "v2t1":
         return {"world": "v2t1", "prompt_version": V2_PROMPT}
     if world == "v3s1":
@@ -914,16 +919,35 @@ def world_expect(world: str) -> dict:
         from tsunamisim_v3.seismic import desk as DK
 
         return {"world": "v3s1", "prompt_version": PROMPT_VERSIONS["v3s1"], "present_version": P3.PRESENT_VERSION,
-                "desk_version": DK.DESK_VERSION}
+                "desk_version": DK.DESK_VERSION, "harness_version": V3_RUNNER}
     raise SystemExit(f"no expected versions for world {world!r}")
 
 
 def log_versions(lg: dict) -> dict:
-    """What a log says it was played with: world, prompt, presentation and desk versions (None where it says nothing)."""
+    """What a log says it was played with: world, prompt, presentation, desk and runner log versions (None where it
+    says nothing)."""
     hz = lg.get("harness") or {}
     pr = hz.get("present") or {}
     return {"world": hz.get("world"), "prompt_version": hz.get("prompt_version"), "present_version": pr.get("version"),
-            "desk_version": (pr.get("desk") or {}).get("version") if isinstance(pr.get("desk"), dict) else None}
+            "desk_version": (pr.get("desk") or {}).get("version") if isinstance(pr.get("desk"), dict) else None,
+            "harness_version": hz.get("version")}
+
+
+def desk_answers_missing(lg: dict, texts: dict[str, str] | None) -> int:
+    """How many of a log's seismic desk calls do not keep the text the agent received (in the row, or in the side
+    file's ``texts`` by sha256, matching it): 0 for a runner-3 log whose side file is there."""
+    from tsunamisim_core.logs import shown_text
+    from tsunamisim_v3.seismic import desk as DK
+
+    return sum(1 for t in lg.get("turns") or [] for c in t.get("calls") or []
+               if c.get("name") in DK.TOOLS and shown_text(c, texts) is None)
+
+
+def side_texts(runs_dir: Path, lg: dict) -> dict[str, str] | None:
+    """The side file's texts of a run's log (``<runs>/episodes/<eid>.<tag>.shown.json.gz``), None without one."""
+    from tsunamisim_core.logs import read_shown, shown_path
+
+    return read_shown(shown_path(runs_dir / "episodes" / f"{lg['event']['event_id']}.{lg['tag']}.json"))
 
 
 def version_issues(lg: dict, world: str) -> list[str]:
@@ -945,7 +969,8 @@ def score_logs(season_dir: Path, runs_dir: Path, tag: str | None = None, label: 
     tag, written to <season>/models/<label>.json (label: the tag unless given). ``selection``: the task selection
     (scripts/v3_select_tasks.py): the headline score pools the main set, the quiet tasks get their own row.
     ``world``: the season's world (default ``season_world``). Every log must carry that world's versions
-    (``world_expect``): v2t1 its world and prompt, v3s1 one exact set of world, prompt, presentation and desk; any
+    (``world_expect``): v2t1 its world and prompt, v3s1 one exact set of world, prompt, presentation, desk and runner
+    log, with every desk answer kept as the agent received it (``desk_answers_missing``, the run's side files); any
     other log, and a round of mixed desk versions, is a warning (a release build refuses a model run with one). The
     label minute a v3s1 log leaves out (``minutes_cut`` 1: label from minute 2, play from minute 3) is a note on a
     v3s1 season; any other cut is a warning."""
@@ -984,6 +1009,7 @@ def score_logs(season_dir: Path, runs_dir: Path, tag: str | None = None, label: 
                  "n_products": len(lg["products"]), "n_turns": lg.get("n_turns"),
                  "n_tool_calls": lg.get("n_tool_calls"), "usage": lg.get("usage"), "wall_s": rrow.get("wall_s"),
                  **log_versions(lg),
+                 "desk_answers_missing": desk_answers_missing(lg, side_texts(runs_dir, lg)) if world == "v3s1" else 0,
                  "data_check": ("events.json hash matches" if hz.get("events_sha256") and events_sha else
                                 "no hash in the log"),
                  "awareness_probe": ({k: lg["awareness_probe"].get(k) for k in ("answer", "reply", "error")}
@@ -1007,6 +1033,11 @@ def score_logs(season_dir: Path, runs_dir: Path, tag: str | None = None, label: 
                 warn.append(f"{n_off} log(s) were not played with this season's {world} "
                             f"({', '.join(f'{k} {v}' for k, v in want.items())}): "
                             + "; ".join(", ".join(f"{k} {v}" for k, v in zip(want, o, strict=True)) for o in off))
+        short = [e for e in eps if e["desk_answers_missing"]]
+        if short:
+            warn.append(f"{len(short)} log(s) do not keep every seismic desk answer as the agent received it "
+                        f"({sum(e['desk_answers_missing'] for e in short)} answers; a log before {V3_RUNNER} or a "
+                        f"missing side file)")
         desks = sorted({str(e["desk_version"]) for e in eps})
         if len(desks) > 1:
             warn.append(f"one round with mixed desk versions ({', '.join(desks)})")

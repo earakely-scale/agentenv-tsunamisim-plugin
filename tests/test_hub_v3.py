@@ -539,15 +539,19 @@ class _ScriptedDesk:
 @pytest.fixture()
 def v3s1_log(standin, monkeypatch):
     """A log of a live v3s1 session on the stand-in season (tsunamisim_v3.present on ``_ScriptedDesk``), as
-    run_episode writes it, with what the agent was shown at each request and page."""
+    run_episode (runner-3) writes it: each desk answer as the agent received it (the tool message's text), long ones
+    in the side file's ``texts``; with what the agent was shown at each request and page."""
+    import hashlib
+
     from fixtures.common import STUB_FORECAST
 
     from tsunamisim_core import data as D
     from tsunamisim_core import session as SS
-    from tsunamisim_core.logs import episode_log
+    from tsunamisim_core.logs import episode_log, shown_side, tool_text
     from tsunamisim_core.prompt import PROMPT_VERSIONS
     from tsunamisim_v2 import present as P2
     from tsunamisim_v3 import present as P3
+    from tsunamisim_v3.seismic import desk as DK
 
     monkeypatch.setitem(SS.DEFAULTS, "forecast_module", STUB_FORECAST)      # live and replayed sessions alike
     root = Path(standin["season"]) / "root"
@@ -558,24 +562,42 @@ def v3s1_log(standin, monkeypatch):
     page = (pres.digest(s, s.wakes[-1]), pres.page_utc)
     ev = D.get_event(root, eid)
     hyp = {"lat": ev["lat"], "lon": ev["lon"], "depth_km": 30, "origin_utc": pres.text(pres.origin_iso)}
-    shown = [pres.call(s, n, a)[0] for n, a in (("get_situation", {}), ("pick_p", {"station": "XX.AAA"}),
-                                                ("wphase", hyp), ("wphase", {}), ("wphase", hyp),
-                                                ("list_darts", {}), ("list_seismic_stations", {}),
-                                                ("get_seismogram", {"station": "XX.S001", "channel": "BHZ"}),
-                                                ("mwp", hyp))]
-    lg = episode_log(s, "model", "v3fake", model="fake/v3", extra={"harness": {
-        "world": "v3s1", "prompt_version": PROMPT_VERSIONS["v3s1"], "present": pres.record()}})
+    shown, received = [], {}
+    for n, a in (("get_situation", {}), ("pick_p", {"station": "XX.AAA"}), ("wphase", hyp), ("wphase", {}),
+                 ("wphase", hyp), ("list_darts", {}), ("list_seismic_stations", {}),
+                 ("get_seismogram", {"station": "XX.S001", "channel": "BHZ"}), ("mwp", hyp)):
+        shown.append(pres.call(s, n, a)[0])
+        if n in DK.TOOLS:
+            received[len(s.calls) - 1] = tool_text(shown[-1])
+    lg = episode_log(s, "model", "v3fake", model="fake/v3", shown=received, extra={"harness": {
+        "version": "runner-3", "world": "v3s1", "prompt_version": PROMPT_VERSIONS["v3s1"], "present": pres.record(),
+        "events_sha256": hashlib.sha256((root / "events.json").read_bytes()).hexdigest()}})
     assert pres.record()["desk"]["wphase_runs"] == 1
     calls = lg["turns"][0]["calls"]
     assert ["_truncated" in c["output"] for c in calls[6:8]] == [True, True]
     assert _ScriptedDesk.SECRET in calls[8]["internal_error"]                       # the run's own log keeps it
-    return {"root": root, "log": lg, "page": page, "shown": shown, "origin": D.iso_to_epoch(ev["origin_utc"])}
+    side = shown_side(eid, "v3fake", received)
+    assert sorted(side["texts"].values()) == sorted(received[i] for i in (6, 7))       # the two long ones, once each
+    return {"root": root, "log": lg, "page": page, "shown": shown, "received": received, "side": side,
+            "texts": side["texts"], "origin": D.iso_to_epoch(ev["origin_utc"])}
+
+
+def _without_shown(lg: dict) -> dict:
+    """A log as a runner before runner-3 wrote it: no desk answer kept as received."""
+    x = json.loads(json.dumps(lg))
+    for t in x["turns"]:
+        for c in t["calls"]:
+            c.pop("shown", None)
+    x["harness"]["version"] = "runner-2"
+    return x
 
 
 def test_a_v3s1_replay_shows_v3s_clock_and_the_desk_answers_from_the_log(mods, v3s1_log):
+    from tsunamisim_core.logs import shown_ref, tool_text
+
     HSP = mods["hub_space_v2"]
-    lg = v3s1_log["log"]
-    av = HSP.agent_view(v3s1_log["root"], lg, v3s1_log["origin"])
+    lg, texts, received = v3s1_log["log"], v3s1_log["texts"], v3s1_log["received"]
+    av = HSP.agent_view(v3s1_log["root"], lg, v3s1_log["origin"], texts)
     assert av["world"] == "v3s1" and av["fidelity"]["differ"] == 0 and av["fidelity"]["logged_only"] == 0
     assert av["matches_log_present"] is True and av["present_differs"] is False
     p1 = av["pages"][0]
@@ -586,17 +608,36 @@ def test_a_v3s1_replay_shows_v3s_clock_and_the_desk_answers_from_the_log(mods, v
     assert got[2]["error"].startswith("Too early") and got[4]["mww"] == 8.12 and "error" in got[3]
     assert got[-1] == {"error": got[-1]["error"]} and "internal" not in json.dumps(got[-1]).lower().replace(
         "internal error", "")
-    # the log keeps the first bytes of a long desk answer only: the page shows that, marked, never a re-run
-    assert [bool(r.get("cut_in_log")) for r in reqs] == [False] * 6 + [True, True, False]
-    assert all("[truncated:" in r["result"] for r in reqs[6:8])
-    assert av["fidelity"]["desk_from_log"] == 7 and av["fidelity"]["desk_cut_in_log"] == 2
-    # nothing private of the run's log reaches the page: an internal error's text stays in the log
-    assert _ScriptedDesk.SECRET not in json.dumps(av)
-    # a desk answer is the log's own: a different logged output shows as that output, never a recomputed one
-    lg2 = json.loads(json.dumps(lg))
+    # every desk answer is the text the agent received, uncut; a long one is named on the page and written apart
+    for i in (1, 2, 3, 4, 8):
+        assert reqs[i]["result"] == received[i] and "full" not in reqs[i]
+    for i in (6, 7):
+        f = reqs[i]["full"]
+        assert av["full_texts"][f["sha256"]] == received[i] == tool_text(v3s1_log["shown"][i])
+        assert f["bytes"] == len(received[i].encode()) and len(reqs[i]["result"]) <= HSP.RESULT_CHARS + 2
+        assert not reqs[i].get("cut_in_log")
+    fid = av["fidelity"]
+    assert (fid["desk_from_log"], fid["desk_full"], fid["desk_cut_in_log"]) == (7, 7, 0)
+    # nothing private of the run's log reaches the page or the texts kept: an internal error's text stays in the log
+    assert _ScriptedDesk.SECRET not in json.dumps(av) and not any(_ScriptedDesk.SECRET in x for x in received.values())
+    # a log before runner-3 keeps the first bytes of a long desk answer only: the page shows that, marked
+    old = HSP.agent_view(v3s1_log["root"], _without_shown(lg), v3s1_log["origin"])
+    assert [bool(r.get("cut_in_log")) for r in old["pages"][0]["requests"]] == [False] * 6 + [True, True, False]
+    assert all("[truncated:" in r["result"] for r in old["pages"][0]["requests"][6:8])
+    assert (old["fidelity"]["desk_full"], old["fidelity"]["desk_cut_in_log"], old["fidelity"]["differ"]) == (0, 2, 0)
+    # a desk answer is the log's own: a different logged output shows as that output, never a recomputed one ...
+    lg2 = _without_shown(lg)
     lg2["turns"][0]["calls"][4]["output"]["mww"] = 7.0
     av2 = HSP.agent_view(v3s1_log["root"], lg2, v3s1_log["origin"])
     assert json.loads(av2["pages"][0]["requests"][4]["result"])["mww"] == 7.0 and av2["fidelity"]["differ"] == 0
+    # ... and when the log keeps what the agent received, the presented output must be that text
+    lg2 = json.loads(json.dumps(lg))
+    lg2["turns"][0]["calls"][4]["output"]["mww"] = 7.0
+    av2 = HSP.agent_view(v3s1_log["root"], lg2, v3s1_log["origin"], texts)
+    assert av2["fidelity"]["differ"] == 1 and "differs from the one the agent received" in av2["fidelity"]["first"]
+    lg2 = json.loads(json.dumps(lg))
+    lg2["turns"][0]["calls"][1]["shown"] = shown_ref(received[1].replace("XX.AAA", "XX.BBB"))
+    assert HSP.agent_view(v3s1_log["root"], lg2, v3s1_log["origin"], texts)["fidelity"]["differ"] == 1
     # a session output that differs from the log is counted, and so is a presentation record that does
     lg3 = json.loads(json.dumps(lg))
     lg3["turns"][0]["calls"][5]["output"] = {"darts": []}
@@ -611,8 +652,12 @@ def test_a_release_takes_only_logs_of_the_seasons_world_and_current_desk(mods, s
     earlier, other prompts and presentations, V2 logs on it, and v3s1 logs on a v2t1 season are refused."""
     HSP = mods["hub_space_v2"]
     lg = v3s1_log["log"]
-    assert HSP.log_issues(lg, "v3s1") == []
+    assert HSP.log_issues(lg, "v3s1", v3s1_log["texts"]) == []
     assert HSP.log_issues(lg, "v2t1")
+    # every desk answer as received: without the side file, or from a runner before runner-3, a release refuses it
+    assert any("2 seismic desk answers not kept" in i for i in HSP.log_issues(lg, "v3s1"))
+    old = HSP.log_issues(_without_shown(lg), "v3s1")
+    assert any("harness_version 'runner-2'" in i for i in old) and any("7 seismic desk answers" in i for i in old)
     for path, bad in ((("present", "desk", "version"), "v3-desk-5"), (("present", "desk", "version"), "v3-desk-4"),
                       (("prompt_version",), "p8-v3s1"), (("present", "version"), "v3-present-3"),
                       (("world",), "v2t1")):
@@ -640,17 +685,27 @@ def test_a_replay_that_differs_from_its_log_stops_the_build(mods, standin, tmp_p
 
 
 def _round_as(src: Path, dest: Path, desk_version: str) -> Path:
-    """A copy of a run directory whose logs say they were played on v3s1 at the current prompt and presentation and
-    the given desk version (only the versions; score_logs reads nothing else of them)."""
+    """A copy of a run directory whose logs say they were played on v3s1 by runner-3 at the current prompt and
+    presentation and the given desk version, each desk call keeping a text as received (only these; score_logs reads
+    nothing else of them)."""
+    from tsunamisim_core import logs as L
     from tsunamisim_core.prompt import PROMPT_VERSIONS
     from tsunamisim_v3 import present as P3
+    from tsunamisim_v3.seismic import desk as DK
 
     shutil.copytree(src, dest)
     for f in (dest / "episodes").glob("*.json"):
         lg = json.loads(f.read_text())
         pres = {**(lg["harness"].get("present") or {}), "version": P3.PRESENT_VERSION,
                 "desk": {"version": desk_version, "wphase_runs": 0}}
-        lg["harness"].update(world="v3s1", prompt_version=PROMPT_VERSIONS["v3s1"], present=pres)
+        lg["harness"].update(version="runner-3", world="v3s1", prompt_version=PROMPT_VERSIONS["v3s1"], present=pres)
+        kept = {}
+        for c in (c for tt in lg["turns"] for c in tt["calls"] if c["name"] in DK.TOOLS):
+            kept[len(kept)] = L.tool_text(c["output"])
+            c["shown"] = L.shown_ref(kept[len(kept) - 1])
+        side = L.shown_side(lg["event"]["event_id"], lg["tag"], kept)
+        if side:
+            L.shown_path(f).write_bytes(L.shown_bytes(side))
         f.write_text(json.dumps(lg))
     return dest
 
@@ -682,3 +737,47 @@ def test_a_pilot_round_of_an_older_desk_does_not_enter_a_release(mods, standin, 
         assert any(version in w for w in warns) is refused, warns
         if not refused:
             assert warns == []
+
+
+def test_the_space_shows_full_desk_answers_and_loads_long_ones_when_opened(mods, standin, v3s1_log, tmp_path):
+    """A runner-3 v3s1 log on the Space: every desk answer as the agent received it; a long one stays out of the
+    replay file, written once as data/shown/<sha256>.txt, which the viewer fetches only when its request is opened."""
+    from tsunamisim_core import logs as L
+
+    lg, side = v3s1_log["log"], v3s1_log["side"]
+    runs = tmp_path / "runs" / "v3fake"
+    (runs / "episodes").mkdir(parents=True)
+    p = runs / "episodes" / f"{lg['event']['event_id']}.v3fake.json"
+    L.write_log(lg, p)
+    L.shown_path(p).write_bytes(L.shown_bytes(side))
+    (runs / "results.jsonl").write_text(json.dumps(L.result_row(lg)) + "\n")
+    cfg = config(mods, standin, tmp_path / "c.json", runs=runs,
+                 model_runs=[{"dir": "x", "tag": "v3fake", "label": "Scripted v3s1 player"}])
+    mods["hub_space_v2"].build(cfg, tmp_path / "space", quiet=True, allow_placeholders=True)
+    rep = json.loads((tmp_path / "space" / "data" / "replays" / f"{lg['event']['event_id']}__v3fake.json").read_text())
+    av = rep["agent_view"]
+    assert av["fidelity"]["differ"] == 0 and av["fidelity"]["desk_full"] == 7 and "full_texts" not in av
+    reqs = av["pages"][0]["requests"]
+    shown_dir = tmp_path / "space" / "data" / "shown"
+    assert sorted(f.stem for f in shown_dir.glob("*.txt")) == sorted(side["texts"])
+    for i in (6, 7):
+        sha = reqs[i]["full"]["sha256"]
+        assert (shown_dir / f"{sha}.txt").read_text() == v3s1_log["received"][i] == side["texts"][sha]
+        assert v3s1_log["received"][i] not in json.dumps(rep)                     # not in the replay file itself
+    assert rep["warnings"] == []
+    js = (tmp_path / "space" / "app.js").read_text()
+    assert "details[data-full]" in js and "data/shown/${d.dataset.full}.txt" in js and "'toggle'" in js
+    # the dataset publishes the side file beside the log, byte for byte, and scores the round without a warning
+    import v2_season_report as rep_mod
+
+    HSN, HD = mods["hub_seasons"], mods["hub_dataset_v2"]
+    spec = cfg["seasons"][0]
+    season = HSN.Season(spec)
+    sel = season.select()
+    stage = HSN.stage_public(season, sel, HSN.labelled_report(season, cfg), tmp_path / "stage")
+    models = HD.model_run(stage, spec.model_runs[0], {r["episode_id"] for r in sel}, rep_mod, tmp_path / "models",
+                          cfg["labels"], None, HSN.world_of(spec))
+    assert [m["score"]["warnings"] for m in models] == [[]]
+    pub = tmp_path / "models" / models[0]["dir"] / "episodes"
+    assert (pub / L.shown_path(p).name).read_bytes() == L.shown_path(p).read_bytes()
+    assert L.read_shown(L.shown_path(pub / f"{p.stem}.json.gz")) == side["texts"]

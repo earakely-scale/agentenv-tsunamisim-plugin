@@ -186,7 +186,7 @@ def model_run(stage: Path, mr: HSN.ModelRun, published: set[str], rep, dest: Pat
     season's world, whose versions every log must carry), and write score.json. One entry per tag. A log is published without its private keys (tsunamisim_core.logs.public_log_bytes)."""
     import hub_space as HS
 
-    from tsunamisim_core.logs import public_log_bytes
+    from tsunamisim_core.logs import public_log_bytes, shown_path
 
     logs, results = rep.read_run(mr.dir)
     tags = [mr.tag] if mr.tag else sorted(logs)
@@ -209,6 +209,8 @@ def model_run(stage: Path, mr: HSN.ModelRun, published: set[str], rep, dest: Pat
             eid = lg["event"]["event_id"]
             src = mr.dir / "episodes" / f"{eid}.{tag}.json"
             (out / "episodes" / f"{eid}.{tag}.json.gz").write_bytes(gz_bytes(public_log_bytes(src.read_bytes())))
+            if shown_path(src).exists():      # the desk's long answers as the agent received them (already gzipped)
+                (out / "episodes" / shown_path(src).name).write_bytes(shown_path(src).read_bytes())
             row = dict(results.get((eid, tag)) or {"event_id": eid, "tag": tag})
             row["log"] = f"episodes/{eid}.{tag}.json.gz"
             rows.append(row)
@@ -569,7 +571,7 @@ def inside_md(seasons: list[dict], real: dict | None, n_manifest: int, n_members
              "| `seasons/<season>/oracle/oracle-NNNNN.tar` | the oracle's tables per episode (`.npz`: posterior probabilities per zone, threshold and scored minute) |",
              f"| `seasons/<season>/files.jsonl.gz` | one row per file inside the shards ({n_members} in this build): path, shard, sha256, bytes, source, licence, `nc` |",
              "| `seasons/<season>/tasks/` | `task_common.json` (system prompt, tools, settings, as the agent sees them) and `pages.jsonl` (each episode's first page, as the agent sees it) |",
-             "| `seasons/<season>/models/<label>/` | `results.jsonl`, the episode logs (`episodes/*.json.gz`) and `score.json` (score and regret per episode and pooled, from `scripts/v2_season_report.py score-logs`) |",
+             "| `seasons/<season>/models/<label>/` | `results.jsonl`, the episode logs (`episodes/*.json.gz`; the seismic desk's answers longer than 4 kB, as the agent received them, in `episodes/*.shown.json.gz`) and `score.json` (score and regret per episode and pooled, from `scripts/v2_season_report.py score-logs`) |",
              "| `seasons/<season>/report.json`, `sbc.json` | the season report (rho of the references, the headroom gate, cost calibration) and the oracle's calibration check |"]
     if any(s.get("seismic") for s in seasons):
         lines += ["| `seasons/<season>/seismic/seismic-NNNNN.tar` | the seismograms per episode (`stations.json`, `w.npz`, `p.npz`; `scripts/hub_seismic.py` reads them). Large: download them only if you need them |"]

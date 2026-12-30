@@ -2,10 +2,18 @@
 every tool call (arguments, virtual time, output), every product, the per-zone level timeline and the score.
 
 The log is deterministic for a deterministic policy (no wall-clock fields) and compact enough for the viewer Space:
-tool outputs longer than 4 KB are cut to a 4 KB preview with a marker."""
+tool outputs longer than 4 KB are cut to a 4 KB preview with a marker.
+
+**The text the agent received** (``shown``, run_episode's seismic desk answers): a call row may carry
+``shown: {sha256, bytes, text?}``, the exact tool message the model was sent (``tool_text`` of the presented output,
+in the shown clock), uncut. A text of at most SHOWN_INLINE_BYTES stays in the row; a longer one is in the episode's
+side file ``<log name>.shown.json.gz`` (``shown_path``; schema SHOWN_SCHEMA, each distinct text once, by sha256),
+written deterministically (gzip mtime 0). The row's output stays the internal one, cut as before."""
 
 from __future__ import annotations
 
+import gzip
+import hashlib
 import json
 from pathlib import Path
 
@@ -18,6 +26,74 @@ from .session import Session
 SCHEMA = "tsunamisim-episode/1"
 MAX_OUTPUT_BYTES = 4096
 TRUNC_MARK = "[truncated: {n} bytes; first {k} shown]"
+SHOWN_SCHEMA = "tsunamisim-shown/1"
+SHOWN_INLINE_BYTES = MAX_OUTPUT_BYTES         # a longer text the agent received goes to the episode's side file
+
+
+def tool_text(out) -> str:
+    """A tool result as the runner sends it to the model: the tool message's content (scripts/run_episode.py)."""
+    return json.dumps(out, separators=(",", ":"))
+
+
+def _sha256(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def shown_ref(text: str) -> dict:
+    """A call row's record of the exact text the agent received: sha256 and size (UTF-8 bytes), and the text itself
+    when it is at most SHOWN_INLINE_BYTES (a longer one is in the side file)."""
+    n = len(text.encode())
+    return {"sha256": _sha256(text), "bytes": n, **({"text": text} if n <= SHOWN_INLINE_BYTES else {})}
+
+
+def shown_side(event_id: str, tag: str, shown: dict[int, str]) -> dict | None:
+    """The side file of an episode: the texts the agent received that are too long for the log, each distinct text
+    once, by sha256. None when there is none."""
+    long = {_sha256(x): x for x in shown.values() if len(x.encode()) > SHOWN_INLINE_BYTES}
+    if not long:
+        return None
+    return {"schema": SHOWN_SCHEMA, "event_id": event_id, "tag": tag, "texts": dict(sorted(long.items()))}
+
+
+def shown_path(log_path) -> Path:
+    """The side file beside a log: ``<eid>.<tag>.json`` (a run's) or ``.json.gz`` (as published) -> ``.shown.json.gz``."""
+    p = Path(log_path)
+    for suf in (".json.gz", ".json"):
+        if p.name.endswith(suf):
+            return p.with_name(p.name[:-len(suf)] + ".shown.json.gz")
+    raise ValueError(f"not an episode log name: {p.name}")
+
+
+def shown_bytes(side: dict) -> bytes:
+    """The side file's bytes: compact JSON, gzip level 9, mtime 0 (the same texts give the same bytes)."""
+    raw = (json.dumps(side, separators=(",", ":"), ensure_ascii=False) + "\n").encode()
+    return gzip.compress(raw, compresslevel=9, mtime=0)
+
+
+def read_shown(path) -> dict[str, str] | None:
+    """The texts of a side file by sha256, each checked against its key; None when there is no file."""
+    p = Path(path)
+    if not p.exists():
+        return None
+    side = json.loads(gzip.decompress(p.read_bytes()))
+    if side.get("schema") != SHOWN_SCHEMA:
+        raise ValueError(f"{p.name}: schema {side.get('schema')!r}, not {SHOWN_SCHEMA}")
+    bad = [k for k, x in side["texts"].items() if _sha256(x) != k]
+    if bad:
+        raise ValueError(f"{p.name}: {len(bad)} text(s) differ from their sha256")
+    return side["texts"]
+
+
+def shown_text(row: dict, texts: dict[str, str] | None = None) -> str | None:
+    """The text the agent received for a call row (its own, or the side file's by sha256), or None when the row does
+    not keep it or what it names is missing or does not match its sha256 and size."""
+    ref = row.get("shown")
+    if not isinstance(ref, dict) or not isinstance(ref.get("sha256"), str):
+        return None
+    x = ref["text"] if "text" in ref else (texts or {}).get(ref["sha256"])
+    if not isinstance(x, str) or _sha256(x) != ref["sha256"] or len(x.encode()) != ref.get("bytes"):
+        return None
+    return x
 
 
 def truncate(obj, limit: int = MAX_OUTPUT_BYTES):
@@ -37,14 +113,17 @@ def score_session(s: Session) -> dict:
 
 
 def episode_log(s: Session, policy: str, tag: str, *, model: str | None = None, score: bool = True,
-                turn_notes: dict | None = None, extra: dict | None = None) -> dict:
-    """Build the episode JSON from a finished (or stopped) session."""
+                turn_notes: dict | None = None, extra: dict | None = None, shown: dict[int, str] | None = None) -> dict:
+    """Build the episode JSON from a finished (or stopped) session. ``shown``: the exact text the agent received for
+    some calls, by index in ``s.calls`` (``shown_ref``; the long ones go to the side file, ``shown_side``)."""
     by_turn: dict[int, list] = {}
-    for c in s.calls:
+    for i, c in enumerate(s.calls):
         row = {"name": c["name"], "args": truncate(c["args"]), "t_utc": c["t_utc"], "cost_s": c["cost_s"],
                "output": truncate(c["output"])}
         if "internal_error" in c:                  # the exception behind an internal error (call_tool); not shown
             row["internal_error"] = c["internal_error"]
+        if shown and i in shown:
+            row["shown"] = shown_ref(shown[i])
         by_turn.setdefault(c["turn"], []).append(row)
     turns = []
     for w in s.wakes:

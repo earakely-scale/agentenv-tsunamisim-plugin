@@ -77,7 +77,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from tsunamisim_core import data as D
 from tsunamisim_core import paths
-from tsunamisim_core.logs import episode_log, result_row, write_log
+from tsunamisim_core.logs import episode_log, result_row, shown_bytes, shown_path, shown_side, tool_text, write_log
 from tsunamisim_core.prompt import PROMPT_VERSIONS, WORLDS, system_prompt, world_of
 from tsunamisim_core.references import POLICIES, make_policy, run_policy
 from tsunamisim_core.scoring import skill
@@ -85,7 +85,7 @@ from tsunamisim_core.session import Session
 from tsunamisim_core.tools import call_tool, tool_specs
 from tsunamisim_v2 import present as PRES
 
-HARNESS_VERSION = "runner-2"
+HARNESS_VERSION = "runner-3"    # 3: a v3s1 log keeps every seismic desk answer as the agent received it (shown)
 USER_AGENT = "TsunamiSimEnv-build/0.1 (+https://github.com/earakely-scale/agentenv-tsunamisim-plugin)"
 KEEP_TURNS = 6
 FULL_TURNS = 2
@@ -543,11 +543,15 @@ class ModelDriver:
         tools, shifted dates and console words, while `s` runs in internal time. `record`, if given, receives the
         presentation's record (`present`) and, with --awareness-probe, the probe's (`awareness_probe`)."""
         world = episode_world(self.a, s.event_id)
+        desk_names: frozenset = frozenset()
         if world == "v3s1":
             from tsunamisim_v3 import present as P3
+            from tsunamisim_v3.seismic import desk as DK
             pres = P3.Presenter(s, seismic_desk(self.a, s), getattr(self.a, "anchor_date", None))
+            desk_names = frozenset(DK.TOOLS)
         else:
             pres = PRES.Presenter(s, getattr(self.a, "anchor_date", None)) if world == PRES.WORLD else None
+        shown: dict[int, str] = {}       # the exact text the agent received for each desk call, by index in s.calls
         system = system_prompt(s.zones, s.settings, MAX_CALLS_PER_TURN, context_note=True, world=world)
         tools = None
         if pres is not None:
@@ -598,6 +602,7 @@ class ModelDriver:
                         carry = NOTE_IMPLICIT_END if pres is None else pres.note_implicit_end
                         break
                     for tc in tcs:
+                        kept = None
                         if ended or s.done:
                             out = {"error": "the turn has ended; this call was not run" if pres is None else
                                    pres.after_stand_by}
@@ -607,18 +612,24 @@ class ModelDriver:
                                    pres.cap_error}
                         else:
                             name = tc["function"]["name"]
+                            before = len(s.calls)
                             if pres is None:
                                 out, ran = call_tool(s, name, tc["function"]["arguments"]), name
                             else:
                                 out, ran = pres.call(s, name, tc["function"]["arguments"])
+                            if name in desk_names and len(s.calls) > before:
+                                kept = len(s.calls) - 1
                             n_calls += 1
                             if ran == "end_turn":
                                 ended = True
                                 out = {"ended_turn": True} if pres is None else dict(PRES.STOOD_BY)
                             elif out.get("accepted"):
                                 cur["products"].append(out)
+                        content = tool_text(out)
+                        if kept is not None:
+                            shown[kept] = content            # the very string sent, in the shown clock, uncut
                         cur["messages"].append({"role": "tool", "tool_call_id": tc["id"], "_name": tc["function"]["name"],
-                                                "content": json.dumps(out, separators=(",", ":"))})
+                                                "content": content})
                     if not ended and not s.done and n_calls >= MAX_CALLS_PER_TURN:
                         note["forced_end_turn"] = True
                         call_tool(s, "end_turn", {})
@@ -636,6 +647,8 @@ class ModelDriver:
                 record["awareness_probe"] = self.probe(system, turns, tools, pres, world)
             if pres is not None:
                 record["present"] = pres.record()
+            if desk_names:
+                record["shown"] = shown
         return notes, usage, error
 
     def probe(self, system: str, turns: list[dict], tools: list[dict] | None, pres, world: str) -> dict:
@@ -777,7 +790,22 @@ def run_one(event_id: str, a, out: Path, tag: str, driver: ModelDriver | None) -
         if "awareness_probe" in record:  # asked after the episode; it changes neither the levels nor the score
             extra["harness"]["awareness_probe"] = True
             extra["awareness_probe"] = record["awareness_probe"]
-        log = episode_log(s, "model", tag, model=a.model, turn_notes=notes, extra=extra)
+        shown = record.get("shown")
+        if shown is not None:            # a v3s1 episode: the desk's answers as received, long ones in the side file
+            side = shown_side(event_id, tag, shown)
+            sp = shown_path(out / "episodes" / f"{event_id}.{tag}.json")
+            sp.parent.mkdir(parents=True, exist_ok=True)
+            if side is None:
+                sp.unlink(missing_ok=True)                    # a rerun leaves no stale side file
+                extra["harness"]["shown"] = {"answers": len(shown), "side_texts": 0, "side_sha256": None}
+            else:
+                raw = shown_bytes(side)
+                tmp = sp.with_name(f"{sp.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+                tmp.write_bytes(raw)
+                os.replace(tmp, sp)                           # before the log that names it
+                extra["harness"]["shown"] = {"answers": len(shown), "side_texts": len(side["texts"]),
+                                             "side_sha256": hashlib.sha256(raw).hexdigest()}
+        log = episode_log(s, "model", tag, model=a.model, turn_notes=notes, extra=extra, shown=shown)
     path = out / "episodes" / f"{event_id}.{tag}.json"
     tmp = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     write_log(log, tmp)

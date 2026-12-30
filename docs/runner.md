@@ -38,6 +38,14 @@ No SDK is needed: the client is standard-library `urllib` (an OpenAI-SDK-style c
   episode also `present`, and `awareness_probe: true` with `--awareness-probe`, "V2 seasons" below). Each turn's
   `agent` block holds the model's text (`text`) and flags: `implicit_end_turn`, `forced_end_turn`, `nudges`,
   `length_stops`. With `--awareness-probe` the log also has `awareness_probe`.
+- **The seismic desk's answers as received** (world v3s1, harness `runner-3`). Each desk call row (the six tools)
+  adds `shown: {sha256, bytes, text?}`: the exact tool message the model was sent (`tsunamisim_core.logs.tool_text`
+  of the presented output, in the shown clock), uncut. A text of at most 4 kB stays in the row; a longer one is in
+  `runs/<run>/episodes/<event_id>.<tag>.shown.json.gz` (`tsunamisim-shown/1`: `texts` by sha256, each distinct text
+  once; gzip with mtime 0), written before the log. `harness.shown` gives the number of answers, of side-file texts
+  and the side file's sha256. The row's `output` stays the internal one, cut at 4 kB as before. Nothing the agent
+  sees, no cost, time or score changes (`tests/test_v3_runner_shown.py` plays one scripted session with this runner
+  and with the one before and compares every request sent to the model, the log and the score).
 - `runs/<run>/results.jsonl`: one row per episode: `event_id`, `tag`, `C`, `miss`, `fa`, `fa_zone_hours`, `C_idle`,
   `S_event`, `stratum`, `n_turns`, `n_tool_calls`, `n_products`, `end_reason`, `tool_cap_utc`, `wall_s`, and for
   models `usage`, `error`, `reasoning_effort`, `prompt_version`, `params_dropped` (and `awareness_probe` when asked).

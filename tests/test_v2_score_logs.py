@@ -341,7 +341,7 @@ def test_score_logs_on_a_v3_label_leaves_out_minute_2_for_model_and_references(s
 
 def _as_world(src: Path, dest: Path, tag: str, versions: list[dict]) -> Path:
     """A copy of a run's logs of one tag, each log's harness given ``versions[i]`` (world, prompt_version,
-    present_version, desk_version; None leaves the log's own value)."""
+    present_version, desk_version, harness_version; None leaves the log's own value)."""
     (dest / "episodes").mkdir(parents=True)
     for p, v in zip(sorted((src / "episodes").glob(f"*.{tag}.json")), versions, strict=True):
         lg = json.loads(p.read_text())
@@ -349,6 +349,8 @@ def _as_world(src: Path, dest: Path, tag: str, versions: list[dict]) -> Path:
         for k in ("world", "prompt_version"):
             if v.get(k) is not None:
                 hz[k] = v[k]
+        if v.get("harness_version") is not None:
+            hz["version"] = v["harness_version"]
         if v.get("present_version") is not None:
             hz["present"]["version"] = v["present_version"]
         if v.get("desk_version") is not None:
@@ -366,9 +368,10 @@ def test_score_logs_on_a_v3s1_season_wants_one_exact_version_set(season, season_
     from tsunamisim_v3 import present as P3
     from tsunamisim_v3.seismic import desk as DK
 
+    run_mod = T.load_script("run_episode")
     cur = {"world": "v3s1", "prompt_version": PROMPT_VERSIONS["v3s1"], "present_version": P3.PRESENT_VERSION,
-           "desk_version": DK.DESK_VERSION}
-    assert rep.world_expect("v3s1") == cur and DK.DESK_VERSION == "v3-desk-6"
+           "desk_version": DK.DESK_VERSION, "harness_version": run_mod.HARNESS_VERSION}
+    assert rep.world_expect("v3s1") == cur and DK.DESK_VERSION == "v3-desk-6" and rep.V3_RUNNER == "runner-3"
     sd = season_v3["dir"]
 
     def score(name, versions, world="v3s1", season_dir=sd):
@@ -383,13 +386,60 @@ def test_score_logs_on_a_v3s1_season_wants_one_exact_version_set(season, season_
     assert any("desk_version v3-desk-4" in w for w in old["warnings"])
     mixed = score("mixed", [cur] + [{**cur, "desk_version": "v3-desk-5"}] * (N_EP - 1))
     assert any("mixed desk versions" in w for w in mixed["warnings"])
-    for name, bad in (("prompt", {"prompt_version": "p8-v3s1"}), ("present", {"present_version": "v3-present-3"})):
+    for name, bad in (("prompt", {"prompt_version": "p8-v3s1"}), ("present", {"present_version": "v3-present-3"}),
+                      ("runner-2", {"harness_version": "runner-2"})):
         assert score(name, [{**cur, **bad}] * N_EP)["warnings"], name
     v2_log = score("v2-on-v3", [{}] * N_EP)                         # the run's own V2 logs on the v3s1 season
     assert any("not played with this season's v3s1" in w for w in v2_log["warnings"])
     assert any("minute 2 is left out" in w for w in v2_log["warnings"]) and not v2_log["notes"]
     v3_on_v2 = score("v3-on-v2", [cur] * N_EP, world="v2t1", season_dir=season["dir"])
     assert any("harness.world != v2t1" in w for w in v3_on_v2["warnings"])
+
+
+def test_score_logs_on_a_v3s1_season_wants_every_desk_answer_as_received(season_v3, runs, rep, tmp_path):
+    """A v3s1 log keeps each seismic desk answer as the agent received it: short ones in the call row, long ones in
+    the episode's side file. A desk call without it, a side file missing, or a text that does not match its sha256
+    is a warning (a release refuses it)."""
+    import gzip
+
+    from tsunamisim_core import logs as L
+    from tsunamisim_core.prompt import PROMPT_VERSIONS
+    from tsunamisim_v3 import present as P3
+    from tsunamisim_v3.seismic import desk as DK
+
+    cur = rep.world_expect("v3s1")
+    short, long = L.tool_text({"pick": None, "now_utc": "2027-01-01T00:00:00Z"}), L.tool_text({"samples": [7] * 3000})
+    assert len(long) > L.SHOWN_INLINE_BYTES >= len(short)
+
+    def round_(name, mode):
+        d = _as_world(runs["out"], tmp_path / name, "warn", [cur] * N_EP)
+        for p in sorted((d / "episodes").glob("*.json")):
+            lg = json.loads(p.read_text())
+            calls = lg["turns"][0]["calls"]
+            calls += [{"name": "pick_p", "args": {}, "t_utc": lg["turns"][0]["t_utc"], "cost_s": 10.0,
+                       "output": json.loads(short)},
+                      {"name": "get_seismogram", "args": {}, "t_utc": lg["turns"][0]["t_utc"], "cost_s": 30.0,
+                       "output": L.truncate(json.loads(long))}]
+            shown = {0: short, 1: long}
+            if mode != "no-shown":
+                calls[-2]["shown"], calls[-1]["shown"] = L.shown_ref(short), L.shown_ref(long)
+            side = L.shown_side(lg["event"]["event_id"], "warn", shown)
+            if mode == "bad-text":
+                side["texts"] = {k: v + " " for k, v in side["texts"].items()}
+                L.shown_path(p).write_bytes(gzip.compress(json.dumps(side).encode(), mtime=0))
+            elif mode != "no-side":
+                L.shown_path(p).write_bytes(L.shown_bytes(side))
+            p.write_text(json.dumps(lg))
+        return rep.score_logs(season_v3["dir"], d, "warn", name, world="v3s1")[0]
+
+    assert round_("full", "full")["warnings"] == []
+    for mode in ("no-shown", "no-side"):
+        w = round_(mode, mode)["warnings"]
+        assert any("do not keep every seismic desk answer" in x for x in w), (mode, w)
+    with pytest.raises(ValueError, match="differ from their sha256"):
+        round_("bad-text", "bad-text")
+    assert (PROMPT_VERSIONS["v3s1"], P3.PRESENT_VERSION, DK.DESK_VERSION) == (
+        cur["prompt_version"], cur["present_version"], cur["desk_version"])
 
 
 def test_pick_first_n_and_by_stratum(season, rep):
@@ -454,7 +504,7 @@ def test_score_logs_headline_pools_the_main_set_and_reports_quiet_tasks_apart(se
         main, quiet = out["score"]["main"], out["score"]["quiet"]
         assert main["n"] == 1 and main["mean"] == pytest.approx(e0["score"]) and main["refs"]["R0"] == e0["refs"]["R0"]["score"]
         assert quiet["n"] == 1 and quiet["mean"] == pytest.approx(e1["score"])
-        assert out["selection"]["sha256"] == sel["sha256"] and out["score_logs_version"] == "v2-score-logs-5"
+        assert out["selection"]["sha256"] == sel["sha256"] and out["score_logs_version"] == "v2-score-logs-6"
         txt = rep.model_table(out)
         assert "main set, the headline" in txt and "quiet tasks, not in the headline" in txt
         # an idle agent scores what idle scores; its regret over the same minutes is R_idle

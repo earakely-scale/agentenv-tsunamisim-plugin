@@ -258,15 +258,28 @@ function renderAgent() {
     `Rebuilt by playing the log's requests again through the presentation layer ${av.present_version}: dates moved by ${av.offset_days} days, console words, the displayed clock.`,
     av.present_record_in_log ? (av.matches_log_present ? 'Matches the presentation the log records.' : 'Differs from the presentation the log records.') : (av.note || ''),
     fid.logged_only ? `${fid.logged_only} seismic requests are shown as the log has them (this build cannot replay them).` : '',
-    fid.desk_from_log ? `${fid.desk_from_log} seismic desk answers are the log's own, not run again${fid.desk_cut_in_log ? `; the log keeps only the first 4 kB of ${fid.desk_cut_in_log} of them, with the episode's internal times` : ''}.` : '',
+    fid.desk_from_log ? `${fid.desk_from_log} seismic desk answers are the log's own, not run again${fid.desk_full ? `; ${fid.desk_full} of them exactly as the agent received them` : ''}${fid.desk_cut_in_log ? `; the log keeps only the first 4 kB of ${fid.desk_cut_in_log} of them, with the episode's internal times` : ''}.` : '',
     fid.differ ? `${fid.differ} of ${fid.calls} re-run outputs differ from the log (first: ${fid.first}).` : `All ${fid.calls} re-run outputs match the log.`,
   ].filter(Boolean).join(' ');
   for (const pg of av.pages) {
     const li = document.createElement('li'); li.dataset.t = pg.t;
-    const reqs = (pg.requests || []).map(q => `<details class="req"><summary>${escapeHTML(q.name)} <span class="a">${escapeHTML(JSON.stringify(q.args || {}))}</span>${q.cut_in_log ? ' <span class="a">(cut short in the log)</span>' : ''}</summary><pre class="pre">${escapeHTML(q.result)}</pre></details>`).join('');
+    const reqs = (pg.requests || []).map(q => `<details class="req"${q.full ? ` data-full="${escapeHTML(q.full.sha256)}"` : ''}><summary>${escapeHTML(q.name)} <span class="a">${escapeHTML(JSON.stringify(q.args || {}))}</span>${q.cut_in_log ? ' <span class="a">(cut short in the log)</span>' : ''}${q.full ? ` <span class="a">(${Math.round(q.full.bytes / 1024)} kB)</span>` : ''}</summary><pre class="pre">${escapeHTML(q.result)}</pre></details>`).join('');
     const notes = (pg.notes || []).map(n => `<div class="say">${escapeHTML(n)}</div>`).join('');
     const con = (pg.console || []).map(c => `<div class="con">${escapeHTML(c)}</div>`).join('');
     li.innerHTML = `<div class="ph"><span class="t">${fmtRel(pg.t)}</span><b>Page ${pg.turn}</b> · shown as ${escapeHTML((pg.shown_utc || '').replace('T', ' '))} · ${(pg.requests || []).length} request${(pg.requests || []).length === 1 ? '' : 's'}</div><pre class="pre">${escapeHTML(pg.text || '')}</pre>${notes}${reqs}${con}`;
+    // a long desk answer is loaded only when its request is opened
+    for (const d of li.querySelectorAll('details[data-full]')) {
+      d.addEventListener('toggle', async () => {
+        if (!d.open || d.dataset.loaded) return;
+        d.dataset.loaded = '1';
+        const pre = d.querySelector('pre');
+        try {
+          const r = await fetch(`data/shown/${d.dataset.full}.txt`);
+          if (!r.ok) throw new Error(r.status);
+          pre.textContent = await r.text();
+        } catch (e) { pre.textContent += ` (the full answer did not load: ${e.message})`; }
+      });
+    }
     ol.appendChild(li);
   }
 }
