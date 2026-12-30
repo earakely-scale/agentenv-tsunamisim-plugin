@@ -396,3 +396,54 @@ def test_a_burst_names_the_trigger_when_a_gap_cuts_off_the_first_back_fill_minut
     known = [{"start": e["start"], "trigger": S.burst_start(e["trigger"]), "end": e["end"]} for e in eps]
     b = D.build_samples(rows, origin, known_episodes=known)
     assert (D.epoch(b["trigger_utc"]), b["trigger_basis"]) == (trig, "15-s burst")
+
+
+def test_release_never_depends_on_a_later_wave_whatever_the_gaps():
+    """Random first triggers, later waves and gaps in the record, some on whole clock hours: what is visible, and what
+    is announced, before the later trigger is the same without it, and every sample comes out at its own time."""
+    base = D.epoch("2026-01-01T00:00:00Z")
+    rng = np.random.default_rng(20261230)
+
+    def build(o, trig, exc, gaps):
+        eps = S.episodes(trig, exc)
+
+        def level(x):
+            x = np.asarray(x, float)
+            h = np.round(np.sin(x / 7000.0), 3)
+            for a, b in gaps:
+                h = np.where((x >= a) & (x <= b), np.nan, h)
+            return h
+
+        t15 = np.arange(math.floor((o - 86400) / 900) * 900, o + 86400, 900.0)
+        known = [{"start": e["start"], "trigger": S.burst_start(e["trigger"]), "end": e["end"]} for e in eps]
+        b = D.build_samples(S.ndbc_rows(t15, level, level, eps, bursts=trig), o, known_episodes=known)
+        return known, b, D._arrays(b["samples"])
+
+    for _ in range(250):
+        o = base + int(rng.integers(0, 86400))
+        seismic = rng.random() < 0.7
+        t1 = o + (60 * rng.uniform(1, 40) if seismic else 3600 * rng.uniform(0.5, 6))
+        exc = [t1 + 30.0, *(t1 + 3600 * x for x in rng.uniform(0, 3, rng.integers(0, 3)))]
+        trig = [t1] if seismic else []
+        late = max(exc) + 3600 * rng.uniform(1, 9)
+        gaps = []
+        for _ in range(int(rng.integers(0, 4))):
+            a = (t1, o, late, t1 + 3600 * rng.uniform(-2, 9))[rng.integers(4)] + 60 * rng.uniform(-90, 30)
+            w = 60 * (rng.uniform(1, 20) if rng.random() < 0.5 else rng.uniform(20, 180))
+            if rng.random() < 0.4:
+                a = math.floor(a / 3600) * 3600 - 30.0 * int(rng.integers(2))
+            if rng.random() < 0.4:
+                w = math.ceil((a + w) / 3600) * 3600 - a - 30.0
+            gaps.append((a, a + w))
+        now = late + D.LATENCY_S - 16.0
+        seen, said = [], []
+        for x in (exc, [*exc, late]):
+            known, b, arr = build(o, trig, x, gaps)
+            k = arr["release"] <= now
+            seen.append([arr[c][k].tolist() for c in ("t", "h", "mode", "release")])
+            tr = D.epoch(b["trigger_utc"]) if b["trigger_utc"] else None
+            said.append(tr if tr is not None and tr + D.LATENCY_S <= now else None)
+        assert seen[0] == seen[1] and said[0] == said[1]
+        ev = arr["mode"] < 15.0
+        own = [min(max(t, e["trigger"]) for e in known if e["start"] - 1 <= t <= e["end"] + 1) for t in arr["t"][ev]]
+        assert np.all(np.abs(arr["release"][ev] - np.array(own) - D.LATENCY_S) <= 1.0)

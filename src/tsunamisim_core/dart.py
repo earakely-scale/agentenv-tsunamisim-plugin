@@ -259,6 +259,24 @@ def event_mode_episodes(rows: Sequence[tuple[float, int, float]]
     return eps, blocks, blocks1
 
 
+def _known_episodes(rows: Sequence[tuple[float, int, float]], known: Sequence[dict[str, float]]
+                    ) -> list[dict[str, Any]]:
+    """``event_mode_episodes``' list from episodes the caller knows. The trigger is the earliest time one of the
+    episode's event-mode samples can come out (the later of its time and the known trigger): the known trigger, or the
+    first sample after a gap that swallowed the back-fill and the burst. An episode with no sample is left out."""
+    bursts = [s for s, _ in _groups(sorted(t for t, tt, _ in rows if tt == 3), BURST_GAP_S)]
+    t3 = {round(t) for t, tt, _ in rows if tt == 3}
+    out = []
+    for k in known:
+        t = [t for t, tt, _ in rows if tt != 1 and k["start"] - 1.0 <= t <= k["end"] + 1.0]
+        if t:
+            trig = min(max(x, k["trigger"]) for x in t)
+            out.append({"start": min(t), "end": max(t), "trigger": trig,
+                        "basis": "15-s burst" if round(trig) in t3 else "1-min run (no 15-s burst)",
+                        "bursts": [b for b in bursts if k["trigger"] - 1.0 <= b <= k["end"] + 1.0]})
+    return sorted(out, key=lambda e: e["trigger"])
+
+
 def build_samples(rows: Sequence[tuple[float, int, float]], origin: float, latency_s: float = LATENCY_S,
                   known_episodes: Sequence[dict[str, float]] | None = None) -> dict[str, Any]:
     """Window cleaned rows to [origin - 3 d, origin + 24 h], attach release times, keep one sample per timestamp.
@@ -266,21 +284,19 @@ def build_samples(rows: Sequence[tuple[float, int, float]], origin: float, laten
     Release times follow the module's release model. Where several modes share a timestamp the sample released
     first is kept (ties: the finer mode). Returns {samples, trigger_utc, trigger_basis, episodes, stats}.
 
-    ``known_episodes`` ([{start, trigger, end}], epoch s; the DART emulator knows them) sets the 1-min release times
-    from the episodes themselves. Without it they are inferred from the rows, and a re-trigger's back-fill that
-    touches the episode before it reads as one run: those minutes would come out live, before the trigger that made
-    the buoy send them. A run whose 15-s burst is missing also takes its trigger (``trigger_utc``) from them, not from
-    the start of its back-fill.
+    ``known_episodes`` ([{start, trigger, end}], epoch s; the DART emulator knows them) replaces the episodes
+    inferred from the rows, which depend on rows that come later: a re-trigger's back-fill that touches the episode
+    before it reads as one run, and a gap makes the rest of an episode a run or a retrieved block of its own. With
+    them, a 1-min sample is released at the later of its time and its episode's trigger, + latency, and the trigger
+    is announced with the first event-mode sample that comes out (``_known_episodes``).
     """
     w0, w1 = origin - WINDOW_BEFORE_S, origin + WINDOW_AFTER_S
     # episodes are found on rows with some margin so a run that starts before the window is seen whole
     margin = 6 * 3600.0
     near = [r for r in rows if w0 - margin <= r[0] <= w1 + margin]
     eps, blocks, blocks1 = event_mode_episodes(near)
-    for e in eps:       # a run whose burst is missing: its trigger is the known one, not the start of its back-fill
-        if e["basis"] != "15-s burst":
-            e["trigger"] = min((max(e["start"], k["trigger"]) for k in known_episodes or ()
-                                if k["start"] - 1.0 <= e["start"] <= k["end"] + 1.0), default=e["trigger"])
+    if known_episodes:
+        eps, blocks, blocks1 = _known_episodes(near, known_episodes), [], []
 
     def release(t: float, tt: int) -> float:
         if tt == 1:
@@ -292,9 +308,9 @@ def build_samples(rows: Sequence[tuple[float, int, float]], origin: float, laten
                 return e + latency_s if e + latency_s <= origin else w1 + latency_s
         if tt == 3:
             return t + latency_s
-        own = [max(t, k["trigger"]) for k in known_episodes or () if k["start"] - 1.0 <= t <= k["end"] + 1.0]
-        if own:
-            return min(own) + latency_s
+        if known_episodes:
+            own = [max(t, k["trigger"]) for k in known_episodes if k["start"] - 1.0 <= t <= k["end"] + 1.0]
+            return min(own, default=t) + latency_s
         for e in eps:
             if e["start"] - 1.0 <= t <= e["end"] + 1.0:
                 if t < e["trigger"]:
@@ -321,9 +337,8 @@ def build_samples(rows: Sequence[tuple[float, int, float]], origin: float, laten
     # trigger: first trigger burst (any, incl. re-triggers inside a run) or first start of a burst-less 1-min run,
     # at or after the origin and within 24 h
     cands = [(b, "15-s burst") for e in eps for b in e["bursts"]]
-    cands += [(e["trigger"], e["basis"]) for e in eps if e["basis"] != "15-s burst"]
-    cands = sorted((c for c in cands if origin <= c[0] <= origin + TRIGGER_SEARCH_S),
-                   key=lambda c: (c[0], c[1] != "15-s burst"))       # a burst at the same time names the trigger
+    cands += [(e["trigger"], e["basis"]) for e in eps if known_episodes or e["basis"] != "15-s burst"]
+    cands = sorted(c for c in cands if origin <= c[0] <= origin + TRIGGER_SEARCH_S)
     trig, basis = cands[0] if cands else (None, None)
     in_mode_at_origin = any(e["start"] < origin <= e["end"] + 60.0 and e["trigger"] < origin for e in eps)
     counts = {"15": 0, "1": 0, "0.25": 0}
