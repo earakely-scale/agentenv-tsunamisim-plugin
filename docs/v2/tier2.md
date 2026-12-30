@@ -1134,9 +1134,17 @@ Tier-2 files built with the corrected DART release model (`dartsim-4`), not the 
 ### The labels' run (fixed 2026-12-30, before any prior or label)
 
 - **Code.** Commit e4d2659f for the priors, the labels and the play (`zoneint`, `integrated.run_episode` as V2's
-  relabel calls it, `v2_tier2_gate.play_episode`). The `dartsim-4` fix (9f7425a8) changes how the DART files are
-  made, not how the oracle reads them. With no seismic term, `integrated.py` at the two commits differs only in a
-  record no table reads, so e4d2659f reads the rebuilt files unchanged.
+  relabel calls it, `v2_tier2_gate.play_episode`).
+- **DART files.** Both tiers' DART files come from `v2-noisefix` 63dbac86. That commit carries d8d1b00a's release
+  model (the emulator's own episodes passed to `build_samples`) and the per-row check. Between e4d2659f and 63dbac86
+  only three files change: `tsunamisim_core/dart.py` (`build_samples`, run only when a file is made),
+  `tsunamisim_v2/dartsim.py` and the season generator. The session and the oracle read each sample's release time
+  from the file, and the code that reads it (`data.py`, `dart.residual`, `oracle.py`, `integrated.py`) is the same
+  at both commits. So e4d2659f labels and plays the rebuilt files unchanged.
+- **Tier 1.** The 104 Tier-1 episodes whose DART files changed (m2r3 19, m3jt2 19, m3ca2 27, m3al2 24, m3pc2 15)
+  get new gauge-only `v2-oracle-0.9.3` labels from the rebuild job, which holds the seasons' seeds and priors. The
+  other 171 keep their labels. Tier 1 is played, and the gate read, only once all 104 are in (coordinator,
+  2026-12-30). The label box plays Tier 2 only.
 - **Seeds**, as `int.from_bytes(sha256(tag)[:8], "big") & (2**63 − 1)` on public tags:
   - zone prior: `v2-tier2-approx-0/zone-prior/<season>`, the same for the five folds of a season;
   - oracle draws: `v2-tier2-approx-0/oracle-int/<season>/<index>`.
