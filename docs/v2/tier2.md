@@ -1208,14 +1208,16 @@ Tier-2 files built with the corrected DART release model (`dartsim-4`), not the 
 - **Budget.** All-in at most $530 (the maintainer, 2026-12-30, was $500), with the last $10 kept in reserve. So the
   run goes on only while its projected all-in at the high end is at most $520. All 275 episodes stay.
 - **Box.** One m7a.16xlarge spot box (64 cores of the same AMD EPYC generation as c7a, 256 GB), under the same role,
-  at most $1.60/h. Its life is set so that the all-in cannot pass $530 even at $1.60/h.
+  at most $1.60/h: spot-82, launched 2026-12-30 23:16Z in us-west-2b with a 29 h life, so the all-in cannot pass
+  $525.51 even at $1.60/h. It found one BLAS thread, fetched and checked the 150 prior files and the one label, and
+  started the measuring wave on 56 workers at 23:24Z.
 - **One BLAS thread.** `scripts/v2_tier2_label.py` (the job, now in the repo) sets the BLAS variables before
   anything loads numpy. The box checks that numpy's OpenBLAS runs one thread before it starts, and every label
   records its worker's count. `tests/test_v2_tier2_label.py` checks the order in the file and the count in a forked
   child of a fresh interpreter.
 - **Memory.** The workers are fitted so that 15 % of memory stays free with every worker at spot-81's measured peak
-  (3.42 GB private, 14.6 GB shared): 57 on a 250 GB box. A new episode starts only while that much stays free. The
-  box stops below 2 GB free.
+  (3.42 GB private, 14.6 GB shared): 56 on spot-82's 246.4 GB. A new episode starts only while that much stays
+  free. The box stops below 2 GB free.
 - **Resume.** The priors and every finished label are fetched from the bucket and checked against their SHA-256.
   Each new label is copied to the bucket as it ends, with its SHA-256, and from there to the laptop.
 - **Recheck.** m3pc2-006 (labelled on spot-81 with 64 BLAS threads) is labelled again with one thread into
@@ -1236,8 +1238,8 @@ Tier-2 files built with the corrected DART release model (`dartsim-4`), not the 
   The run goes on only if the high end's all-in is at most $520 and it ends at least an hour inside the box's life.
   Otherwise the box saves, stops and is reported. The projection is made again at every later episode's end, with
   every finished episode, and the same rule applies.
-- **The measuring wave's own guard.** If no projection has been made 4 h after boot, the box stops: at most $6.50 at
-  $1.60/h with storage.
+- **The measuring wave's own guard.** If no projection has been made 4 h after boot, the box stops: at most $6.51 at
+  $1.60/h with storage and its IPv4 address.
 
 ## Licences and pins
 
