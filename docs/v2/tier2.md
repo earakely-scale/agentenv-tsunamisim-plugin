@@ -1099,6 +1099,38 @@ the pick nor the correlation lag is a clean time shift there. Even in the contro
 and 98 % fall inside −4 to +20. Among the 194 outliers with r ≥ 0.9 the lag's median is +6 min, 57 % fall inside
 −4 to +20, and 1 % agree with their pick within 2 minutes.
 
+### Decision C: every term as pre-registered (coordinator, 2026-12-30, before any prior or label)
+
+A is withdrawn because its check failed, and every term, the gauge shift included, stays as the moment fit gave it.
+The only ground for leaving the pre-registered fit was that the outlying shifts were pick artifacts with small true
+shifts; the check did not show that (26 % of usable lags inside the support against the 90 % required, 42 % without a
+usable lag), so there is no basis for a narrower term. The outliers are mostly gauges where GeoClaw's wave is much
+smaller than Tier 1's (median peak ratio 0.30), which is a real difference between the two wave models. Wide gauge
+timing costs the approximate oracle some information; it does not make it falsely sure.
+
+**A risk named before any label.** With s_tau about 50–54 min the gauge class's shift is cut at ±12 min around
+round(mu_tau), so the approximate oracle's gauge timing is nearly flat over 0 to +24 min (folds 0 and 2) or −1 to
++23 min (folds 1, 3 and 4). That support leaves out shifts below it, which the world gives roughly 7–9 % of the time
+(a rough estimate: the world's own shift, 5 ± 4.4 min, plus GeoClaw's, median +3 min and robust sd 4.45 min, treated
+as normal). If the gate fails, this is a candidate cause to report, not a licence to refit. The gate stays as written;
+a failure stops the work and goes to the coordinator.
+
+**The five input sets, pinned before any prior is built** (`fit.py` on the twin pairs of the other four folds; base
+`v2-disc-3`, SHA-256 `67be74ac…b4eb0`; oracle `v2-oracle-0.9.3`, code e4d2659f):
+
+| Fold (index mod 5) | Discrepancy file version | SHA-256 | Site-term sd | Gauge mu_tau, s_tau (min); support |
+|---|---|---|---|---|
+| 0 | `v2-disc-3+v2-tier2-approx-0-f0` | `d53aa0c64335050bed931d1dc716c79b2de80626de7e24daaeee7bd04afef7e8` | 0.875 | 11.8, 53.6; 0 to +24 |
+| 1 | `v2-disc-3+v2-tier2-approx-0-f1` | `209be995bff2ffa6c3b6bf562dcd1b6667da5b7c027dba25f27dd4376e20cd53` | 0.851 | 11.3, 50.0; −1 to +23 |
+| 2 | `v2-disc-3+v2-tier2-approx-0-f2` | `0f818f363542024724c4291b3a9be3268e3b7016474a5e250519ebb07ac57ee8` | 0.862 | 11.8, 53.5; 0 to +24 |
+| 3 | `v2-disc-3+v2-tier2-approx-0-f3` | `cbcf45b127d3c4b89b3ec728a788f57b6e7032f904da8e1c508e174ea2b24726` | 0.861 | 11.4, 50.3; −1 to +23 |
+| 4 | `v2-disc-3+v2-tier2-approx-0-f4` | `e32e0a2f6efea15a5ef66fdaf0833641037072c388f6ee76ef996a778af01357` | 0.855 | 11.4, 50.5; −1 to +23 |
+
+Each fold's zone prior is built from its own file and site-term sd (`zoneint.build_prior`, M = 32 draws per row and
+zone, as V2's), with a publicly derived seed in place of the catalogue's; the oracle's draws are seeded publicly too
+(coordinator, 2026-12-30: independent seeds, matched seeds would cost more than the money left). The labels read the
+Tier-2 files built with the corrected DART release model (`dartsim-4`), not the first build.
+
 ## Licences and pins
 
 | Item | Licence | Pin |
