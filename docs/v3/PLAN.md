@@ -572,6 +572,9 @@ The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_t
 - **Tier 2 continues** within its $500 limit. The filtered far-DART reading that set off the stop rule (0.692) stays
   on record as a failure. The corrected reading (0.997) was made after seeing it, so a second, independent filter has
   to agree; if it doesn't, the work stops again. Tier 2's DART files are rebuilt with dartsim-4 too.
+  **Limit raised to $530 later the same day (maintainer):** labels ran at more than 1.66 times Tier 1's time, so the
+  first label box was to stop unfinished. One larger machine finishes all 275 episodes, only if a measured
+  projection fits.
 
 - **Release model round approved**, at the suggested budget: Claude Opus 5.6 and GPT-6.1 Terra on the same episodes,
   hard cap $300 for everything in the round, smoke runs and reruns included. It starts after the joined gate, the
