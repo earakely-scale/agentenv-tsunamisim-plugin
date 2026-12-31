@@ -1241,6 +1241,37 @@ Tier-2 files built with the corrected DART release model (`dartsim-4`), not the 
 - **The measuring wave's own guard.** If no projection has been made 4 h after boot, the box stops: at most $6.51 at
   $1.60/h with storage and its IPv4 address.
 
+### The resume box's run (spot-82, ended 2026-12-31 11:21Z)
+
+- **The decision.** At 00:50Z, 1.4 h into the measuring wave, six measuring episodes had ended, m2r3-029 among them.
+  Their ratios were 1.22, 1.40, 1.66, 1.69, 2.11 and 2.18, and nine were still running (lower bounds 0.44 to 1.70).
+  Total over total was 1.66 and the high end 1.95. The high end's all-in was $499.52, against the $520 line, and its
+  end 13.0 h after boot, against a 29 h life. So the run went on. No later projection stopped it.
+- **Labels.** 274 labels were made on the box, plus the one from spot-81, so 275 of 275. None failed. In the bucket:
+  275 timing records and 275 labels, each matching its record's SHA-256. No episode is missing or doubled, and every
+  episode id matches the plan. The 274 records report one BLAS thread each; spot-81's m3pc2-006 has no count (it ran
+  before the pin).
+- **The recheck of m3pc2-006** (one BLAS thread on spot-82, against 64 on spot-81). The files are not byte-identical
+  (spot-81's is 279,970 bytes, the recheck's 279,962). Every array is identical except `p_se`, which differs in 15 of its 198,306 cells, by
+  at most 7.4e-17, where the values are at most 1.2e-16. In `meta_json` only timing fields differ (144 entries, all
+  of them `seconds`, a stage's or a station's `s`, `comcat_s`, `stations_s`, or the zone engine's `*_s`). The
+  spot-81 label stays in place, as fixed before the run.
+- **Ratio, measured.** Over all 275 episodes, timed on spot-82 (274 labels and the recheck), the total is 600.0
+  process-hours against Tier 1's 343.1, so 1.75. By season: m2r3 1.67, m3jt2 2.13, m3ca2 1.85, m3al2 1.39,
+  m3pc2 1.66. Per episode: median 1.59, quartiles 1.30 and 2.02, 5th and 95th percentiles 1.00 and 3.31, range 0.81
+  to 5.85. The measuring wave's 1.66 and high end 1.95 bracket it.
+- **Memory.** The planning figure was spot-81's peak of 3.42 GB a worker. A spot-82 worker reached 10.57 GB, three
+  times that. Available memory never fell below 98.3 GB (40 % of 246.4 GB), so the 15 % held, through the margin and
+  the start rule rather than through the figure.
+- **Play and evidence.** Tier 2 was played on the box from 11:20:31Z: 275 rows, one per episode, 55 a season, no
+  error. Its evidence files (each season's calibration table, its bins and the late p − hit terms) were uploaded by
+  11:21:07Z. They were checked for presence only: no gate number has been read. Tier 1 is played on the laptop once
+  all 104 relabelled twins are in.
+- **Cost.** spot-82 ran 12.13 h for $17.17. All-in $495.50 by the ledger, with the twins' relabel still at its $5
+  cap.
+- **The role.** No Tier-2 box remains under `tsunamisim-t2-spot`; the rebuild job's boxes run under their own role.
+  The role and its instance profile were deleted on 2026-12-31.
+
 ## Licences and pins
 
 | Item | Licence | Pin |
