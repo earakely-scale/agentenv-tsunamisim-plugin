@@ -3692,6 +3692,86 @@ with a61ffa6f's `rowmerge.py` (sha256 `4ec49603…`), in the labelling's order:
 disk, DART files included. Any failure stops the job. Then the three runs start, with the two plumbing checks
 (`ident.py`, 12 rows, and the 6-row run) on `m2r3` 519 beside them, as on world 6.
 
+### World 7: the brute-force runs, the result (2026-12-31): Peru–Chile 500 and 514 pass; Kuril–Kamchatka 519 pending
+
+**The runs.** The code at `644528d0` (`v2-oracle-0.9.3+v3seis-world-7+seis-config-5`), the data `298493e8`, the
+seasons and seis7 tars of 500–519, the selection (`573c23e7…`) and the merge script that `go.json` names, with one
+process per episode and the options fixed above. The runs did not go as planned, and four boxes were used:
+1. **`spot-18`** (c7a.16xlarge, one-time spot, us-west-2b, from 18:03 UTC on 2026-12-30) ran the two plumbing checks
+   and started the three episodes. AWS took it back (no spot capacity) at 23:49 UTC, before any episode ended.
+2. **`spot-19`**, the one relaunch the plan allows (us-west-2a, 23:59 UTC), was taken back after about 25 minutes
+   (00:24 UTC on 2026-12-31), before any result. That was the second reclaim, so the coordinator decided.
+3. **`od-1`.** The maintainer approved one on-demand c7a.16xlarge and raised the check's limit from $25 to $50. The box
+   (us-west-2a, from 02:02 UTC) ran all three episodes, with a maximum life of 730 minutes so that the total could
+   not pass $50. Peru–Chile 500 and 514 finished. Kuril–Kamchatka 519's B was still running after 40,062 s when the
+   timer stopped the box at 14:12 UTC. No extension was approved before then, so 519 has no result from this box.
+4. **`k519-1`.** The maintainer approved Kuril–Kamchatka 519 alone on one on-demand r7a.2xlarge (8 vCPUs, 64 GiB, the
+   same AMD EPYC 9R14 processor) for at most 36 h, and raised the limit to $75. The box (us-west-2a) started at
+   19:03 UTC on 2026-12-31 with the same code, data, seasons, selection, merge script and run command. Only `m2r3` is
+   set up on it.
+
+Each episode runs as one single-threaded process (BLAS on one thread). The pass limit judges each episode by its own
+A and B, so running 519 on a box of its own changes nothing in the limit. It is still a departure from "one
+c7a.16xlarge spot box" above, and it is recorded here. The merge gives the same report on every box: 519's merge log
+(85 files checked against their recorded sha256, no failure) has sha256 `59d20072…` on spot-18 and on od-1, and
+k519-1's is checked against it.
+
+**The plumbing checks** (spot-18, on `m2r3` 519):
+- the row set equal to the first 12 rows against the catalogue's first 12: tables identical (8 of 8), stages
+  identical;
+- the 6-row run of the whole script: both A runs (screening at 2000 and at 3) pass, with a weight difference of
+  4.2e-17, `p` identical, 7 tables of 8 identical (`ess` differs by 8.9e-16) and the truth kept. Its dense check
+  agrees to 8.3e-15.
+
+**The seismic term** of the 150 rows over 1,438 minutes in one call took 1,216.8 s for Peru–Chile 500, 1,193.8 s for
+514 and 2,973.0 s for Kuril–Kamchatka 519 on od-1 (spot-18: 1,214.0 s, 1,202.3 s and 2,995.3 s).
+
+| Episode | B, s | A at 2000, A at 100, s | Rows A keeps at the end of minutes 2–6 | Rows A at 100 screens | max \|W_A − W_B\| | max \|p_A − p_B\| | Tables identical (of 8) | Truth dropped by A | Result |
+|---|---|---|---|---|---|---|---|---|---|
+| Peru–Chile 500 | 18,913 | 424, 423 | 150, 150, 150, 110, 1 | 109 (minute 5) | 1.7e-18 | 0 | 8 | never | **pass** |
+| Peru–Chile 514 (clipped) | 33,430 | 1,312, 1,309 | 150, 150, 150, 100, 1 | none | 8.7e-18 | 0 | 6 (`p_se` differs by 3.9e-16, `ess` by 2.8e-14) | never | **pass** |
+| Kuril–Kamchatka 519 (clipped) | pending (over 40,062 on od-1) | pending | pending | pending | pending | pending | pending | pending | **pending** |
+
+Both A runs give the same figures in both Peru–Chile episodes. The tables that differ are ones the limit does not
+judge, at rounding level.
+
+**The rows B keeps alive** (rows with weight above 1e-6, and the effective sample size), at minutes 2 to 6:
+
+| Episode | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|
+| Peru–Chile 500 | 150 (150) | 112 (110.0) | 110 (110.0) | 110 (110.0) | 1 |
+| Peru–Chile 514 | 150 (150) | 100 (99.6) | 100 (99.4) | 95 (81.7) | 1 |
+
+**The dense check** (reported, not judged) used two rows per episode: the best row at minute 3 under B, then one row at
+random. At minutes 2, 3, 4 and 6:
+- **Peru–Chile 500** (rows 8,179 and 8,663): at most 4.8e-6 nats, 2.9e-12 relative;
+- **Peru–Chile 514** (rows 10,269 and 9,714): at most 0.0054 nats, 3.1e-11 relative.
+
+The −inf entries match in both.
+
+**What it means so far.**
+- In both Peru–Chile episodes, pruning drops only rows that B also gives no weight. The weights agree to within
+  1e-17, and `p` is identical.
+- **Only Peru–Chile 500 has exercised the screening step so far.** A stage's rows are screened only when more than
+  `--screen-min` rows are left (`integrated.py`: `U.size > SCREEN_MIN_ROWS`). In 500, 110 rows were left at minute 5,
+  and the run at 100 screened 109 of them. In 514, exactly 100 were left, so the run at 100 screened none and repeated
+  the run at 2000. On world 6, all three episodes screened.
+- **Peru–Chile 514** keeps 95 to 100 rows alive through minute 5, and all but one go at minute 6.
+
+**Money.** The two spot boxes cost about $8.3 together and od-1 $40.57 (12.18 h at $3.33/h with its disk), so $48.87
+so far. k519-1 costs $0.66/h with its disk; at its 36 h maximum life that is $23.64, which keeps the check under $75.
+The cost counts in the labelling job's $740.
+
+**Hashes** (first 8 hex): od-1's Peru–Chile 500 result `5a1e3e2c` (log `28e570db`), Peru–Chile 514 result
+`2d0a7082` (log `f8a32158`); spot-18's plumbing log `fc8c8cfe` and 6-row run `a8c2ac6f`. Each od-1 file matched the
+box's own sha256 through its progress archive, whose sha256 matched the bucket's record.
+
+**Pending.** Kuril–Kamchatka 519 on k519-1: its row in the tables above, its hashes and the verdict over the three
+episodes. The check passes only if 519 passes too.
+
+**Limits.** As on world 6, A and B share `StationInt` and the seismic likelihood. So these runs cannot see the gauges'
+eps quadrature or the rounding to whole counts; check C and the V2-fix stream's dense-integral test cover those.
+
 ## Option A: unmodelled stations served as no data (desk `v3-desk-5`; approved 2026-12-28)
 
 **What.** The stores reach from about 5 to 90 degrees. A station nearer to every unit or farther from every unit
