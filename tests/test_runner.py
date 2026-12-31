@@ -245,7 +245,7 @@ def test_context_policy_keeps_last_turns_and_summarises_older(tmp_path):
     late = client.payloads[-1]["messages"]
     assert late[0]["role"] == "system"
     summaries = [m for m in late if m["role"] == "assistant" and "summarised by the harness" in (m["content"] or "")]
-    assert len(summaries) == log["n_turns"] - R.KEEP_TURNS
+    assert len(summaries) == R.n_summarised(log["n_turns"]) > 0
     assert "Products I issued" in summaries[0]["content"] and '"ZA": 2' in summaries[0]["content"]
     assert "My last note: Warning ZA." in summaries[0]["content"]
     assert sum(1 for m in late if m["role"] == "user") == log["n_turns"]   # one digest per turn
@@ -484,8 +484,8 @@ def test_cache_marks_for_claude_models_only(tmp_path):
     assert log["harness"]["cache_marks"] is True
     late = client.payloads[-1]["messages"]
     marked = [i for i, m in enumerate(late) if isinstance(m["content"], list)]
-    n_old = log["n_turns"] - R.KEEP_TURNS
-    assert marked == [0, 2 * n_old, len(late) - 1]
+    n_old = R.n_summarised(log["n_turns"])
+    assert n_old > 0 and marked == [0, 2 * n_old, len(late) - 1]
     assert late[0]["content"][0]["cache_control"] == {"type": "ephemeral"}
     _, _, client = run_fake(tmp_path, scripted_agent, tag="g", max_turns=3)
     assert not any(isinstance(m["content"], list) for p in client.payloads for m in p["messages"])

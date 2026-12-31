@@ -6,9 +6,10 @@ plays a v3s1 episode that touches all six desk tools (a W-phase run that fails i
   short; the long ones are in the episode's side file, once each, written deterministically;
 - the stored texts are in the shown clock and hold no internal time, nothing of the true source, no key and no
   internal error text (that stays in the run's own log);
-- nothing else changes: the same scripted session gives the same transcript (every request sent to the model), the
-  same log apart from the new keys, and the same score as the runner before runner-3 (its file at c5693ce3, read
-  from git; skipped where the history is not there). No network."""
+- nothing else changes: with runner-3's trimming (TRIM_EVERY 1; runner-4 changed only the context's trimming), the
+  same scripted session gives the same transcript (every request sent to the model), the same log apart from the new
+  keys, and the same score as the runner before runner-3 (its file at c5693ce3, read from git; skipped where the
+  history is not there). No network."""
 
 from __future__ import annotations
 
@@ -117,7 +118,7 @@ def played(tmp_path, monkeypatch):
 
 def test_every_desk_answer_is_kept_as_the_agent_received_it(played):
     row, log, client, out = played
-    assert log["harness"]["version"] == "runner-3" and row["error"] is None
+    assert log["harness"]["version"] == "runner-4" and row["error"] is None
     rows = [c for t in log["turns"] for c in t["calls"] if c["name"] in DK.TOOLS]
     assert [c["name"] for c in rows] == ["list_seismic_stations", "get_seismogram", "get_seismogram", "pick_p",
                                          "predicted_arrivals", "mwp", "wphase", "wphase", "get_seismogram",
@@ -163,9 +164,10 @@ def test_the_kept_answers_leak_nothing(played):
     assert SECRET not in L.public_log_bytes(json.dumps(log).encode()).decode()
 
 
-def test_nothing_changes_but_the_record(tmp_path, monkeypatch, played):
+def test_nothing_changes_but_the_record(tmp_path, monkeypatch):
     """The runner before runner-3 on the same scripted session: the same requests to the model, word for word, the
-    same log apart from the kept answers and the version, the same score and result row."""
+    same log apart from the kept answers, the version and the trimming key, the same score and result row (this
+    runner with runner-3's trimming, TRIM_EVERY 1)."""
     try:
         src = subprocess.run(["git", "-C", str(REPO), "show", f"{OLD_RUNNER}:scripts/run_episode.py"],
                              capture_output=True, text=True, check=True).stdout
@@ -179,7 +181,8 @@ def test_nothing_changes_but_the_record(tmp_path, monkeypatch, played):
     OLD = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(OLD)
     assert OLD.HARNESS_VERSION == "runner-2"
-    row_new, log_new, client_new, _ = played
+    monkeypatch.setattr(TR.R, "TRIM_EVERY", 1)
+    row_new, log_new, client_new, _ = _run(TR.R, tmp_path, monkeypatch, "new")
     row_old, log_old, client_old, out_old = _run(OLD, tmp_path, monkeypatch, "old")
     assert client_new.payloads == client_old.payloads and len(client_new.payloads) >= 3        # the transcript
     assert log_new["score"] == log_old["score"] and log_new["levels_timeline"] == log_old["levels_timeline"]
@@ -188,6 +191,7 @@ def test_nothing_changes_but_the_record(tmp_path, monkeypatch, played):
         for c in t["calls"]:
             c.pop("shown", None)
     strip["harness"].pop("shown")
+    assert strip["harness"].pop("trim_every") == 1
     strip["harness"]["version"] = "runner-2"
     for x in (strip, log_old, row_new, row_old):        # wall-clock time, the only field that is not deterministic
         x["usage"].pop("api_s")

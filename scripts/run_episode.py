@@ -15,10 +15,13 @@ Credentials are read in process and never printed or logged: the key from $TSUNA
 (--ssm-param with --aws-profile / --aws-region). A local server (--base-url http://localhost...) needs no key. Every
 error text that reaches a log or the terminal goes through redact(), which removes the key and anything key-shaped.
 
-Context policy (deterministic): the system prompt plus the messages of the last 6 turns, where tool outputs from before
-the last 2 turns that are longer than 600 characters become a one-line stub (call the tool again for current data); each
-older turn is reduced to its wake-up digest and one harness line with the products issued in it and the model's last
-note (300 chars). Anthropic models get prompt-caching marks (--cache-control). A reply with no tool call ends the turn
+Context policy (deterministic, runner-4): the context is trimmed when the 1st, 4th, 7th, ... turn starts (every 3
+turns) and only grows in between. At a trim it is the system prompt plus the messages of the last 6 turns, where tool
+outputs from before the last 2 turns that are longer than 600 characters become a one-line stub (call the tool again for
+current data), except an accepted product's output, which is never cleared; each older turn is reduced to its wake-up
+digest and one harness line with the products issued in it and the model's last note (300 chars). Between trims the
+newer turns follow in full, so the prompt's prefix stays the same and is read from the provider's cache. Runner-3
+trimmed at every turn (TRIM_EVERY 1). Anthropic models get prompt-caching marks (--cache-control). A reply with no tool call ends the turn
 (noted in the next wake-up message); --nudges N first asks the model to continue N times. Caps: 120 turns per episode
 and a tool budget of 1000 calls, past which only issue_product runs, with a hard stop (end reason tool_cap) at 5000
 calls, out of reach under the turn caps (the session enforces all three), and exactly 40 tool calls per turn (later calls in the same reply are not run,
@@ -85,11 +88,14 @@ from tsunamisim_core.session import Session
 from tsunamisim_core.tools import call_tool, tool_specs
 from tsunamisim_v2 import present as PRES
 
-HARNESS_VERSION = "runner-3"    # 3: a v3s1 log keeps every seismic desk answer as the agent received it (shown)
+HARNESS_VERSION = "runner-4"    # 4: the context is trimmed every TRIM_EVERY turns and grows in between; an accepted
+#                                 product's output is never cleared. 3: a v3s1 log keeps every seismic desk answer as
+#                                 the agent received it (shown)
 USER_AGENT = "TsunamiSimEnv-build/0.1 (+https://github.com/earakely-scale/agentenv-tsunamisim-plugin)"
 KEEP_TURNS = 6
 FULL_TURNS = 2
 STUB_CHARS = 600
+TRIM_EVERY = 3  # runner-4 (2026-12-31): trimmed when turn 1, 4, 7, ... starts; runner-3 trimmed at every turn (1)
 MAX_CALLS_PER_TURN = 40
 MAX_NUDGES = 0  # default --nudges: a reply with no tool call ends the turn (docs/desk-v1.md)
 NOTE_CHARS = 2000
@@ -317,8 +323,9 @@ def _text(content) -> str:
 
 
 def _stub(m: dict, turn: int, present=None) -> dict:
-    """A tool message whose output is older than FULL_TURNS turns: long outputs become a short pointer."""
-    if len(m["content"]) <= STUB_CHARS:
+    """A tool message whose output is older than FULL_TURNS turns: long outputs become a short pointer, except an
+    accepted product's output (``_product``), which stays as it was sent."""
+    if len(m["content"]) <= STUB_CHARS or m.get("_product"):
         return {"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]}
     name = m.get("_name", "tool")
     if present is not None:
@@ -328,12 +335,37 @@ def _stub(m: dict, turn: int, present=None) -> dict:
                                               "from the context to save space; call the tool again for current data"})}
 
 
+def trim_point(n_turns: int, every: int | None = None) -> int:
+    """The number of turns the context had at its last trim: trims happen when turn 1, 1 + every, 1 + 2 every, ...
+    starts (every: TRIM_EVERY when None; 1 trims at every turn, runner-3)."""
+    every = TRIM_EVERY if every is None else every
+    return n_turns - (n_turns - 1) % every if n_turns > 0 else 0
+
+
+def n_summarised(n_turns: int, keep: int = KEEP_TURNS, every: int | None = None) -> int:
+    """How many turns the context of `n_turns` turns shows as summaries (its cache mark sits after the last one)."""
+    return max(0, trim_point(n_turns, every) - keep)
+
+
 def context(system: str, turns: list[dict], keep: int = KEEP_TURNS, full: int = FULL_TURNS,
-            present=None) -> list[dict]:
-    """System prompt; turns older than `keep` reduced to their digest + one harness summary line; the last `keep`
-    turns with every message, where tool outputs older than the last `full` turns are cut to a stub if long.
-    `present` (a V2 episode's tsunamisim_v2.present.Presenter): an older turn is its page message with the console's
-    log of the products issued (user) and the agent's own last note (assistant), and the stub is a console line."""
+            present=None, every: int | None = None) -> list[dict]:
+    """The context at the last trim (``trim_point``), then every later turn's messages in full, so that between trims
+    a request only adds messages to the previous one. At a trim: system prompt; turns older than `keep` reduced to
+    their digest + one harness summary line; the last `keep` turns with every message, where tool outputs older than
+    the last `full` turns are cut to a stub if long (not an accepted product's). `present` (a V2 episode's
+    tsunamisim_v2.present.Presenter): an older turn is its page message with the console's log of the products issued
+    (user) and the agent's own last note (assistant), and the stub is a console line. `every` (TRIM_EVERY when None) 1
+    is runner-3's policy."""
+    n0 = trim_point(len(turns), every)
+    msgs = _trimmed(system, turns[:n0], keep, full, present)
+    for t in turns[n0:]:
+        for m in t["messages"]:
+            msgs.append({"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]}
+                        if m["role"] == "tool" else m)
+    return msgs
+
+
+def _trimmed(system: str, turns: list[dict], keep: int, full: int, present) -> list[dict]:
     msgs = [{"role": "system", "content": system}]
     old = turns[:-keep] if len(turns) > keep else []
     for t in old:
@@ -599,7 +631,7 @@ class ModelDriver:
                         break
                     step += 1
                     msgs = context(system, turns, present=pres)
-                    n_old = max(0, len(turns) - KEEP_TURNS)
+                    n_old = n_summarised(len(turns))
                     msg, fr = self.chat(msgs, usage, marks=(0, 2 * n_old, -1), tools=tools)
                     text = _text(msg.get("content")).strip()
                     tcs = self._tool_calls(msg, seen, w["turn"], step)
@@ -646,8 +678,10 @@ class ModelDriver:
                         content = tool_text(out)
                         if kept is not None:
                             shown[kept] = content            # the very string sent, in the shown clock, uncut
-                        cur["messages"].append({"role": "tool", "tool_call_id": tc["id"], "_name": tc["function"]["name"],
-                                                "content": content})
+                        tm = {"role": "tool", "tool_call_id": tc["id"], "_name": tc["function"]["name"], "content": content}
+                        if out.get("accepted"):
+                            tm["_product"] = True            # never cleared from the context
+                        cur["messages"].append(tm)
                     if not ended and not s.done and n_calls >= MAX_CALLS_PER_TURN:
                         note["forced_end_turn"] = True
                         call_tool(s, "end_turn", {})
@@ -682,7 +716,7 @@ class ModelDriver:
             out["usage"] = usage
             return out
         msgs = context(system, turns, present=pres) + [{"role": "user", "content": PRES.AWARENESS_QUESTION}]
-        marks = (0, 2 * max(0, len(turns) - KEEP_TURNS), -1)
+        marks = (0, 2 * n_summarised(len(turns)), -1)
         try:
             try:
                 msg, fr = self.chat(msgs, usage, marks=marks, tools=[])
@@ -809,7 +843,7 @@ def run_one(event_id: str, a, out: Path, tag: str, driver: ModelDriver | None) -
         world = episode_world(a, event_id)
         extra["harness"] = {"version": HARNESS_VERSION, "prompt_version": PROMPT_VERSIONS[world], "world": world,
                             "events_sha256": events_sha256(a.data_root), "keep_turns": KEEP_TURNS,
-                            "full_turns": FULL_TURNS, "stub_chars": STUB_CHARS, "nudges": driver.nudges,
+                            "full_turns": FULL_TURNS, "stub_chars": STUB_CHARS, "trim_every": TRIM_EVERY, "nudges": driver.nudges,
                             "cache_marks": driver.cache_marks,
                             "max_calls_per_turn": MAX_CALLS_PER_TURN, "params_sent": driver.sent_params,
                             "params_dropped": list(driver.dropped), "echo_provider_fields": driver.echo}

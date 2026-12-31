@@ -34,11 +34,11 @@ No SDK is needed: the client is standard-library `urllib` (an OpenAI-SDK-style c
 - `runs/<run>/episodes/<event_id>.<tag>.json`: the episode log (`docs/desk-v1.md`), written to a temporary file and
   renamed, so a killed run never leaves a half-written log. Model episodes add `usage`, `error`, `reasoning_effort`
   and `harness` (`version`, `prompt_version`, `world`, `events_sha256`, `keep_turns`, `full_turns`, `stub_chars`,
-  `nudges`, `cache_marks`, `max_calls_per_turn`, `params_sent`, `params_dropped`, `echo_provider_fields`; for a V2
+  `trim_every`, `nudges`, `cache_marks`, `max_calls_per_turn`, `params_sent`, `params_dropped`, `echo_provider_fields`; for a V2
   episode also `present`, and `awareness_probe: true` with `--awareness-probe`, "V2 seasons" below). Each turn's
   `agent` block holds the model's text (`text`) and flags: `implicit_end_turn`, `forced_end_turn`, `nudges`,
   `length_stops`. With `--awareness-probe` the log also has `awareness_probe`.
-- **The seismic desk's answers as received** (world v3s1, harness `runner-3`). Each desk call row (the six tools)
+- **The seismic desk's answers as received** (world v3s1, harness `runner-3` and later). Each desk call row (the six tools)
   adds `shown: {sha256, bytes, text?}`: the exact tool message the model was sent (`tsunamisim_core.logs.tool_text`
   of the presented output, in the shown clock), uncut. A text of at most 4 kB stays in the row; a longer one is in
   `runs/<run>/episodes/<event_id>.<tag>.shown.json.gz` (`tsunamisim-shown/1`: `texts` by sha256, each distinct text
@@ -183,7 +183,8 @@ agentenv-tsunamisim-plugin)`. Pass the key only on the command line of one comma
 
 ## Context policy
 
-Deterministic, the same for every model:
+Deterministic, the same for every model. The context is trimmed when turn 1, 4, 7, ... starts (every 3 turns,
+`TRIM_EVERY`, harness `trim_every`; `runner-4`). A trim builds it as follows:
 
 1. The system prompt (`tsunamisim_core.prompt.system_prompt(..., max_calls_per_turn=40, context_note=True)`).
 2. Each turn older than the last 6 becomes two messages: its wake-up digest, and one assistant line written by the
@@ -192,7 +193,16 @@ Deterministic, the same for every model:
    assessment and plan for this reason.
 3. The last 6 turns with every message, except that tool outputs from before the last 2 turns that are longer than
    600 characters are replaced by a stub (`{"omitted": "forecast output from turn N (8279 chars) dropped from the
-   context to save space; call the tool again for current data"}`).
+   context to save space; call the tool again for current data"}`). The output of a product the desk accepted is
+   never stubbed.
+
+The two turns after a trim get the trim's context with the turns since then appended in full, every message as sent.
+So each turn is shown at least as fully as if it had been trimmed itself (the same at turns 1, 4, 7, ..., more of the
+recent outputs in between), and between two trims the prompt only grows, which the prompt cache reads (below).
+`runner-3` and earlier trimmed before every turn (`trim_every` 1; logs before `runner-4` do not record it): the trim
+moved by one turn each time, so everything after the summaries was written to the cache again at every turn. Offline,
+on the four V3 audit episodes, trimming every 3 turns is predicted to cut Opus 5.6's cost per episode by about 23 %
+([`v3/model-runs.md`](v3/model-runs.md), "The context policy"); `tests/test_runner_trim.py` checks the rest.
 
 Offline replay of the Iquique pilot episode (its tool calls re-run through a fresh session) puts the summed context
 of this policy at 52% of keeping all 6 recent turns in full (29.9M vs 57.5M characters over the episode); stubbing the
@@ -202,8 +212,8 @@ left (`list_gauges` 11.6 KB, `forecast` 8 KB, `get_gauge` with long windows).
 Prompt caching: OpenAI-family and Gemini models cache prefixes automatically (the terra pilot read 72-73% of prompt
 tokens from cache). Anthropic models need explicit marks: with `--cache-control auto` (default; `on`/`off` to force)
 and a model name containing `claude` or `anthropic`, the runner puts `cache_control: {"type": "ephemeral"}` on the
-system prompt, the last summary line and the last message of every call (3 of Anthropic's 4 breakpoints). Without them
-a Claude smoke run read 0 of 770K prompt tokens from cache; with them a probe read 12.0K of 12.4K on the third call.
+system prompt, the last summary line (of the last trim) and the last message of every call (3 of Anthropic's 4
+breakpoints). Without them a Claude smoke run read 0 of 770K prompt tokens from cache; with them a probe read 12.0K of 12.4K on the third call.
 
 ## Resume and parallel runs
 
@@ -226,8 +236,8 @@ a Claude smoke run read 0 of 770K prompt tokens from cache; with them a probe re
   from its next model call on. The day runs out with the products it issued (end_turn after end_turn, the agent not
   called), so the episode ends at the horizon or a session cap with no error and is scored as it stood. The log
   records `harness.budget_stop` (`{turn, model_calls}`) and the awareness probe is not asked ("not asked: budget
-  stop"). The harness version stays `runner-3`: a log differs only when the stop fires, and then says so
-  (`tests/test_runner.py::test_budget_stop_runs_out_the_day_without_the_agent_and_scores_it`).
+  stop"). The stop did not change the harness version (then `runner-3`): a log differs only when it fires, and then
+  says so (`tests/test_runner.py::test_budget_stop_runs_out_the_day_without_the_agent_and_scores_it`).
 
 ## V2 seasons
 

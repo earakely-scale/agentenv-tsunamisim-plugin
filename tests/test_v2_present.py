@@ -190,11 +190,17 @@ def _v1_fingerprint(tmp_path) -> dict:
                            aws_region=None, nudges=1, cache_control="on")
     (tmp_path / "episodes").mkdir()
     c = Client(_v1_agent)
-    row = R.run_one(EID, a, tmp_path, "fp", R.ModelDriver(a, client=c))
+    every, R.TRIM_EVERY = R.TRIM_EVERY, 1          # runner-3's context policy: trimmed at every turn
+    try:
+        row = R.run_one(EID, a, tmp_path, "fp", R.ModelDriver(a, client=c))
+    finally:
+        R.TRIM_EVERY = every
     log = json.loads((tmp_path / row["log"]).read_text())
     log["usage"].pop("api_s")
-    # runner-3 changed only v3s1 logs (the desk's answers kept as received): a V1 log is main's but for the version
-    assert log["harness"]["version"] == R.HARNESS_VERSION == "runner-3" and "shown" not in log["harness"]
+    # runner-3 changed only v3s1 logs (the desk's answers kept as received), runner-4 only the context's trimming (and
+    # it never clears an accepted product): with runner-3's trimming a V1 log is main's but for the version and the key
+    assert log["harness"]["version"] == R.HARNESS_VERSION == "runner-4" and "shown" not in log["harness"]
+    assert log["harness"].pop("trim_every") == 1
     log["harness"]["version"] = "runner-2"
     row.pop("wall_s")
     row["usage"].pop("api_s")
@@ -789,7 +795,7 @@ def test_older_pages_and_long_outputs_read_like_a_console_log(presented):
     own = {" ".join(x.split()) for t in presented["log"]["turns"] for x in (t.get("agent") or {}).get("text", [])}
     msgs = c.payloads[-1]["messages"]
     old = [i for i, m in enumerate(msgs) if m["role"] == "user" and "\nConsole log: " in text_of(m)]
-    assert len(old) == presented["log"]["n_turns"] - R.KEEP_TURNS
+    assert len(old) == R.n_summarised(presented["log"]["n_turns"]) > 0
     for i in old:
         nxt = msgs[i + 1]
         assert nxt["role"] == "assistant" and not nxt.get("tool_calls")

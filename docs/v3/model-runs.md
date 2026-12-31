@@ -7,7 +7,8 @@ script `scripts/v3_model_round.py`, its tests `tests/test_v3_model_round.py`; th
 ## The design
 
 The release round, approved by the maintainer on 2026-12-30: Claude Opus 5.6 (`anthropic/claude-opus-5-6`) and GPT-6.1
-Terra (`gpt-6.1-terra`), reasoning effort high, one run per model and episode, played by `runner-3`.
+Terra (`gpt-6.1-terra`), reasoning effort high, one run per model and episode, played by `runner-4` (below, "The
+context policy").
 
 - **Paired.** Every model plays the same episode, one after the other, before the next episode starts. Stopping early
   therefore still leaves complete pairs. An episode that some model did not finish is in no comparison.
@@ -19,8 +20,8 @@ Terra (`gpt-6.1-terra`), reasoning effort high, one run per model and episode, p
   the $300 the episode gets SIGTERM: it stops at its next model call and the round ends. Past $40 for one episode it
   gets SIGUSR1, the runner's budget stop: the agent is not called again, the day runs out with the products it issued,
   and the episode is finished and scored as it stood (the log's `harness.budget_stop` says at which turn and model
-  call; `docs/runner.md`, Outputs). The budget stop leaves the runner's version at `runner-3` (the coordinator's
-  decision, 2026-12-30): it changes a log only when it fires, and then says so.
+  call; `docs/runner.md`, Outputs). The budget stop did not change the runner's version (then `runner-3`; the
+  coordinator's decision, 2026-12-30): it changes a log only when it fires, and then says so.
 - **What the cap cannot see.** An endpoint does not report the tokens of failed requests, and a single turn can cost
   more than the $1.50 margin. Set a spending limit of $300 on the key as well: that is the real guarantee.
 - **The ledger.** `runs/rounds/r1/ledger.jsonl` holds one line when an attempt starts (at its reserve) and one when it
@@ -39,6 +40,55 @@ Terra (`gpt-6.1-terra`), reasoning effort high, one run per model and episode, p
   times and the forecast tool. **No seismograms and no seismic desk.** PTWC had its own seismic analysis on the day; the
   agent has only the solutions others published. No awareness probe: the prompt says the event is real.
 
+## The context policy (`runner-4`)
+
+The round is played by `runner-4` (adopted 2026-12-31, before any of the round is played). It trims the context when
+turn 1, 4, 7, ... starts and appends the turns in between in full (`docs/runner.md`, Context policy); `runner-3`
+trimmed it before every turn. A trim gives what it gave before: the system prompt, one summary line per turn older
+than the last 6, and the last 6 turns in full except that long tool outputs from before the last 2 turns become a
+stub. The prompts' note on the context (older turns or pages are kept only as their wake-up or page message, the
+products issued and the last note; long outputs from earlier ones are dropped) stays true, so neither prompt changes
+(p7-v3s1, p5).
+
+- **What the model sees.** Every turn is shown at least as fully as under `runner-3`: the same context at turns 1,
+  4, 7, ..., and more of the recent turns' outputs at the two turns in between. The output of a product the desk
+  accepted is never cleared (`runner-3` would have stubbed one longer than 600 characters; no product output in the
+  audit logs is longer than 464). No new wording, and the same session gives the same requests
+  (`tests/test_runner_trim.py`).
+- **Why.** Under `runner-3` the trim moved by one turn before every turn (one more turn summarised, one more turn's
+  long outputs stubbed), so everything after the summaries, the last 6 turns, was written to the prompt cache again
+  at every turn: about 2.05M cache-write tokens per audit episode against 5.39M read. Between two trims `runner-4`'s
+  prompt only grows, so the cache reads all of it but the new messages.
+- **What it saves: a prediction.** The four Opus 5.6 audit episodes on V3 rebuilt offline under each policy, request
+  by request from their own tool outputs. Tokens are counted with o200k plus a term for digits, fitted per log;
+  fitted on one log, it predicts the other three within 2.4 % in prompt tokens and 4.3 % in cache writes. Means per
+  episode at Opus 5.6's prices, without the awareness probe:
+
+  | Trim | Cost | Change | Largest prompt |
+  |---|---:|---:|---:|
+  | before every turn (`runner-3`) | $12.96 | | 115K |
+  | every 2 turns | $10.81 | −17 % | |
+  | every 3 turns (`runner-4`) | $10.04 | −23 % | 152K |
+  | every 4 turns | $9.92 | −23 % | 168K |
+  | every 6 turns | $9.97 | −23 % | |
+  | every 8 turns | $10.26 | −21 % | |
+  | never (the whole day in full) | $26.45 | +104 % | 1.05M |
+
+  Over other fits and token counts every 3 turns saves 22.2-23.3 % and every 4 turns 22.1-25.3 %. On the real track
+  (29 V1-era Opus 5.5 logs rebuilt the same way) every 3 turns saves 21.3 % and every 4 turns 23.6 %. GPT-6.1 Terra
+  caches prefixes itself and misses some: a miss share of 0.088 fits its 29 V1-era logs (their cached total within
+  0.4 %). With those misses every 3 turns saves about 6 % of Terra's input cost, every 4 turns about 3 %, and every 6
+  turns costs 8 % more; its output, about a sixth of its cost, does not change.
+- **The bar it misses.** The coordinator's rule of thumb asked a change like this to save at least 25 %. Every 3
+  turns saves about 23 %, so it misses the bar. It was adopted anyway (the coordinator's decision, 2026-12-31): it
+  takes the 50-task eval set on Opus 5.6 from about $499 to about $387 ("The held-out eval set"), clear of the
+  maintainer's $500 limit. Every 3 turns rather than 4: nearly the same saving on Opus, a better one on Terra, and
+  less extra history in the prompt (a largest prompt of 152K against 168K).
+- **The audit episodes ran on the older policy.** The four audit episodes were played by `runner-2`, which trimmed
+  before every turn as `runner-3` did (6 turns kept, 2 in full). Every cost below that comes from them, and the real
+  track's from V1-era runs, is a prediction for `runner-4` until the smoke pairs measure it (The smoke check, steps 1
+  and 6).
+
 ## What it costs
 
 Prices read 2026-12-30, USD per million tokens (input, cached, cache write, output): Claude Opus 5.6 $4 / $0.20 / $5 /
@@ -47,24 +97,29 @@ V2 prompt was under 100k). Check them on the day.
 
 | Per episode | Claude Opus 5.6 | GPT-6.1 Terra | Basis |
 |---|---:|---:|---|
-| Simulated, mean | $13.10 | $7.66-9.93 (plan $8.80) | Opus: the 4 audit episodes on V3 (Kuril-Kamchatka, desk-4, with the probe; $12.65-13.59). Terra: those tokens times the two models' token ratios on V2 (simulated, n 7) or on the real track (n 67) |
-| Simulated, 90th percentile | about $21 | about $12.6 | V2's spread for each model (90th percentile 1.60 and 1.27 times the mean) |
-| Real eval event, mean (19 events) | $3.05 (plan $4.87) | $2.13 (plan $2.34) | V1-era runs (`claude-v1c*`, `terra-v1c*`, 3 runs each, prompt p5) at today's prices. Plan: times 1.6 for Opus (how 5.6 spends against 5.5 is not measured on this track; Opus 5.6 on V3 spent 1.6-1.8 times Opus 5.5 on V2, desk included) and 1.1 for Terra |
-| Real eval event, 90th percentile | $9.69 (max $14.45, Kamchatka 2025) | $4.67 (max $5.93) | the same runs |
+| Simulated, mean | $13.10 (plan $10.15) | $7.66-9.93 (plan $8.36) | Opus: the 4 audit episodes on V3 (Kuril-Kamchatka, desk-4, with the probe; $12.65-13.59; `runner-2`). Terra: those tokens times the two models' token ratios on V2 (simulated, n 7) or on the real track (n 67), $8.80 in the middle. Plan: times `runner-4`'s predicted saving, 0.775 for Opus and 0.95 for Terra |
+| Simulated, 90th percentile | about $21 (`runner-4` about $16) | about $12.6 (about $12.0) | V2's spread for each model (90th percentile 1.60 and 1.27 times the mean) |
+| Real eval event, mean (19 events) | $3.05 (plan $3.83) | $2.13 (plan $2.22) | V1-era runs (`claude-v1c*`, `terra-v1c*`, 3 runs each, prompt p5) at today's prices. Plan: times 1.6 for Opus (how 5.6 spends against 5.5 is not measured on this track; Opus 5.6 on V3 spent 1.6-1.8 times Opus 5.5 on V2, desk included) and 1.1 for Terra, then `runner-4`'s predicted saving on the real track, 0.787 for Opus and 0.95 for Terra |
+| Real eval event, 90th percentile | $9.69 (max $14.45, Kamchatka 2025) | $4.67 (max $5.93) | the same runs, before the factors |
 
-The 19 eval events cost $57.88 (Opus) and $40.42 (Terra) at the V1-era tokens, $92.6 and $44.5 with the plan's factors.
-The dev smoke event (Haida Gwaii 2012) cost $3.57 and $2.78.
+The 19 eval events cost $57.88 (Opus) and $40.42 (Terra) at the V1-era tokens; with the plan's factors $72.8 and
+$42.2 (before the saving: $92.6 and $44.5). The dev smoke event (Haida Gwaii 2012) cost $3.57 and $2.78.
 
-**What fits.** $255 less the real events (the dev smoke event and the 19 eval events, $105 at the V1-era tokens, $146
-with the factors) leaves $109-150: 4 to 6 simulated pairs at $21.90 a pair, the smoke's included. `plan` expects 5 at
-the factors: the smoke's and one per other region, with the quiet pair the first to go. The useful size for the
+**What fits.** $255 less the real events (the dev smoke event and the 19 eval events, $105 at the V1-era tokens, $121
+with the factors) leaves $134: 7 simulated pairs at $18.51 a pair, the smoke's included (5 before the saving), which
+is what `plan` expects. The start rule keeps fewer: a pair starts only if both models' reserves (1.5 times each
+model's dearest episode so far, any track) fit under $255, and Opus's dearest real event (Kamchatka 2025, about $18
+with the factors) makes its reserve about $27, Terra's stays $15.50 (`tokens_seen`). At the plan's costs the round
+then stops after 5 simulated pairs, the smoke's and one per other region, the quiet pair the first to go (3 before
+the saving); 7 if Opus 5.6 spends like Opus 5.5 on the real track. `tokens_seen` stays the `runner-2` audit
+episode's, so the reserves err high until the round has measured its own episodes. The useful size for the
 simulated comparison does not fit: a 95 % interval of ±0.10 on the difference of the two models' mean scores needs 15,
 27 or 45 main-set pairs (a paired standard deviation of 0.18, as V2's six pairs, 0.25 or 0.33), $330-990 for the
 simulated pairs alone and $380-1,140 with the 15 %. The round is not stretched to reach it.
 
 **What the round can say.** On 5 main-set pairs (t, 4 degrees of freedom) a model's mean score is known to ±0.20 (a
 standard deviation of 0.16, V2's Opus) to ±0.31 (0.25), and the difference of the two to ±0.22 (0.18) to ±0.41 (0.33);
-on 4 pairs ±0.25-0.40 and ±0.29-0.52; on 6 ±0.17-0.26 and ±0.19-0.35. V2's difference, 0.14, would not be resolved.
+on 4 pairs ±0.25-0.40 and ±0.29-0.52; on 6 ±0.17-0.26 and ±0.19-0.35; on 7 ±0.15-0.23 and ±0.17-0.31. V2's difference, 0.14, would not be resolved.
 The real track is one run per model on 19 events whose cost sits in four of them (below); V1-era runs give the spread
 of one run: on PTWC's seven zones Opus 5.5 cost 2.31-2.93 de over three runs and Terra 4.66-5.42, on all 46 zones
 pooled eval S 0.48-0.55 and −0.03 to 0.10. Read a difference against that spread, event by event.
@@ -123,9 +178,10 @@ selection.
 
 After `run --go --max-pairs 2`, before the rest:
 
-1. `status`: two complete pairs; the ledger's costs against the endpoint's own reported cost (`usage.cost_usd`).
+1. `status`: two complete pairs; the ledger's costs against the endpoint's own reported cost (`usage.cost_usd`),
+   and the logs' cache reads and writes against `runner-4`'s prediction ("The context policy").
 2. `score-logs --season m2r3 --runs runs/m2r3-<tag> --tag <tag> --selection $SEL` for both tags: the logs are taken
-   (world v3s1, p7-v3s1, v3-present-2, v3-desk-6, `runner-3`, the side file) with no warning, and the task is in the
+   (world v3s1, p7-v3s1, v3-present-2, v3-desk-6, `runner-4`, the side file) with no warning, and the task is in the
    main row.
 3. The real track: both runner rows of Haida Gwaii have C and S; `scripts/v3_ptwc_warnings.py --runs runs/refs-v1c
    runs/v3real-<tag> ... --split dev --markdown` gives its row.
@@ -257,6 +313,10 @@ names; it is a dropped task. It is left out of every pool below.
 results, side by side and never averaged: the 0-1 score on the simulated part (main-set mean with its interval; the
 quiet tasks in their own row), and the real track's cost per event with PTWC's real warnings beside it.
 
+**What it costs.** One run of the 50 tasks on one model at the plan's per-episode costs ("What it costs" above):
+Claude Opus 5.6 about $387 (31 × $10.15 + 19 × $3.83; $499 at `runner-2`'s costs), GPT-6.1 Terra about $301 ($317).
+These are predictions for `runner-4` until the smoke pairs measure them.
+
 **The pool** of a season: its tasks with index 500–1499 (step 1's joined labels, the gate's sample) in the release
 selection (`v3_select_tasks.py`): its main set (R_idle ≥ 0.7) for the main picks, its quiet draw for the quiet picks.
 `m3al2` 1103 is excluded. If a season's pool has fewer than 42 main tasks, it extends to the season's other labelled
@@ -341,14 +401,14 @@ first page of any session: a model's v3s1 log, like V1's sessions and every refe
   a warning, when it is exactly this case: a v3s1 log on a v3s1 season (a season with seismograms). Any other cut
   stays a warning, which a release refuses.
 
-**Which logs a season takes** (`v2-score-logs-6`, `world_expect`). Every log of a v3s1 season must carry one exact set
-of versions: world v3s1, prompt p7-v3s1, presentation v3-present-2, desk v3-desk-6 and runner log `runner-3`, and
+**Which logs a season takes** (`v2-score-logs-7`, `world_expect`). Every log of a v3s1 season must carry one exact set
+of versions: world v3s1, prompt p7-v3s1, presentation v3-present-2, desk v3-desk-6 and runner log `runner-4`, and
 keep every seismic desk answer as the agent received it (in the call row, or the episode's `.shown.json.gz` side
 file; `docs/runner.md`, Outputs). Anything else is a warning: a V2-world log, a pilot round of desk-5 or earlier (the
-audit rounds were desk-4, played by `runner-2`), another prompt or presentation, a log of an older runner or without
-its side file, and a round with more than one desk version. The release model round must be played by `runner-3`:
-its logs cannot be completed afterwards. On the four audit logs this adds about 17-24 kB to a log of about 880 kB
-(2-3 %) and a side file of about 75-150 kB of text, about 13-24 kB gzipped (estimated from the logs' own outputs). A v2t1 season takes its own world and prompt, as before, and warns on a v3s1
+audit rounds were desk-4, played by `runner-2`), another prompt or presentation, a log of an older runner (`runner-3`
+included: it trimmed the context before every turn) or without its side file, and a round with more than one desk
+version. The release model round must be played by `runner-4`: its logs cannot be completed afterwards. Keeping
+the desk's answers adds about 17-24 kB to an audit log of about 880 kB (2-3 %) and a side file of about 75-150 kB of text, about 13-24 kB gzipped (estimated from the logs' own outputs). A v2t1 season takes its own world and prompt, as before, and warns on a v3s1
 log. The Space checks the same (`hub_space_v2.log_issues`) and stops on a replay that differs from its log
 ([`../hub.md`](../hub.md)).
 

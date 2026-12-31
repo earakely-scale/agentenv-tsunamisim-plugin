@@ -305,7 +305,8 @@ def test_the_committed_picks_play_all_19_eval_events_after_dev_and_simulated_smo
     assert {p["season"] for p in sims} == {"m2r3", "m3pc2", "m3jt2", "m3ca2", "m3al2"}
     eps_ = real[:1] + [{"track": "sim", "set": "main"}] + real[1:] + [{"track": "sim", "set": "main"}] * 11
     ex = M.expected(c, eps_)
-    assert ex["real_fits"] and ex["planned_within_usd"] == 255.0 and 4 <= ex["sim_pairs_expected"] <= 6
+    # runner-4's predicted costs (docs/v3/model-runs.md, "What it costs"): 7 pairs by this arithmetic (5 at runner-2's)
+    assert ex["real_fits"] and ex["planned_within_usd"] == 255.0 and 6 <= ex["sim_pairs_expected"] <= 8
 
 
 def test_real_event_picks_and_exclusion(M, cfg, tmp_path):

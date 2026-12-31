@@ -371,7 +371,7 @@ def test_score_logs_on_a_v3s1_season_wants_one_exact_version_set(season, season_
     run_mod = T.load_script("run_episode")
     cur = {"world": "v3s1", "prompt_version": PROMPT_VERSIONS["v3s1"], "present_version": P3.PRESENT_VERSION,
            "desk_version": DK.DESK_VERSION, "harness_version": run_mod.HARNESS_VERSION}
-    assert rep.world_expect("v3s1") == cur and DK.DESK_VERSION == "v3-desk-6" and rep.V3_RUNNER == "runner-3"
+    assert rep.world_expect("v3s1") == cur and DK.DESK_VERSION == "v3-desk-6" and rep.V3_RUNNER == "runner-4"
     sd = season_v3["dir"]
 
     def score(name, versions, world="v3s1", season_dir=sd):
@@ -387,7 +387,7 @@ def test_score_logs_on_a_v3s1_season_wants_one_exact_version_set(season, season_
     mixed = score("mixed", [cur] + [{**cur, "desk_version": "v3-desk-5"}] * (N_EP - 1))
     assert any("mixed desk versions" in w for w in mixed["warnings"])
     for name, bad in (("prompt", {"prompt_version": "p8-v3s1"}), ("present", {"present_version": "v3-present-3"}),
-                      ("runner-2", {"harness_version": "runner-2"})):
+                      ("runner-2", {"harness_version": "runner-2"}), ("runner-3", {"harness_version": "runner-3"})):
         assert score(name, [{**cur, **bad}] * N_EP)["warnings"], name
     v2_log = score("v2-on-v3", [{}] * N_EP)                         # the run's own V2 logs on the v3s1 season
     assert any("not played with this season's v3s1" in w for w in v2_log["warnings"])
@@ -504,7 +504,7 @@ def test_score_logs_headline_pools_the_main_set_and_reports_quiet_tasks_apart(se
         main, quiet = out["score"]["main"], out["score"]["quiet"]
         assert main["n"] == 1 and main["mean"] == pytest.approx(e0["score"]) and main["refs"]["R0"] == e0["refs"]["R0"]["score"]
         assert quiet["n"] == 1 and quiet["mean"] == pytest.approx(e1["score"])
-        assert out["selection"]["sha256"] == sel["sha256"] and out["score_logs_version"] == "v2-score-logs-6"
+        assert out["selection"]["sha256"] == sel["sha256"] and out["score_logs_version"] == "v2-score-logs-7"
         txt = rep.model_table(out)
         assert "main set, the headline" in txt and "quiet tasks, not in the headline" in txt
         # an idle agent scores what idle scores; its regret over the same minutes is R_idle

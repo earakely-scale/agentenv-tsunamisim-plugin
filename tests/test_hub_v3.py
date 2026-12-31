@@ -539,7 +539,7 @@ class _ScriptedDesk:
 @pytest.fixture()
 def v3s1_log(standin, monkeypatch):
     """A log of a live v3s1 session on the stand-in season (tsunamisim_v3.present on ``_ScriptedDesk``), as
-    run_episode (runner-3) writes it: each desk answer as the agent received it (the tool message's text), long ones
+    run_episode (runner-3 and later) writes it: each desk answer as the agent received it (the tool message's text), long ones
     in the side file's ``texts``; with what the agent was shown at each request and page."""
     import hashlib
 
@@ -570,7 +570,7 @@ def v3s1_log(standin, monkeypatch):
         if n in DK.TOOLS:
             received[len(s.calls) - 1] = tool_text(shown[-1])
     lg = episode_log(s, "model", "v3fake", model="fake/v3", shown=received, extra={"harness": {
-        "version": "runner-3", "world": "v3s1", "prompt_version": PROMPT_VERSIONS["v3s1"], "present": pres.record(),
+        "version": "runner-4", "world": "v3s1", "prompt_version": PROMPT_VERSIONS["v3s1"], "present": pres.record(),
         "events_sha256": hashlib.sha256((root / "events.json").read_bytes()).hexdigest()}})
     assert pres.record()["desk"]["wphase_runs"] == 1
     calls = lg["turns"][0]["calls"]
@@ -685,7 +685,7 @@ def test_a_replay_that_differs_from_its_log_stops_the_build(mods, standin, tmp_p
 
 
 def _round_as(src: Path, dest: Path, desk_version: str) -> Path:
-    """A copy of a run directory whose logs say they were played on v3s1 by runner-3 at the current prompt and
+    """A copy of a run directory whose logs say they were played on v3s1 by runner-4 at the current prompt and
     presentation and the given desk version, each desk call keeping a text as received (only these; score_logs reads
     nothing else of them)."""
     from tsunamisim_core import logs as L
@@ -698,7 +698,7 @@ def _round_as(src: Path, dest: Path, desk_version: str) -> Path:
         lg = json.loads(f.read_text())
         pres = {**(lg["harness"].get("present") or {}), "version": P3.PRESENT_VERSION,
                 "desk": {"version": desk_version, "wphase_runs": 0}}
-        lg["harness"].update(version="runner-3", world="v3s1", prompt_version=PROMPT_VERSIONS["v3s1"], present=pres)
+        lg["harness"].update(version="runner-4", world="v3s1", prompt_version=PROMPT_VERSIONS["v3s1"], present=pres)
         kept = {}
         for c in (c for tt in lg["turns"] for c in tt["calls"] if c["name"] in DK.TOOLS):
             kept[len(kept)] = L.tool_text(c["output"])
@@ -740,7 +740,7 @@ def test_a_pilot_round_of_an_older_desk_does_not_enter_a_release(mods, standin, 
 
 
 def test_the_space_shows_full_desk_answers_and_loads_long_ones_when_opened(mods, standin, v3s1_log, tmp_path):
-    """A runner-3 v3s1 log on the Space: every desk answer as the agent received it; a long one stays out of the
+    """A runner-4 v3s1 log on the Space: every desk answer as the agent received it; a long one stays out of the
     replay file, written once as data/shown/<sha256>.txt, which the viewer fetches only when its request is opened."""
     from tsunamisim_core import logs as L
 

@@ -103,12 +103,16 @@ JOINED_TABLES = {"min2-3": (2, 3), "min4-720": (4, 5, 10, 15, 20, 30, 45, 60, 90
 # 0-499 and Tier 2's bank 0-74, so no joined-gate episode has been looked at before the gate.
 JOINED_START, JOINED_N = 500, 1000
 V2_SBC_N = 500
-SCORE_LOGS_VERSION = "v2-score-logs-6"           # 6: a v3s1 log keeps every desk answer as received (runner-3);
+SCORE_LOGS_VERSION = "v2-score-logs-7"           # 7: a v3s1 log is runner-4's (trimmed every 3 turns);
+#                                                   6: a v3s1 log keeps every desk answer as received (runner-3);
 #                                                   5: the season's world (v3s1: one exact version set; the documented
 #                                                   minute cut a note); 4: the main score; 3: a V3 label's minute 2 cut
 # The runner's log version a v3s1 log must carry (scripts/run_episode.py HARNESS_VERSION; the tests keep them equal):
-# runner-3 records every seismic desk answer as the agent received it (tsunamisim_core.logs, "shown").
-V3_RUNNER = "runner-3"
+# runner-4 trims the context every 3 turns (it grows in between) and never clears an accepted product's output;
+# runner-3, the first to record every seismic desk answer as the agent received it (tsunamisim_core.logs, "shown"),
+# trimmed it at every turn. The release model round is played by runner-4 (docs/v3/model-runs.md).
+V3_RUNNER = "runner-4"
+SHOWN_RUNNER = "runner-3"      # the first runner whose v3s1 logs keep every desk answer as received
 # The one label minute score-logs may leave out: minute 2, where a V3 label with the seismic desk starts
 # (integrated.SEIS_T_START_S) a minute before the first page of any session (V1's Session, the v3s1 runner and every
 # reference alike start at minute 3). Defined in tsunamisim_v2.regret, which the env's grade shares.
@@ -1036,7 +1040,7 @@ def score_logs(season_dir: Path, runs_dir: Path, tag: str | None = None, label: 
         short = [e for e in eps if e["desk_answers_missing"]]
         if short:
             warn.append(f"{len(short)} log(s) do not keep every seismic desk answer as the agent received it "
-                        f"({sum(e['desk_answers_missing'] for e in short)} answers; a log before {V3_RUNNER} or a "
+                        f"({sum(e['desk_answers_missing'] for e in short)} answers; a log before {SHOWN_RUNNER} or a "
                         f"missing side file)")
         desks = sorted({str(e["desk_version"]) for e in eps})
         if len(desks) > 1:

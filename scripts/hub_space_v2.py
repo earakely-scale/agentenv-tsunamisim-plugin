@@ -273,7 +273,7 @@ def log_issues(log: dict, world: str = "v2t1", texts: dict[str, str] | None = No
         n = rep.desk_answers_missing(log, texts)
         if n:
             out.append(f"{n} seismic desk answers not kept as the agent received them (a log before "
-                       f"{rep.V3_RUNNER}, or its side file missing)")
+                       f"{rep.SHOWN_RUNNER}, or its side file missing)")
         return out
     out = []
     if hz.get("world") != PRES.WORLD:

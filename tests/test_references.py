@@ -148,13 +148,13 @@ def test_prompt_is_event_agnostic():
 def test_run_episode_script_reference(tmp_path):
     cmd = [sys.executable, str(REPO / "scripts" / "run_episode.py"), "--policy", "R1", "--data-root", str(FIXTURE_ROOT),
            "--forecast-module", STUB_FORECAST, "--run", "t", "--runs-dir", str(tmp_path), "--split", "dev"]
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, text=True, check=False)
     assert r.returncode == 0, r.stderr
     row = json.loads((tmp_path / "t" / "results.jsonl").read_text().splitlines()[0])
     assert row["event_id"] == EID and row["miss"] == 0
     assert (tmp_path / "t" / "episodes" / f"{EID}.R1.json").exists()
     r = subprocess.run([sys.executable, str(REPO / "scripts" / "score_run.py"), str(tmp_path / "t"), "--data-root",
-                        str(FIXTURE_ROOT)], capture_output=True, text=True)
+                        str(FIXTURE_ROOT)], capture_output=True, text=True, check=False)
     assert r.returncode == 0 and "R1" in r.stdout
 
 
@@ -166,11 +166,15 @@ def test_model_context_policy():
                                                        []),
               "messages": [{"role": "user", "content": f"d{i}"}, {"role": "assistant", "content": f"a{i}"}]}
              for i in range(1, 10)]
-    msgs = RE.context("SYS", turns)
+    msgs = RE.context("SYS", turns, every=1)                # trimmed at every turn (runner-3)
     assert msgs[0] == {"role": "system", "content": "SYS"}
     assert [m["content"] for m in msgs[1:7]][::2] == ["d1", "d2", "d3"]
     assert "ZA" in msgs[4]["content"] and "no product" in msgs[2]["content"]
-    assert [m["content"] for m in msgs[7:]] == sum([[f"d{i}", f"a{i}"] for i in range(4, 10)], [])
+    assert [m["content"] for m in msgs[7:]] == [x for i in range(4, 10) for x in (f"d{i}", f"a{i}")]
+    # runner-4: 9 turns were last trimmed at 7 (turns 1, 4, 7 start a trim): one summary, then turns 2-9 in full
+    msgs = RE.context("SYS", turns)
+    assert RE.TRIM_EVERY == 3 and msgs[:3] == RE.context("SYS", turns[:7], every=1)[:3] and msgs[1]["content"] == "d1"
+    assert [m["content"] for m in msgs[3:]] == [x for i in range(2, 10) for x in (f"d{i}", f"a{i}")]
 
 
 def test_model_driver_loop_with_scripted_client():
