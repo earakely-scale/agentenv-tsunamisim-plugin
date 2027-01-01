@@ -389,6 +389,8 @@ place of it.
   - Quiet tasks are added back from the dropped ones, 5 % of the final count.
   - It runs once, after the full gate passes (`seismic_likelihood.md`, "The full gate on all 2,000 episodes per
     season"), with no second seed and no model result.
+  - The seasons are given in the order `m2r3`, `m3jt2`, `m3ca2`, `m3al2`, `m3pc2` (the label checks' order). The
+    order only breaks ties in the split of the quiet quota between seasons.
 - **Two seeds were drawn** at 12:31 UTC on 2027-01-01, from the system's random source (160 bits each). That was
   before any number of the full gate was seen and before the selection ran. The SHA-256 of each seed's decimal
   string:
