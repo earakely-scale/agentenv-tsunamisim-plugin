@@ -62,13 +62,13 @@ REPO = "https://github.com/earakely-scale/agentenv-tsunamisim-plugin"
 DATASET_ID = "earakely-scale/TsunamiSimEnv-AgentEnv"
 SPACE = "https://huggingface.co/spaces/earakely-scale/TsunamiSimEnv-AgentEnv"
 REFS = ("R1", "R2", "R3", "bayes")
-# The main score leads (v3-score-1: score, its SE, before the clip, do nothing / always max / R3 on the same tasks, the
-# quiet tasks apart); rho, S and C follow over the same tasks. Rows played before the score carry None there.
+# The main score leads (v3-score-1: score, its SE, the mean before the floor at 0 and the tasks below 0, do nothing /
+# always max / R3 on the same tasks, the quiet tasks apart); rho, S and C follow over the same tasks. Rows played before the score carry None there.
 LB_COLUMNS = ("track", "label", "slice", "role", "zone", "player", "name", "kind", "model", "n", "score", "score_se",
-              "score_raw", "score_idle", "score_max", "score_r3", "n_quiet", "score_quiet", "rho", "rho_se", "S", "C",
+              "score_raw", "n_below_0", "score_idle", "score_max", "score_r3", "n_quiet", "score_quiet", "rho", "rho_se", "S", "C",
               "C_idle", "fa", "fa_zone_hours", "warnings")
 SCORE_REFS = {"score_idle": "R0", "score_max": "R1", "score_r3": "R3"}     # the headline's companions, same tasks
-SCORE_KEYS = ("score", "score_se", "score_raw", *SCORE_REFS, "n_quiet", "score_quiet")
+SCORE_KEYS = ("score", "score_se", "score_raw", "n_below_0", *SCORE_REFS, "n_quiet", "score_quiet")
 # what a published summary of the hidden selection keeps: the rule and the counts, never the seed or the task list
 SELECTION_PUBLIC = ("selection_version", "score_version", "rule", "n_main", "n_quiet", "n_final", "quiet_share",
                     "shortfall")
@@ -251,6 +251,7 @@ def ref_scores(main: list[dict], quiet: list[dict], p: str) -> dict:
         return out
     out["score"], out["score_se"] = _mean_se([r["policies"][p]["score"] for r in main])
     out["score_raw"] = statistics.fmean(r["policies"][p]["score_raw"] for r in main)
+    out["n_below_0"] = sum(r["policies"][p]["score_raw"] < 0 for r in main)
     for k, ref in SCORE_REFS.items():
         if all("score" in r["policies"].get(ref, {}) for r in main):
             out[k] = statistics.fmean(r["policies"][ref]["score"] for r in main)
@@ -298,7 +299,8 @@ def model_lb_row(eps: list[dict], label: str, slice_: str, role: str, zone: str,
     sc = dict.fromkeys(SCORE_KEYS)
     if main and all("score" in e for e in main + quiet):
         pm, pq = rep.pool_score(main), rep.pool_score(quiet)
-        sc.update(score=pm["mean"], score_se=pm.get("se"), score_raw=pm["mean_raw"], n_quiet=len(quiet),
+        sc.update(score=pm["mean"], score_se=pm.get("se"), score_raw=pm["mean_raw"], n_below_0=pm["n_below_0"],
+                  n_quiet=len(quiet),
                   score_quiet=pq.get("mean"),
                   **{k: (pm.get("refs") or {}).get(ref) for k, ref in SCORE_REFS.items()})
     warn = list(warnings or [])
@@ -387,12 +389,14 @@ def tier1_md(lb: list[dict]) -> str:
         head = next((r for r in sel if r["kind"] == "reference"), sel[0])
         tag = " **(DRY RUN: not a result)**" if head["label"] == "DRY RUN" else ""
         title = f"**{sl}** ({head['role']}; {head['zone']}; {head['n']} tasks in the main set for the references){tag}"
-        cols = ("| Player | Score (± SE) | Do nothing | Always max | R3 forecast rule | Tasks | rho (± SE) | "
-                "S on simulated truth | C (de) |")
-        out += [title, "", cols, "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+        cols = ("| Player | Score (± SE) | Before the floor at 0 | Tasks below 0 | Do nothing | Always max | "
+                "R3 forecast rule | Tasks | rho (± SE) | S on simulated truth | C (de) |")
+        out += [title, "", cols, "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
         for r in sorted(sel, key=lambda r: (r["kind"] != "model", -(r["score"] if r["score"] is not None else -9e9))):
             warn = f" ⚠ {r['warnings']}" if r["warnings"] else ""
-            out.append(f"| {r['name']}{warn} | {_pm(r['score'], r['score_se'])} | {_f(r['score_idle'])} | "
+            nb = "-" if r.get("n_below_0") is None else r["n_below_0"]
+            out.append(f"| {r['name']}{warn} | {_pm(r['score'], r['score_se'])} | {_f(r['score_raw'])} | {nb} | "
+                       f"{_f(r['score_idle'])} | "
                        f"{_f(r['score_max'])} | {_f(r['score_r3'])} | {r['n']} | {_pm(r['rho'], r['rho_se'])} | "
                        f"{_f(r['S'])} | {_f(r['C'], 1)} |")
         quiet = [r for r in sel if r.get("score_quiet") is not None]
@@ -881,7 +885,8 @@ def build(cfg: dict, out: Path, allow_placeholders: bool = False, with_data: boo
     (out / "leaderboard.json").write_text(HSN.dumps({
         "metric": {"tier1": ("score: the mean over the main set's tasks of clip(1 - R / max(R_idle, 1), 0, 1) "
                              "(tsunamisim_v2.regret.task_score, v3-score-1; 1 is the oracle), with do nothing, always "
-                             "max and R3 on the same tasks and the quiet tasks' mean apart; then rho = sum R(player) / "
+                             "max and R3 on the same tasks and the quiet tasks' mean apart; score_raw, the same mean "
+                             "before the floor at 0 (1 - R / max(R_idle, 1)), and n_below_0, the tasks below 0; then rho = sum R(player) / "
                              "sum R(R0 idle) and V1 skill S = 1 - sum C / sum C(idle) on the simulated truth, over the "
                              "same main-set tasks" if scored else
                              "rho = sum R(player) / sum R(R0 idle) over the same episodes (tsunamisim_v2.regret), "

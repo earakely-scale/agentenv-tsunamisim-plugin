@@ -103,8 +103,9 @@ JOINED_TABLES = {"min2-3": (2, 3), "min4-720": (4, 5, 10, 15, 20, 30, 45, 60, 90
 # 0-499 and Tier 2's bank 0-74, so no joined-gate episode has been looked at before the gate.
 JOINED_START, JOINED_N = 500, 1000
 V2_SBC_N = 500
-SCORE_LOGS_VERSION = "v2-score-logs-7"           # 7: a v3s1 log is runner-4's (trimmed every 3 turns);
-#                                                   6: a v3s1 log keeps every desk answer as received (runner-3);
+SCORE_LOGS_VERSION = "v2-score-logs-8"           # 8: the value before the floor at 0 in the table, the count of
+#                                                   tasks below 0 (n_below_0) pooled; 7: a v3s1 log is runner-4's
+#                                                   (trimmed every 3 turns); 6: a v3s1 log keeps every desk answer as received (runner-3);
 #                                                   5: the season's world (v3s1: one exact version set; the documented
 #                                                   minute cut a note); 4: the main score; 3: a V3 label's minute 2 cut
 # The runner's log version a v3s1 log must carry (scripts/run_episode.py HARNESS_VERSION; the tests keep them equal):
@@ -805,13 +806,15 @@ def _refs(season_dir: Path, mrow: dict, cut: float = 0.0, r_idle: float | None =
 
 def pool_score(eps: list[dict]) -> dict:
     """The main score over a set of tasks (``regret.task_score``, one per task): the mean, its standard error, the
-    mean before the clip, and the references' means on the same tasks (those every task has)."""
+    mean before the floor at 0 (``mean_raw``) and the count of tasks below 0 (``n_below_0``), and the references'
+    means on the same tasks (those every task has)."""
     out: dict = {"score_version": RG.SCORE_VERSION, "n": len(eps)}
     if not eps:
         return out
     x = np.array([e["score"] for e in eps], np.float64)
     out.update(mean=float(x.mean()), se=float(x.std(ddof=1) / math.sqrt(x.size)) if x.size > 1 else None,
-               mean_raw=float(np.mean([e["score_raw"] for e in eps])))
+               mean_raw=float(np.mean([e["score_raw"] for e in eps])),
+               n_below_0=int(sum(e["score_raw"] < 0 for e in eps)))
     refs = [p for p in POLICIES if all("score" in (e.get("refs") or {}).get(p, {}) for e in eps)]
     out["refs"] = {p: float(np.mean([e["refs"][p]["score"] for e in eps])) for p in refs}
     return out
@@ -1087,21 +1090,21 @@ def model_table(out: dict) -> str:
             f"({', '.join(out['models'])}; effort {', '.join(out['reasoning_effort'])}; prompt "
             f"{', '.join(out['prompt_versions'])}): {out['n_finished']} of {out['n_logs']} episodes finished")
     cols = (f"{'episode':24} {'stratum':8} {'end':9} {'R':>8} " + " ".join(f"{'R_' + p:>8}" for p in refs)
-            + f" {'C':>8} {'C_idle':>8} {'turns':>5} {'calls':>5} {'in_tok':>9} {'out_tok':>8} {'usd':>7} {'wall_s':>7}")
+            + f" {'score':>6} {'before the floor at 0':>21} {'C':>8} {'C_idle':>8} {'turns':>5} {'calls':>5} {'in_tok':>9} {'out_tok':>8} {'usd':>7} {'wall_s':>7}")
     lines = [head, *(f"WARNING: {w}" for w in out.get("warnings") or []), *(f"note: {n}" for n in out.get("notes") or []),
              cols]
     for e in out["episodes"]:
         u = e.get("usage") or {}
         lines.append(f"{e['episode_id'][:24]:24} {e['stratum']:8} {str(e['end_reason'])[:9]:9} {_f(e['R']):>8} "
                      + " ".join(f"{_f((e['refs'].get(p) or {}).get('R')):>8}" for p in refs)
-                     + f" {_f(e['C']):>8} {_f(e['C_idle']):>8} {e['n_turns'] or 0:>5} {u.get('calls', 0):>5} "
+                     + f" {_f(e.get('score')):>6} {_f(e.get('score_raw')):>21} {_f(e['C']):>8} {_f(e['C_idle']):>8} {e['n_turns'] or 0:>5} {u.get('calls', 0):>5} "
                      f"{u.get('prompt_tokens', 0):>9} {u.get('completion_tokens', 0):>8} {_f(u.get('cost_usd'), 2):>7} "
                      f"{_f(e.get('wall_s'), 0):>7}" + (f"  ERROR {str(e['error'])[:60]}" if e.get("error") else ""))
     for k, sc in (out.get("score") or {}).items():
         if sc.get("n"):
             lines.append(f"score ({'main set, the headline' if k == 'main' else k + ' tasks, not in the headline'}; "
-                         f"{sc['n']} finished; 1 = the oracle): {_f(sc['mean'])} (SE {_f(sc['se'])}); before the clip "
-                         f"{_f(sc['mean_raw'])}; references " + "; ".join(f"{p} {_f(v)}" for p, v in sc["refs"].items()))
+                         f"{sc['n']} finished; 1 = the oracle): {_f(sc['mean'])} (SE {_f(sc['se'])}); before the floor at 0 "
+                         f"{_f(sc['mean_raw'])}, {sc['n_below_0']} of {sc['n']} below 0; references " + "; ".join(f"{p} {_f(v)}" for p, v in sc["refs"].items()))
     pl = out["pooled"]
     if "rho" in pl:
         lines.append(f"rho over {pl['n']} finished episodes (R0 = idle is 1): "

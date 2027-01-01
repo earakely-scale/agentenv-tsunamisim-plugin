@@ -524,6 +524,17 @@ def test_a_v3s1_replay_on_a_label_from_minute_2_is_scored_as_score_logs_scores_i
         assert cmp[ref]["R"] == pytest.approx(play[ref]["R"] - standin_v3_label["r2"][eid], abs=1e-4)
         assert cmp[ref]["R"] == pytest.approx(cmp_old[ref]["R"], abs=1e-4)
     assert cmp["v3fake"]["R"] == r["regret"]["R"]
+    # the score and the value before the floor at 0, beside it: score-logs' (and the play row's, minute 2 taken off)
+    assert r["regret"]["score"] == pytest.approx(sl["score"], abs=1e-4)
+    assert r["regret"]["score_raw"] == pytest.approx(sl["score_raw"], abs=1e-4)
+    assert r["regret"]["score_raw"] == cmp["v3fake"]["score_raw"]
+    from tsunamisim_v2 import regret as RG
+
+    for ref in ("R0", "R3", "bayes"):
+        ts = RG.task_score(max(play[ref]["R"] - standin_v3_label["r2"][eid], 0.0), sl["R_idle"])
+        assert cmp[ref]["score_raw"] == pytest.approx(ts["score_raw"], abs=1e-4)
+        assert cmp[ref]["score"] == pytest.approx(ts["score"], abs=1e-4)
+        assert cmp[ref]["score"] == pytest.approx(cmp_old[ref]["score"], abs=1e-4)
 
 
 def test_a_log_whose_minutes_do_not_match_the_label_still_stops_the_space(mods, standin, standin_v3_label, v3s1_log,

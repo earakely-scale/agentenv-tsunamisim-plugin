@@ -231,6 +231,8 @@ def test_unpack_and_score_logs_reproduce_the_published_score(mods, season, datas
 # ---------------------------------------------------------------- the Space
 
 def test_space_renders_simulated_replays_with_the_agents_view(mods, space):
+    from tsunamisim_v2 import regret as RG
+
     out = space["out"]
     idx = json.loads((out / "data" / "index.json").read_text())
     sim = [e for e in idx["events"] if e["track"] == "simulated"]
@@ -249,11 +251,17 @@ def test_space_renders_simulated_replays_with_the_agents_view(mods, space):
         if r["tag"] == "idle":
             assert g["R"] == pytest.approx(g["R_idle"])
         assert g["R"] >= 0.0
+        ts = RG.task_score(g["R"], g["R_idle"])                          # from the rounded R and R_idle
+        assert g["score"] == pytest.approx(ts["score"], abs=1e-3) and g["score_raw"] == pytest.approx(ts["score_raw"], abs=1e-3)
+        assert g["score"] == max(0.0, min(1.0, g["score_raw"])) and g["score_version"] == RG.SCORE_VERSION
+        assert (r["score"], r["score_raw"]) == (g["score"], g["score_raw"])
         cmp = {c["tag"]: c for c in rp["compare"]}
         assert set(cmp) == {"R0", "R3", "bayes", "idle", "warn"}
         assert cmp["idle"]["name"] == "idle-x" and rp["player"]["name"] in ("idle-x", "warn-x")
         assert cmp["idle"]["R"] == pytest.approx(cmp["R0"]["R"], abs=1e-3)     # never issuing is the idle policy
+        assert cmp[r["tag"]]["score_raw"] == g["score_raw"]
         for c in cmp.values():
+            assert c["score"] == pytest.approx(max(0.0, min(1.0, c["score_raw"])), abs=1e-4)
             assert c["miss"] + c["fa"] == pytest.approx(c["C"], abs=1e-3)
             assert c["S"] is None or str(c["S"]) != "-0.0"
     prompts = json.loads((out / "data" / "prompts.json").read_text())
@@ -488,6 +496,7 @@ def test_a_build_with_a_task_selection_leads_with_the_main_set_and_scores_quiet_
         assert r["score"] == pytest.approx(main[p]["score"]) and r["score_quiet"] == pytest.approx(quiet[p]["score"])
         assert r["score_idle"] == pytest.approx(main["R0"]["score"]) and r["score_r3"] == pytest.approx(main["R3"]["score"])
         assert r["score_max"] is None                                    # the toy plays no R1
+        assert r["score_raw"] == pytest.approx(main[p]["score_raw"]) and r["n_below_0"] == int(main[p]["score_raw"] < 0)
         assert r["rho"] is not None or main["R0"]["R"] == 0              # rho over the same (main) task
     assert lb["bayes"]["score"] == 1.0
     for name in ("idle-x", "warn-x"):
@@ -498,8 +507,11 @@ def test_a_build_with_a_task_selection_leads_with_the_main_set_and_scores_quiet_
         assert m["n"] == 1 and m["score"] == pytest.approx(e0["score"]) and m["score"] == sc["score"]["main"]["mean"]
         assert m["score_r3"] == pytest.approx(e0["refs"]["R3"]["score"])
         assert m["score_quiet"] == pytest.approx(eps[ids[1]]["score"])
+        assert m["score_raw"] == pytest.approx(e0["score_raw"]) and m["n_below_0"] == int(e0["score_raw"] < 0)
     card = (out / "README.md").read_text()
-    assert "Quiet tasks, not in the score above" in card and "| Player | Score (± SE) | Do nothing |" in card
+    assert "Quiet tasks, not in the score above" in card
+    assert "| Player | Score (± SE) | Before the floor at 0 | Tasks below 0 | Do nothing |" in card
+    assert all(k in lbj["rows"][0] for k in ("score_raw", "n_below_0")) and "before the floor at 0" in lbj["metric"]["tier1"]
     assert "| `toy` | Kuril-Kamchatka | 2 | 1 | 1 | 0 |" in HD2.selection_md([{"name": "toy", "zone": "Kuril-Kamchatka"}],
                                                                            HD2.selection_public(sel))
     for f in (out / "seasons/toy/tasks").rglob("*"):                      # what the agent sees: no set, no selection

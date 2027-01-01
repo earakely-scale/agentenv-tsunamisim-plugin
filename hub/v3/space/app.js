@@ -315,7 +315,7 @@ function renderBanner() {
 
 function renderScore() {
   const R = S.rep, sc = R.score || {}, rg = R.regret;
-  const rBlock = rg ? `<div class="big r"><div><b>${num(rg.R, 2)}</b><span>regret R</span></div><div><b>${num(rg.R_idle, 2)}</b><span>R(idle)</span></div><div><b>${rg.ratio == null ? '—' : num(rg.ratio, 3)}</b><span>R / R(idle)</span></div></div>` : '';
+  const rBlock = rg ? `<div class="big r"><div><b>${num(rg.R, 2)}</b><span>regret R</span></div><div><b>${num(rg.R_idle, 2)}</b><span>R(idle)</span></div><div><b>${rg.ratio == null ? '—' : num(rg.ratio, 3)}</b><span>R / R(idle)</span></div>${rg.score == null ? '' : `<div><b>${num(rg.score, 3)}</b><span>score (0 to 1)</span></div><div><b>${num(rg.score_raw, 3)}</b><span>before the floor at 0</span></div>`}</div>` : '';
   $('score').innerHTML = `<h3>${escapeHTML(R.player.name)} · ${escapeHTML(R.simulated ? (R.season && R.season.zone ? R.season.zone + ' (simulated)' : 'simulated') : R.event.name)}</h3>${rBlock}
   <div class="big"><div><b>${num(sc.C, 1)}</b><span>cost C</span></div><div><b>${num(sc.miss, 1)}</b><span>miss cost</span></div>
   <div><b>${num(sc.fa, 1)}</b><span>false-alarm cost</span></div><div><b>${sc.S == null ? '—' : num(sc.S, 2)}</b><span>skill vs idle</span></div></div>
@@ -331,9 +331,9 @@ function renderScore() {
   }
   const sim = !!R.simulated;
   const rows = (R.compare || []).slice().sort((a, b) => sim ? (a.R - b.R) : (a.C - b.C));
-  $('cmp').innerHTML = `<tr><th>Player</th>${sim ? '<th>Regret R</th>' : ''}<th>Cost C</th><th>Miss</th><th>False alarm</th><th>FA zone-hours</th><th>Skill S</th></tr>` +
-    rows.map(r => `<tr class="${r.tag === R.player.tag ? 'sel' : ''}"><td>${escapeHTML(r.name)}</td>${sim ? `<td>${num(r.R, 2)}</td>` : ''}<td>${num(r.C, 1)}</td><td>${num(r.miss, 1)}</td><td>${num(r.fa, 1)}</td><td>${num(r.fa_zone_hours, 1)}</td><td>${r.S == null ? '—' : num(r.S, 2)}</td></tr>`).join('');
-  $('cmpNote').textContent = (sim ? 'Regret R: over zones and minutes, the expected cost of the level in effect minus the cheapest level\'s, given everything released by that minute (0 for the Bayes action, never negative); a season pools it as rho = sum R / sum R(idle). ' : '') +
+  $('cmp').innerHTML = `<tr><th>Player</th>${sim ? '<th>Regret R</th><th>Score</th><th>Before the floor at 0</th>' : ''}<th>Cost C</th><th>Miss</th><th>False alarm</th><th>FA zone-hours</th><th>Skill S</th></tr>` +
+    rows.map(r => `<tr class="${r.tag === R.player.tag ? 'sel' : ''}"><td>${escapeHTML(r.name)}</td>${sim ? `<td>${num(r.R, 2)}</td><td>${r.score == null ? '—' : num(r.score, 3)}</td><td>${r.score_raw == null ? '—' : num(r.score_raw, 3)}</td>` : ''}<td>${num(r.C, 1)}</td><td>${num(r.miss, 1)}</td><td>${num(r.fa, 1)}</td><td>${num(r.fa_zone_hours, 1)}</td><td>${r.S == null ? '—' : num(r.S, 2)}</td></tr>`).join('');
+  $('cmpNote').textContent = (sim ? 'Regret R: over zones and minutes, the expected cost of the level in effect minus the cheapest level\'s, given everything released by that minute (0 for the Bayes action, never negative); a season pools it as rho = sum R / sum R(idle). Score = 1 − R / max(R(idle), 1) floored at 0 and capped at 1: 1 for the Bayes action, 0 for doing nothing wherever R(idle) is 1 or more. Before the floor at 0: the same value without the floor, below 0 when a run did worse than doing nothing. ' : '') +
     'Cost C counts, per zone and minute, people left unwarned when a threat arrived (misses) and needless warning time (false alarms), on the contract\'s weights. Lower is better; idle = doing nothing. Skill S = 1 − C/C(idle) is reported when idle has a cost.' +
     (sim ? ' On a simulated event the cost is against the simulated truth: one draw of the wave, so C is noisier than R.' : '');
 }

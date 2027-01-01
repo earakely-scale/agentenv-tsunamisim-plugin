@@ -56,8 +56,9 @@ R is the player's regret on the task and R_idle the regret of doing nothing, bot
   is never negative, so no player scores above the oracle, even one whose levels happen to cost less on the day.
 - **0 is doing nothing.** On a task where doing nothing loses 1 de or more, doing nothing scores 0. Where it loses
   less, the divisor stays at 1, so a small slip on a quiet day costs little, and doing nothing scores 1 − R_idle.
-- **The clip.** A player worse than doing nothing scores 0, however much worse. Its regret, beside the score in the
-  tables and in the files, shows by how much.
+- **The clip.** A player worse than doing nothing scores 0, however much worse. Beside the score, the tables and the
+  files show the same value before the floor at 0, 1 − R / max(R_idle, 1), and how many tasks fall below 0; that
+  value and the regret show by how much.
 
 The headline is the mean score over the **main set**: the tasks where doing nothing would score at most 0.3, that
 is R_idle ≥ 0.7. **The tasks were selected.** Tasks outside the main set are left out of the headline. **Quiet

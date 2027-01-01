@@ -333,7 +333,8 @@ def oracle_block(stage: Path, eid: str, origin: float, logs: list[dict]) -> tupl
     regs = {}
     for lg in logs:
         r = RG.log_regret(lg, ec, zone_ids, tg)
-        regs[lg["tag"]] = {"R": r["R"], "EC": r["EC_policy"], "EC_bayes": r["EC_bayes"],
+        regs[lg["tag"]] = {"R": r["R"], "EC": r["EC_policy"], "EC_bayes": r["EC_bayes"], "R_idle": idle["R"],
+                           **RG.task_score(r["R"], idle["R"]), "score_version": RG.SCORE_VERSION,
                            "per_zone": {zid: float(v) for zid, v in zip(zone_ids, r["per_zone"], strict=True)}}
     blk = {"version": res.meta.get("oracle_version"), "mode": res.meta.get("mode"), "step_s": POST_STEP_S,
            "t0": round(float(tg[0] - origin)), "thresholds_m": [0.3, 1.0, 3.0], "p": post, "bayes_levels": bayes,
@@ -376,14 +377,25 @@ def sim_context(root: Path, eid: str, t_end: float, with_isochrones: bool) -> di
     return {"event": ev, "origin": origin, "zones": zones, "series": series, "isochrones": iso}
 
 
-def sim_compare(row: dict | None, logs: list[dict], regs: dict, labels: dict, cut: float = 0.0) -> list[dict]:
+def sim_compare(row: dict | None, logs: list[dict], regs: dict, labels: dict, cut: float = 0.0,
+                r_idle: float | None = None) -> list[dict]:
     """The comparison table: play's reference rows, then the logs. ``cut``: ``oracle_block``'s idle regret of the label
     minutes the logs leave out, taken off each reference's regret (play scores a reference over the label's every
     minute, holding level 0 before its session's first page) so that all rows cover the same minutes, as score-logs
-    does (``v2_season_report._refs``)."""
+    does (``v2_season_report._refs``). ``r_idle``: idle's regret over those minutes; with it every row has the main
+    score and the same value before the floor at 0 (``regret.task_score``)."""
+    from tsunamisim_v2 import regret as RG
+
+    def main_score(r: float) -> dict:
+        if r_idle is None:
+            return {"score": None, "score_raw": None}
+        ts = RG.task_score(max(r, 0.0), r_idle)
+        return {"score": rnd(ts["score"], 4), "score_raw": rnd(ts["score_raw"], 4)}
+
     out = []
     for p, v in ((row or {}).get("policies") or {}).items():
         out.append({"tag": p, "name": REF_NAMES.get(p, p), "kind": "reference", "R": rnd(v["R"] - cut, 4),
+                    **main_score(v["R"] - cut),
                     "C": rnd(v["C"], 4), "fa": rnd(v.get("fa"), 4),
                     "miss": rnd(v["C"] - v["fa"], 4) if v.get("fa") is not None else None,   # C = miss + fa
                     "fa_zone_hours": rnd(v.get("fa_zone_hours"), 2),
@@ -393,6 +405,7 @@ def sim_compare(row: dict | None, logs: list[dict], regs: dict, labels: dict, cu
         sc = lg.get("score") or {}
         p = HS.player_info(lg, labels)
         out.append({"tag": p["tag"], "name": p["name"], "kind": p["kind"], "R": rnd(regs[lg["tag"]]["R"], 4),
+                    **main_score(regs[lg["tag"]]["R"]),
                     "C": rnd(sc.get("C"), 4), "miss": rnd(sc.get("miss"), 4), "fa": rnd(sc.get("fa"), 4),
                     "fa_zone_hours": rnd(sc.get("fa_zone_hours"), 2), "S": rnd(sc.get("S_event"), 4),
                     "n_products": len(lg.get("products") or []), "end_reason": lg.get("end_reason")})
@@ -610,7 +623,7 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
                     seis = seismic_blocks(stage / "root" / "events" / eid, ev, origin, logs, out)
                     if cfg.get("release") and any(b["stand_in"] for b in seis.values()):
                         raise SystemExit(f"{eid}: stand-in seismograms, not for a release build")
-                cmp_rows = sim_compare(rows.get(eid), logs, regs, labels_s, idle["cut"])
+                cmp_rows = sim_compare(rows.get(eid), logs, regs, labels_s, idle["cut"], idle["R"])
                 for lg in logs:
                     rep = HS.replay(lg, ctx, cmp_rows, labels_s)
                     rep["schema"] = SCHEMA
@@ -623,6 +636,8 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
                     rep["regret"] = {"R": rnd(rg["R"], 4), "R_idle": rnd(idle["R"], 4),
                                      "ratio": rnd(rg["R"] / idle["R"], 4) if idle["R"] > 0 else None,
                                      "EC": rnd(rg["EC"], 4), "EC_bayes": rnd(rg["EC_bayes"], 4),
+                                     "score": rnd(rg["score"], 4), "score_raw": rnd(rg["score_raw"], 4),
+                                     "score_version": rg["score_version"],
                                      "per_zone": {z: rnd(v, 4) for z, v in rg["per_zone"].items() if v > 1e-9}}
                     rep["agent_view"] = av = agent_view(stage / "root", lg, origin, sides.get((eid, lg["tag"])))
                     for sha, text in av.pop("full_texts").items():      # fetched by the viewer when opened
@@ -643,7 +658,8 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
                     sizes[fname] = len(txt.encode())
                     p = rep["player"]
                     runs.append({"event": eid, "tag": p["tag"], "name": p["name"], "kind": p["kind"], "file": fname,
-                                 "track": "simulated", "R": rep["regret"]["R"], "C": rep["score"]["C"],
+                                 "track": "simulated", "R": rep["regret"]["R"], "score": rep["regret"]["score"],
+                                 "score_raw": rep["regret"]["score_raw"], "C": rep["score"]["C"],
                                  "S": rep["score"]["S"], "fidelity_differ": rep["agent_view"]["fidelity"]["differ"]})
                     if steps and not quiet:
                         print(f"note: {fname} shortened ({steps} step(s))", file=sys.stderr)

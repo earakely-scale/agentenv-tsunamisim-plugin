@@ -468,7 +468,7 @@ first page of any session: a model's v3s1 log, like V1's sessions and every refe
   a warning, when it is exactly this case: a v3s1 log on a v3s1 season (a season with seismograms). Any other cut
   stays a warning, which a release refuses.
 
-**Which logs a season takes** (`v2-score-logs-7`, `world_expect`). Every log of a v3s1 season must carry one exact set
+**Which logs a season takes** (`v2-score-logs-8`, `world_expect`). Every log of a v3s1 season must carry one exact set
 of versions: world v3s1, prompt p7-v3s1, presentation v3-present-3, desk v3-desk-6 and runner log `runner-4`, and
 keep every seismic desk answer as the agent received it (in the call row, or the episode's `.shown.json.gz` side
 file; `docs/runner.md`, Outputs). Anything else is a warning: a V2-world log, a pilot round of desk-5 or earlier (the
@@ -494,7 +494,11 @@ caveats in [`known-gaps.md`](known-gaps.md), "The main score". In short, per tas
     score = clip(1 − R / max(R_idle, 1), 0, 1)        (regret.task_score, SCORE_VERSION v3-score-1)
 
 with R and R_idle over the session's scored minutes (`regret.scored_regret`: the minute-2 cut above applies to both).
-The oracle scores 1, idle 0 wherever R_idle ≥ 1. Raw R, ρ, C and the score before the clip stay as secondary fields.
+The oracle scores 1, idle 0 wherever R_idle ≥ 1. Raw R, ρ, C and the score before the floor at 0 stay as secondary
+fields. Wherever results are shown per run (score-logs' table, the leaderboard, the Space's replay and its comparison
+table), the value before the floor at 0, 1 − (R − cut) / max(R_idle, 1), stands beside the score, labelled so, and
+pooled rows give the count of tasks below 0 (`n_below_0`). It is derived from the stored R and R_idle; the log
+format does not change. The headline stays the score with the floor.
 The labels and the oracle do not change.
 
 **Where it is computed.** `play` rows carry `score_version`, `minutes_cut`, `R_idle` (the scored minutes') and, per
@@ -540,8 +544,15 @@ has the least regret, so no policy can score above it on any mix of tasks. What 
 main set alone: the oracle's reliability (its early probabilities read low there), and realised costs, C − EC
 included. That is why the gates run before the selection.
 
-**What the clip hides.** A policy worse than idle scores 0 however much worse it is: `score_raw` and R show by how
-much. Every task weighs the same in the mean, unlike ρ, which weighs tasks by their idle regret.
+**What the clip hides.** A policy worse than idle scores 0 however much worse it is: `score_raw` (shown as the value
+before the floor at 0) and R show by how much. Every task weighs the same in the mean, unlike ρ, which weighs tasks
+by their idle regret.
+
+**Design note: is the score steep? (2027-01-01, report only.)** The model logs that existed then were rescored with
+v3-score-1: V2-world runs of two models on 8 main-type tasks (idle score ≤ 0.3) of older seasons, with the V2 world
+and prompt, not V3's. Most runs scored above 0, the best single run about 0.5, and several fell below 0 before the
+floor. That shows only that the score is not flat at 0 on such tasks. With 8 tasks and an older world it ranks
+nothing, and no ranking is claimed from it.
 
 **Uneven regions.** The share of tasks kept differs by zone, so the main set's mix of zones is not the seasons'. The
 counts go into known-gaps (`MAIN_SET_COUNTS`) from the selection file.

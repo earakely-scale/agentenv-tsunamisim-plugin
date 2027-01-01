@@ -504,9 +504,12 @@ def test_score_logs_headline_pools_the_main_set_and_reports_quiet_tasks_apart(se
         main, quiet = out["score"]["main"], out["score"]["quiet"]
         assert main["n"] == 1 and main["mean"] == pytest.approx(e0["score"]) and main["refs"]["R0"] == e0["refs"]["R0"]["score"]
         assert quiet["n"] == 1 and quiet["mean"] == pytest.approx(e1["score"])
-        assert out["selection"]["sha256"] == sel["sha256"] and out["score_logs_version"] == "v2-score-logs-7"
+        assert out["selection"]["sha256"] == sel["sha256"] and out["score_logs_version"] == "v2-score-logs-8"
+        assert main["mean_raw"] == pytest.approx(e0["score_raw"]) and main["n_below_0"] == int(e0["score_raw"] < 0)
         txt = rep.model_table(out)
         assert "main set, the headline" in txt and "quiet tasks, not in the headline" in txt
+        assert "before the floor at 0" in txt and f"{main['n_below_0']} of 1 below 0" in txt
+        assert f"{e0['score_raw']:.3f}" in txt
         # an idle agent scores what idle scores; its regret over the same minutes is R_idle
         idle = rep.score_logs(sd, runs["out"], tag="idle", label="idle-sel", selection=sel)[0]
         for e in idle["episodes"]:

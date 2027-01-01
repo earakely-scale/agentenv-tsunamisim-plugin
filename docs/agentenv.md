@@ -230,7 +230,7 @@ env's `labels_dir` or `$TSUNAMISIM_LABELS` (an unpacked season's `oracle/` direc
 beside the season root, and no agent tool reads it. Without it the grade refuses (a ToolError naming
 `TSUNAMISIM_LABELS`) rather than fall back to the anchored reward. The grade keeps C, C_idle, C_max, S_event and the
 full score as secondary fields, and adds `main_score` {`score_version`, R, R_idle, `minutes_cut`, score, `score_raw`
-(before the clip), `label_sha256`}. Real events keep the anchored reward above. Which tasks a season's bundle holds
+(before the floor at 0), `label_sha256`}. Real events keep the anchored reward above. Which tasks a season's bundle holds
 (the main set and the quiet tasks) is `scripts/v3_select_tasks.py --tasks-out`: plain id lists, no flag
 ([`v3/model-runs.md`](v3/model-runs.md), "The main score").
 
