@@ -497,6 +497,156 @@ place of it.
 - **The side effect.** The eval set leaves out a fault that 7.4 % of `m3al2` episodes and 2.1 % of `m3pc2` episodes
   have. The main set keeps such tasks.
 
+### The checks on the final 31 (2027-01-01)
+
+- **The quick checks** (check 1, check 4 and check 5's automatic part) ran once on the final picks, 15:39 to 15:52 UTC,
+  with the code at `80d94ecd`. A duplicate start had run two copies of the chain for about three minutes. Both were
+  stopped, their outputs were deleted, and the chain ran once from clean. All pass.
+  - **Leak tests:** 67 passed and 8 skipped. With ObsPy and the agentenv packages installed, 89 passed and 1 was
+    skipped: a test that needs M2 season data, which the check box does not hold.
+  - **Check 1:** both scratch builds pass. The scans for season, selection and eval seeds, the bucket name and paths
+    find nothing, and the exact label scan has no hit. The file check has no failure (1,430 and 1,176 files listed).
+    R3 scored from the unpacked seasons equals the published values, with a largest difference of 0.0.
+  - **Check 4** (as amended): all 16 and 15 picks pass. The largest differences are 2e-13 in R and 1e-16 in score.
+    Every R0 and R3 log shows only the known 6 and 5 issues. The Space builds all 62 replays with no difference from
+    their logs.
+  - **Check 5, automatic part:** the 31 probe logs have no error, no log or version issue, no plot notice and no
+    banned word. P arrivals are in distance order (206 checked), and no timestamp is later than the clock shown. No
+    DART trigger comes before the earliest P wave: 391 triggers were seen, and the smallest margin is 24.6 s. Every
+    pick's last sweep is at or after minute 1,380 (minutes 1,383 to 1,393).
+  - **Observations** (as in the notes above):
+    - W-phase answered 164 of 212 calls. 10 calls came too early (minute 30 or before), and 38 aborted, 35 of them on
+      a moment tensor's centroid. Two picks never got a solution, as in the first run.
+    - 35 of 1,534 gauge alarms came before any tsunami could arrive.
+- **The read-through of the two new picks** (by Claude, an AI agent; not human review). Both are `m3al2` main tasks,
+  true Mw 8.0 and 8.3.
+  - The clock is consistent.
+  - The solutions shown are 0 to 42 km from the truth. One task's first solution comes at minute 23.9 and is the US
+    one only, with no PTWC-type origin in that episode, as in two kept `m3pc2` tasks. The other's first solution
+    comes at minute 7.5.
+  - DART triggers all come after the P wave could arrive, by at least 135 s and 58 s.
+  - The P picks are 2.2 s late and 5.9 s early against the true P.
+  - Magnitudes:
+    - the first task: Mwp 8.06 and W-phase 8.1 against a true 8.0;
+    - the second: Mwp 8.55, and W-phase 7.9 and then 8.2 against a true 8.3.
+  - W-phase answered all 13 calls. No gauge alarm comes before a wave could arrive, and the pages read normally.
+  - Nothing hidden and no future data were seen.
+- **Label B's memory test**, on the heaviest pick (the most label-A draws, unchanged by the replacements), alone in
+  one process:
+  - 6,934 s of labelling against label A's 3,863 s: 1.80 times as long for 4.03 times the draws;
+  - a peak of 7.57 GiB, of which 4.12 GiB are the inputs, which forked workers share.
+- **Label B** ran once on the final 31, 16:12 to 18:40 UTC, all 31 picks at once (16 and 15 workers) on a 32-core,
+  256 GiB box. Memory stayed between 20 and 29 % of the RAM, and both seasons finished with no error. Over the 31,
+  B took 1.88 times label A's time (40.5 h against 21.6 h).
+  - **The same label twice.** The heaviest pick's label from the full run equals the memory test's: all 11 arrays
+    are identical, and the metadata differ only in timing fields.
+  - **Shared draws.** All 31 picks have topped-up rows in both labels, so every pick shares some draws with A: 29
+    have one such row, one has two and one has 19.
+- **Checks 2 and 3 fail in both seasons.** The results as written:
+
+  | Season | Picks | Check 2 passed | Check 3 passed | Faults |
+  |---|---|---|---|---|
+  | `m3pc2` | 15 | 0 | 10 | 0 |
+  | `m3al2` | 16 | 0 | 13 | 0 |
+
+  - Check 2, the picks failing each part:
+
+    | Part | `m3pc2` | `m3al2` |
+    |---|---|---|
+    | The same Bayes level (≥ 98 %, never two apart) | 15 | 15 |
+    | R_idle within 5 % | 3 | 7 |
+    | The Bayes action's expected cost | 1 | 4 |
+    | R3's regret | 2 | 5 |
+    | The set with a margin | 0 | 2 |
+    | The truth's row; both complete | 0 | 0 |
+
+  - The Bayes levels agree on 85.2 to 96.0 % of the zone-minutes in `m3pc2` and 85.2 to 100 % in `m3al2`. Levels two
+    or more apart occur in 10 of 15 and 14 of 16 picks. The level part is the only failure of 11 `m3pc2` picks and 8
+    `m3al2` picks. The one pick that passes it, an `m3al2` quiet task with R_idle 0.005, fails on the expected cost.
+  - Check 3, the policies whose scores differ by more than 0.05: in `m3pc2` (5 picks fail) the late Bayes action on
+    4 picks, and R3, one level lower and one level higher on 1 each; in `m3al2` (3 picks fail) R3 and one level lower
+    on 3 each, and the late Bayes action on 1.
+  - **The stop.** More than a third of `m3pc2`'s checked tasks failed check 2, so the checks stopped and went to the
+    coordinator, as the rule says. `m3al2`'s checks 2 and 3 then ran as written, and their result is recorded the
+    same way. No amendment, replacement or relabel has been made; the maintainer decides what follows.
+- **Diagnostics made after the failure.** They are read-only, from the outputs above, and are not criteria: they
+  change no result.
+  - **R_idle, A over B,** by R_idle band (A's):
+
+    | R_idle | Picks | Range | Median | sd of the log |
+    |---|---|---|---|---|
+    | below 2 | 10 | 0.900 to 1.967 | 1.002 | 0.241 |
+    | 2 to 10 | 6 | 0.929 to 1.140 | 1.058 | 0.072 |
+    | above 10 | 15 | 0.843 to 1.053 | 1.005 | 0.049 |
+
+  - **Each label's Bayes action scored under the other:**
+
+    | | Mean | Worst | Below 0.95 |
+    |---|---|---|---|
+    | A's under B, all 31 | 0.956 | 0.535 | 7 |
+    | B's under A, all 31 | 0.945 | 0.546 | 9 |
+    | A's under B, `m3al2` / `m3pc2` | 0.936 / 0.977 | 0.535 / 0.887 | 5 / 2 |
+    | B's under A, `m3al2` / `m3pc2` | 0.934 / 0.956 | 0.546 / 0.764 | 6 / 3 |
+
+  - **Score under A minus score under B,** check 3's policies, all 31:
+
+    | Policy | Mean | sd | Largest |diff| |
+    |---|---|---|---|
+    | R2 | −0.0003 | 0.0025 | 0.013 |
+    | R3 | −0.025 | 0.097 | 0.477 |
+    | The Bayes action 10 minutes late | −0.001 | 0.068 | 0.299 |
+    | One level lower | −0.023 | 0.095 | 0.456 |
+    | One level higher | −0.005 | 0.022 | 0.121 |
+
+    No mean is more than a third of its sd from zero. Within a season, `m3al2`'s late Bayes action scores higher
+    under A on 12 of 16 picks (mean +0.021), and `m3pc2`'s one-level-higher policy scores lower under A on 8 of the
+    9 picks where it differs (mean −0.010).
+  - **What the level disagreements cost.** Over the 31 picks, 14,000 of the 194,604 zone-minutes where either label
+    is above none disagree (92.8 % agree). A disagreement's cost c is the extra expected cost of taking the other
+    label's level, under whichever label makes it larger, as a share of the pick's R_idle. Agreement when
+    disagreements costing at most c are counted as agreeing:
+
+    | c at most | 0 | 1e-7 | 1e-6 | 1e-5 | 1e-4 | 1e-3 | 1e-2 | 3e-2 | 1e-1 |
+    |---|---|---|---|---|---|---|---|---|---|
+    | Agreement | 92.81 % | 94.62 % | 96.17 % | 97.88 % | 99.11 % | 99.76 % | 99.98 % | 99.99 % | 100 % |
+
+    Quantiles of c over the disagreements: median 1.4e-6, 75 % 1.5e-5, 90 % 1.6e-4, 99 % 3.5e-3, 99.9 % 0.036, and
+    the largest 0.060. The disagreements above 1e-3 hold 82 % of their total cost, and those above 1e-2 hold 40 %.
+    Summed over a pick, the cost reaches 1.10 times R_idle, on the pick whose R_idle is 0.97 under A and 0.49 under B.
+  - **Monte Carlo noise.** The labels store the Monte Carlo standard error of p, but none for the cost tables. Over
+    2.02 million cells, z = (p_A − p_B) / √(se_A² + se_B²) has sd 0.90, which is below 1 as the shared draws would
+    make it. 0.62 % of the cells are beyond 3 (0.27 % for a normal), 2.4e-5 are beyond 5, and the largest is 5.8. So
+    p's differences look like sampling noise, with somewhat heavy tails. The cost tables set R_idle, the Bayes action
+    and the levels, and they store no standard error, so these outputs cannot tell their differences from a fault.
+    The clearest case is a pick with R_idle 33.5 under A and 39.8 under B. The other 14 picks with R_idle above 10 are
+    within 5.3 %.
+  - **The kept tasks.** All 3,780 use labels of A's size. Those with low R_idle, and label A's oracle hours:
+
+    | Season | Kept | R_idle below 2 | Hours | R_idle below 5 | Hours |
+    |---|---|---|---|---|---|
+    | `m2r3` | 833 | 228 | 107.9 | 368 | 182.3 |
+    | `m3jt2` | 1,119 | 230 | 92.2 | 449 | 188.7 |
+    | `m3ca2` | 321 | 86 | 44.9 | 133 | 72.5 |
+    | `m3al2` | 361 | 96 | 60.1 | 156 | 103.3 |
+    | `m3pc2` | 1,146 | 292 | 134.9 | 461 | 218.6 |
+    | All | 3,780 | 932 | 440.0 | 1,567 | 765.5 |
+
+    The quiet tasks (189) are all below 2. On the 28 main picks, by R_idle band:
+
+    | R_idle | Picks | Cross-label Bayes score, mean | Worst | Check 3's mean |A − B| | Largest |
+    |---|---|---|---|---|---|
+    | below 2 | 7 | 0.852 | 0.535 | 0.083 | 0.477 |
+    | 2 to 5 | 4 | 0.942 | 0.871 | 0.013 | 0.060 |
+    | 5 to 10 | 2 | 0.974 | 0.968 | 0.013 | 0.072 |
+    | above 10 | 15 | 0.988 | 0.948 | 0.007 | 0.121 |
+
+    Most of an A − B difference is A's, because B has about a quarter of A's variance in the draws they do not share.
+    On these few picks, a label of A's size likely moves a task's score by several hundredths below R_idle 2, by much
+    more on some tasks, and by about a hundredth above 5.
+- **Cost:** about $13.20 of the step's $20. The box ran on demand from 12:28 to 18:54 UTC: 3.7 h with 32 cores and
+  64 GiB ($6.09), then 2.7 h resized to 256 GiB ($6.59), and its disk ($0.52). It is stopped, not terminated; the
+  kept disk costs about $1.94 a day.
+
 ## Scored minutes
 
 A V3 label with the seismic desk starts at minute 2 after the origin (`integrated.SEIS_T_START_S`), a minute before the
