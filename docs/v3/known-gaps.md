@@ -106,7 +106,17 @@ here. Every check that failed stays on this list, with what was changed after it
   the reference's calibration there, and the realised costs. The calibration checks were run before the choice.
 - **The score stops at 0.** A policy worse than doing nothing scores 0, however much worse. The files keep its regret
   and its score before the cut.
-- **Uneven counts by zone.** {{MAIN_SET_COUNTS}}
+- **Uneven counts by zone.** Of 2,000 labelled tasks per zone, the main set keeps 791 in Kuril–Kamchatka, 1,063 in
+  the Japan Trench, 305 in Cascadia, 343 in the Aleutians and 1,089 in Peru–Chile: 3,591 in all. The Aleutians and
+  Peru–Chile are the held-out zones. The quiet tasks number 42, 56, 16, 18 and 57 (189 in all), and no zone is short
+  of its quota. Cascadia is the thinnest training zone, with 305 main tasks (14 % of the training set's 2,159) and
+  16 quiet ones.
+- **Few advisory-level tasks in the Aleutians.** Of the 343 Aleutian main tasks, 331 reach 1 m at some observed zone
+  and only 12 peak between 0.3 and 1 m. So the held-out Aleutian tasks barely test judgement on advisory-level
+  waves.
+- **Almost no main tasks with small waves.** In 22 of the 3,591 main tasks, every observed zone stays under 0.3 m
+  although the idle cost is large: 11 in the Japan Trench, 10 in Peru–Chile and 1 in Cascadia. So the main set
+  hardly tests a warning that turns out needless. In all, 3,114 main tasks (87 %) reach 1 m somewhere.
 - **Quiet days are few.** The quiet tasks are 5 % of the tasks and are scored on their own, never in the headline.
 
 ### Checks that failed

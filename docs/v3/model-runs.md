@@ -348,9 +348,10 @@ coordinator: the limits or the labels may be wrong, and replacements would skew 
    private-key scan, the `files.json` hashes of its gauge, DART (`dartsim-4`) and seismic files, the desk's own
    checks, and the leak tests on what the agent sees. Every zone gauge, DART and seismic record the task lists is
    present and complete; no stand-in data.
-2. **The label is stable.** A second label B with a new conditional-draw seed (recorded, hidden) and four times the
-   draw budgets (`COND_BUDGET`, `M_HIGH`, `TAIL_DRAWS` 256 → 1,024), everything else equal. Against B, label A (the
-   release's) must have:
+2. **The label is stable.** Label B is a second label with a new seed and four times the draws: a new seed for the
+   label's own draws (withheld; its hash is below) and four times the draw budgets (`COND_BUDGET`, `M_HIGH`,
+   `TAIL_DRAWS` 256 → 1,024), everything else equal. It is not a fully independent label (see "Label B's seed and
+   the picks" below for the draws it shares with A). Against B, label A (the release's) must have:
    - R_idle within 5 % of B's;
    - the Bayes action's expected cost within max(15 % of B's, 0.02 × R_idle);
    - the same Bayes level on at least 98 % of the zone-minutes where either label's Bayes level is above none, and
@@ -360,8 +361,7 @@ coordinator: the limits or the labels may be wrong, and replacements would skew 
    - the truth's row kept at every stage, and both labels complete.
    Basis: under 0.8 the Bayes action's expected cost moved about 10 % per episode between two seeds at the same draw
    budget (`docs/v2/oracle.md`, "Monte Carlo noise of the zone tables"); B at four times the draws has about half
-   A's noise. Not covered: the packed prior draws of rows outside the top 1e-4 of the posterior, which B shares with A
-   unless they can be redrawn at small cost (checked in the code before the run; the result says which).
+   A's noise, except in the draws it shares with A, which this check cannot see.
 3. **Not a near-tie.** For five fixed policies (R2; R3; the Bayes action 10 minutes late; one level lower where it is
    above none; one level higher where it is below a major warning), the 0-1 score under label A and under label B
    differ by at most 0.05.
@@ -401,6 +401,29 @@ place of it.
   by the draw and pick out the likely quiet ones; the eval-set order's seed would do the same for the eval picks.
   Both seeds are kept in the hidden selection file and in the private bucket. The hashes show they were not changed
   afterwards: a seed shown later can be checked against them.
+
+### Label B's seed and the picks, committed before the checks run (2027-01-01)
+
+- **The picks.** `v3-evalsel-1` ran once, at 13:54 UTC, on the frozen selection, before any check ran. It picked 14
+  main and 2 quiet tasks in `m3al2` and 14 main and 1 quiet in `m3pc2`, and covered all 24 feature cells in both
+  seasons. The pick file is hidden; its SHA-256 is `e2c6f71b2dab3acb918790b8aa2cb9826e84917363631a46d6cb1ceb979149ad`.
+  A replacement runs the rule again without the failed tasks and writes a new file. Each one is logged with the
+  check the failed task did not pass.
+- **Label B's seed** was drawn at 13:30 UTC from the system's random source (160 bits), before the picks were made.
+  The SHA-256 of its decimal string is `193c9704acd296b4f315f19e34c8939c2081a81c9047b9dd54d47d607e3a0323`. It is
+  withheld like the other two and kept in the hidden files and the private bucket.
+- **The draws B shares with A.** B's new seed covers only the label's own draws, so its conditional draws and tail
+  draws are new. Two kinds of draw come from the catalogue's stream instead, which does not depend on the label's
+  seed, so they are the same in both labels:
+  - every row's packed prior draws;
+  - the topped-up prior draws of a row that holds at least 1 % of the posterior (`W_HIGH`). B tops such a row up to
+    1,024 draws and A to 256, on the same stream, so B's first 256 minus the packed count are A's.
+
+  The result reports how many picks have topped-up rows in each label (the label's `topups` count).
+- **Memory first.** Before the full run, label B is made for the heaviest pick alone (the most label-A draws), to
+  measure its peak memory and time. The worker count and the finish time follow from that.
+- **Throwaway secret.** The replays (check 4) and the probe (check 5) use a desk secret made on the check box for
+  these checks only. It is not the release's, and it goes with the box.
 
 ## Scored minutes
 
