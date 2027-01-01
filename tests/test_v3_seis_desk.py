@@ -233,6 +233,31 @@ def test_wphase_failures_read_like_a_desk_and_keep_paths_out(world):
     assert secret in s.calls[-1]["internal_error"]
 
 
+def test_wphase_plot_notice_is_not_shown_and_other_warnings_and_errors_are(world):
+    """v3-present-3: ga-wphase's "no traces to plot" notice (exactly that line) is left out of what the agent sees and
+    kept in the session's record; any other warning, and a failed run's error, still reach the agent."""
+    s, _desk, p, _fake, _d = world
+    s.now = s.origin + 900.0
+    args = {"lat": 40.0, "lon": 150.0, "depth_km": 20.0, "origin_utc": p.text(D.epoch_to_iso(s.origin))}
+    plot = P3.HIDDEN_WPHASE_WARNINGS[0]
+    real = "Station IU.AAA was rejected: misfit too large"
+    near = plot.replace("no traces", "2 traces")                  # not the known line: shown
+    p.desk._wphase_run = lambda recs, hyp, t: {"ok": True, "mww": 8.1, "warnings": [plot, real, near], "not_used": []}
+    out, _ = p.call(s, "wphase", args)
+    assert out["ok"] is True and out["mww"] == 8.1
+    assert out["warnings"] == [real, near]
+    assert s.calls[-1]["output"]["warnings"] == [plot, real, near]
+    p.desk._wphase_run = lambda recs, hyp, t: {"ok": True, "mww": 8.0, "warnings": [plot], "not_used": []}
+    out, _ = p.call(s, "wphase", args)
+    assert out["warnings"] == [] and s.calls[-1]["output"]["warnings"] == [plot]
+    p.desk._wphase_run = lambda recs, hyp, t: {"ok": False, "error": "Inversion failed: too few channels",
+                                               "warnings": [plot, real], "not_used": []}
+    out, _ = p.call(s, "wphase", args)
+    assert out["ok"] is False and "too few channels" in out["error"] and out["warnings"] == [real]
+    assert s.calls[-1]["output"]["warnings"] == [plot, real]
+    assert P3.PRESENT_VERSION == "v3-present-3" and p.record()["version"] == "v3-present-3"
+
+
 def test_fixed_costs_and_the_record(world):
     s, _desk, p, _f, _d = world
     for name, args in (("list_seismic_stations", {}), ("get_seismogram", {"station": "II.BBB", "band": "w"}),

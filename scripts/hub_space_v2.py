@@ -292,7 +292,11 @@ def log_issues(log: dict, world: str = "v2t1", texts: dict[str, str] | None = No
 # ---------------------------------------------------------------- the oracle and regret
 
 def oracle_block(stage: Path, eid: str, origin: float, logs: list[dict]) -> tuple[dict, dict, dict]:
-    """(oracle block, idle regret, {tag: regret of that log}) for one episode."""
+    """(oracle block, idle regret, {tag: regret of that log}) for one episode, over the logs' scored minutes as
+    score-logs takes them (``regret.log_cut``): a V3 label starts at minute 2, a session at minute 3, so that first
+    label minute is cut from the expected costs, the grid and the probabilities shown. The idle regret of the cut
+    minutes is ``idle["cut"]``, which play's reference rows (scored over the label's every minute) carry and
+    ``sim_compare`` takes off. The logs of one episode must share their minutes."""
     from tsunamisim_v2 import oracle as O
     from tsunamisim_v2 import regret as RG
 
@@ -301,15 +305,21 @@ def oracle_block(stage: Path, eid: str, origin: float, logs: list[dict]) -> tupl
     zone_ids = [z["zone_id"] for z in zones]
     if zone_ids != res.zone_ids:
         raise SystemExit(f"{eid}: zones.json order differs from the oracle's zones")
-    ec = res.ec(O.Weights.from_zones(zones, zone_ids))
+    ec_all = res.ec(O.Weights.from_zones(zones, zone_ids))
+    tg_all = np.asarray(res.t_grid, np.float64)
+    cuts = {RG.log_cut(lg, tg_all, res.origin) for lg in logs}
+    if len(cuts) > 1:
+        raise SystemExit(f"{eid}: the logs' scored minutes differ from each other (label minutes cut: {sorted(cuts)})")
+    k = cuts.pop() if cuts else 0
+    ec, tg = ec_all[:, :, k:], tg_all[k:]
+    cut = RG.regret_of_levels(ec_all[:, :, :k], np.zeros((ec.shape[0], k), np.int8))["R"] if k else 0.0
     bl = O.bayes_levels(ec)
-    tg = np.asarray(res.t_grid, np.float64)
     idx = np.arange(0, tg.size, max(1, POST_STEP_S // 60))
-    p = np.asarray(res.tables["p"], np.float64)
+    p = np.asarray(res.tables["p"], np.float64)[:, :, k:]
     post = {}
     for z, zid in enumerate(zone_ids):
         if p[z].max() >= POST_MIN:
-            post[zid] = [[round(100 * float(v)) for v in p[z, k, idx]] for k in range(3)]
+            post[zid] = [[round(100 * float(v)) for v in p[z, i, idx]] for i in range(3)]
     bayes = {}
     for z, zid in enumerate(zone_ids):
         row = bl[z]
@@ -329,7 +339,7 @@ def oracle_block(stage: Path, eid: str, origin: float, logs: list[dict]) -> tupl
            "t0": round(float(tg[0] - origin)), "thresholds_m": [0.3, 1.0, 3.0], "p": post, "bayes_levels": bayes,
            "note": "P(Y >= threshold) at each zone given everything released by that minute (Y: half-swing H2 for "
                    "0.3 m, crest Z for 1 and 3 m); percent; zones whose largest probability reaches 5%"}
-    return blk, {"R": idle["R"], "EC": idle["EC_policy"]}, regs
+    return blk, {"R": idle["R"], "EC": idle["EC_policy"], "cut": cut, "minutes_cut": k}, regs
 
 
 # ---------------------------------------------------------------- one simulated event
@@ -366,10 +376,14 @@ def sim_context(root: Path, eid: str, t_end: float, with_isochrones: bool) -> di
     return {"event": ev, "origin": origin, "zones": zones, "series": series, "isochrones": iso}
 
 
-def sim_compare(row: dict | None, logs: list[dict], regs: dict, labels: dict) -> list[dict]:
+def sim_compare(row: dict | None, logs: list[dict], regs: dict, labels: dict, cut: float = 0.0) -> list[dict]:
+    """The comparison table: play's reference rows, then the logs. ``cut``: ``oracle_block``'s idle regret of the label
+    minutes the logs leave out, taken off each reference's regret (play scores a reference over the label's every
+    minute, holding level 0 before its session's first page) so that all rows cover the same minutes, as score-logs
+    does (``v2_season_report._refs``)."""
     out = []
     for p, v in ((row or {}).get("policies") or {}).items():
-        out.append({"tag": p, "name": REF_NAMES.get(p, p), "kind": "reference", "R": rnd(v["R"], 4),
+        out.append({"tag": p, "name": REF_NAMES.get(p, p), "kind": "reference", "R": rnd(v["R"] - cut, 4),
                     "C": rnd(v["C"], 4), "fa": rnd(v.get("fa"), 4),
                     "miss": rnd(v["C"] - v["fa"], 4) if v.get("fa") is not None else None,   # C = miss + fa
                     "fa_zone_hours": rnd(v.get("fa_zone_hours"), 2),
@@ -596,7 +610,7 @@ def build(cfg: dict, out: Path, isochrones: bool = True, quiet: bool = False,
                     seis = seismic_blocks(stage / "root" / "events" / eid, ev, origin, logs, out)
                     if cfg.get("release") and any(b["stand_in"] for b in seis.values()):
                         raise SystemExit(f"{eid}: stand-in seismograms, not for a release build")
-                cmp_rows = sim_compare(rows.get(eid), logs, regs, labels_s)
+                cmp_rows = sim_compare(rows.get(eid), logs, regs, labels_s, idle["cut"])
                 for lg in logs:
                     rep = HS.replay(lg, ctx, cmp_rows, labels_s)
                     rep["schema"] = SCHEMA

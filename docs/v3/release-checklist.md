@@ -144,7 +144,12 @@ $PY scripts/v2_season_report.py score-logs --season $S --out build/rt/$S --runs 
 
 **Check:** the tests pass; R3's score and regret from the unpacked season equal its published row; in a browser at 1400 and 390 pixels, one
 replay per season opens with an empty console, the SIMULATED banner, its seismograms, picks and magnitudes, and no STAND-IN
-or DRY RUN label anywhere (`grep -rl "STAND-IN\|DRY RUN" build/hf-dataset build/hf-space` lists only code or nothing).
+or DRY RUN label anywhere: `$PY scripts/hub_seasons.py labels --dataset build/hf-dataset --space build/hf-space` exits 0,
+with every archive opened. It allows only the exact strings of `LABEL_ALLOWED` in `scripts/hub_seasons.py`, each in its
+own file with its reason beside it: the status lines of three V2 research records published as written
+(`data/v2/prior/kinematic_directivity_8m.json`, `data/v2/prior/sensitivity_8m.json`,
+`data/v2/magstream/final_error_check.json`) and the viewer's two banners in `app.js`, shown only for a DRY RUN season
+or stand-in seismograms, which a release build refuses. Any other hit fails.
 **Way back:** back to the step that made the error.
 
 ## 10. Scan and commit

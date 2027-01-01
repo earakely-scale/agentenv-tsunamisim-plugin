@@ -33,7 +33,7 @@ def standin(tmp_path_factory, mods):
 def config(mods, standin, path: Path, release=False, runs=None, **season):
     cfg = json.loads((ROOT / "hub" / "v3" / "dryrun.json").read_text())
     cfg.update(release=release, dry_run=not release)
-    cfg["seasons"][0].update(dir=standin["season"], **season)
+    cfg["seasons"][0].update({"dir": standin["season"], **season})
     cfg["seasons"][0]["model_runs"][0]["dir"] = str(runs or standin["runs"])
     path.write_text(json.dumps(cfg))
     return mods["hub_seasons"].load_config(path, allow_placeholders=True)
@@ -442,6 +442,142 @@ def test_the_replay_has_the_waveforms_picks_and_magnitudes(built):
     assert "{" not in txt.replace("{{", "").split("---", 2)[2] and "seismograms" in txt
 
 
+@pytest.fixture(scope="module")
+def standin_v3_label(tmp_path_factory, mods, standin):
+    """The stand-in season with a label like a V3 season's: each oracle starts a minute earlier, at minute 2, holding a
+    copy of its costliest-to-ignore minute (so that minute carries regret), and play rerun on it. The stand-in's logs
+    (the real runner's, on the v3s1 world, from minute 3) are unchanged."""
+    from fixtures.common import STUB_FORECAST
+
+    from tsunamisim_core import data as D
+    from tsunamisim_v2 import oracle as O
+
+    rep = T.load_script("v2_season_report")
+    sd = tmp_path_factory.mktemp("v3label") / "season"
+    shutil.copytree(standin["season"], sd, ignore=shutil.ignore_patterns("rows", "models"))
+    zones = D.load_zones(sd / "root")
+    w = O.Weights.from_zones(zones, [z["zone_id"] for z in zones])
+    man = rep.load_manifest(sd)
+    r2 = {}
+    for m in man["episodes"]:
+        path = sd / m["oracle"]["path"]
+        res = O.read_result(path)
+        assert res.t_grid[0] - res.origin == pytest.approx(180.0)          # the toy's labels start at minute 3
+        ec = res.ec(w)
+        k = int(np.argmax((ec[:, 0, :] - ec.min(axis=1)).sum(axis=0)))
+        tb = {key: np.concatenate([v[..., k:k + 1], v], axis=-1) for key, v in res.tables.items()}
+        O.write_result(path, O.OracleResult(tables=tb, t_grid=np.r_[res.t_grid[0] - 60.0, res.t_grid],
+                                            origin=res.origin, horizon=res.horizon, zone_ids=res.zone_ids,
+                                            meta=res.meta))
+        r2[m["episode_id"]] = rep.idle_regret(O.read_result(path).ec(w)[:, :, :1])
+    rep.play(sd, ("R0", "R3", "bayes"), 1, {"forecast_module": STUB_FORECAST})
+    (sd / "report.json").write_text(json.dumps(rep.report(sd)))
+    return {"dir": sd, "man": man, "r2": r2, "rep": rep}
+
+
+def _v3s1_round(v3s1_log: dict, runs: Path, shift_s: float = 0.0) -> Path:
+    """The v3s1 log (the real runner's format, from minute 3) as a model round, its start moved by ``shift_s``."""
+    from tsunamisim_core import data as D
+    from tsunamisim_core import logs as L
+
+    lg = json.loads(json.dumps(v3s1_log["log"]))
+    lg["t_start_utc"] = D.epoch_to_iso(D.iso_to_epoch(lg["t_start_utc"]) + shift_s)
+    (runs / "episodes").mkdir(parents=True)
+    p = runs / "episodes" / f"{lg['event']['event_id']}.v3fake.json"
+    L.write_log(lg, p)
+    L.shown_path(p).write_bytes(L.shown_bytes(v3s1_log["side"]))
+    (runs / "results.jsonl").write_text(json.dumps(L.result_row(lg)) + "\n")
+    return p
+
+
+V3FAKE = [{"dir": "x", "tag": "v3fake", "label": "Scripted v3s1 player"}]
+
+
+def test_a_v3s1_replay_on_a_label_from_minute_2_is_scored_as_score_logs_scores_it(mods, standin, standin_v3_label,
+                                                                                v3s1_log, tmp_path):
+    """The Space's regret of a v3s1 log (from minute 3) on a label from minute 2 leaves minute 2 out, as score-logs
+    does: the replay's R and R_idle are score-logs', the oracle block starts at minute 3, and the references' regret
+    in the comparison has minute 2 taken off play's. All of it equals the build on the minute-3 label."""
+    rep, sd = standin_v3_label["rep"], standin_v3_label["dir"]
+    p = _v3s1_round(v3s1_log, tmp_path / "runs" / "v3fake")
+    lg = json.loads(p.read_text())
+    eid = lg["event"]["event_id"]
+    assert max(standin_v3_label["r2"].values()) > 0.0                    # the minute left out carries regret
+    assert rep.version_issues(lg, "v3s1") == []
+    got = {}
+    for name, season_dir in (("v3", str(sd)), ("v2", standin["season"])):
+        cfg = config(mods, standin, tmp_path / f"{name}.json", runs=p.parent.parent, model_runs=V3FAKE, dir=season_dir)
+        mods["hub_space_v2"].build(cfg, tmp_path / name, quiet=True, allow_placeholders=True)
+        got[name] = json.loads((tmp_path / name / "data" / "replays" / f"{eid}__v3fake.json").read_text())
+    r, old = got["v3"], got["v2"]
+    mrow = next(m for m in standin_v3_label["man"]["episodes"] if m["episode_id"] == eid)
+    sl = rep.score_log(sd, mrow, lg)
+    assert sl["minutes_cut"] == 1 and sl["R_idle_cut"] == pytest.approx(standin_v3_label["r2"][eid])
+    assert r["regret"]["R"] == pytest.approx(sl["R"], abs=1e-4) and r["regret"]["R"] == old["regret"]["R"]
+    assert r["regret"]["R_idle"] == pytest.approx(sl["R_idle"], abs=1e-4) == old["regret"]["R_idle"]
+    assert r["oracle"]["t0"] == old["oracle"]["t0"] == 180
+    assert r["oracle"]["p"] == old["oracle"]["p"] and r["oracle"]["bayes_levels"] == old["oracle"]["bayes_levels"]
+    assert r["agent_view"]["fidelity"]["differ"] == 0 and r["warnings"] == []
+    play = json.loads((sd / "rows" / f"{eid}.json").read_text())["policies"]
+    cmp, cmp_old = ({c["tag"]: c for c in x["compare"]} for x in (r, old))
+    for ref in ("R0", "R3", "bayes"):               # play scored minute 2 too, at level 0: taken off here
+        assert cmp[ref]["R"] == pytest.approx(play[ref]["R"] - standin_v3_label["r2"][eid], abs=1e-4)
+        assert cmp[ref]["R"] == pytest.approx(cmp_old[ref]["R"], abs=1e-4)
+    assert cmp["v3fake"]["R"] == r["regret"]["R"]
+
+
+def test_a_log_whose_minutes_do_not_match_the_label_still_stops_the_space(mods, standin, standin_v3_label, v3s1_log,
+                                                                           tmp_path):
+    p = _v3s1_round(v3s1_log, tmp_path / "runs" / "v3fake", shift_s=60.0)   # from minute 4: not the label's
+    for name, season_dir in (("v3", str(standin_v3_label["dir"])), ("v2", standin["season"])):
+        cfg = config(mods, standin, tmp_path / f"{name}.json", runs=p.parent.parent, model_runs=V3FAKE, dir=season_dir)
+        with pytest.raises(ValueError, match="scored minutes"):
+            mods["hub_space_v2"].build(cfg, tmp_path / name, quiet=True, allow_placeholders=True)
+
+
+def test_the_label_scan_allows_only_its_exact_strings_in_their_own_files(mods, tmp_path):
+    """hub_seasons labels: the three V2 records' status lines and the viewer's two banners pass, each by exact path
+    and exact string with its reason; another DRY RUN or STAND-IN in those files, the same string in another file, or
+    a label inside a shard is a hit."""
+    import gzip
+
+    HSN = mods["hub_seasons"]
+    src = {"dataset": ROOT, "space": ROOT / "hub" / "v3" / "space"}
+    for tree, path, text, why in HSN.LABEL_ALLOWED:
+        assert why and any(lb in text for lb in HSN.LABELS)
+        assert text in (src[tree] / path).read_text(), path                   # the list follows the shipped files
+    ds, sp = tmp_path / "dataset", tmp_path / "space"
+    for tree, path, _text, _why in HSN.LABEL_ALLOWED:
+        dest = (ds if tree == "dataset" else sp) / path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src[tree] / path, dest)
+    (ds / "README.md").write_text("a card\n")
+    ok = {t: HSN.label_scan(d, t) for t, d in (("dataset", ds), ("space", sp))}
+    assert ok["dataset"]["hits"] == ok["space"]["hits"] == [] and ok["dataset"]["unused"] == ok["space"]["unused"] == []
+    assert len(ok["dataset"]["allowed"]) == 3 and len(ok["space"]["allowed"]) == 2
+    assert HSN.main(["labels", "--dataset", str(ds), "--space", str(sp)]) == 0
+    rec = ds / "data" / "v2" / "magstream" / "final_error_check.json"
+    rec.write_text(rec.read_text() + "\nDRY RUN\n")                          # a second label in an allowed file
+    (ds / "README.md").write_text(HSN.LABEL_ALLOWED[0][2])                  # an allowed string in another file
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as tf:
+        data = b"STAND-IN seismograms"
+        ti = tarfile.TarInfo("events/x/seismic.json")
+        ti.size = len(data)
+        tf.addfile(ti, io.BytesIO(data))
+    (ds / "seasons" / "s").mkdir(parents=True)
+    (ds / "seasons" / "s" / "events-00000.tar.gz").write_bytes(gzip.compress(buf.getvalue(), mtime=0))
+    (sp / "data" / "replays").mkdir(parents=True)
+    (sp / "data" / "replays" / "e__m.json").write_text('{"label": "DRY RUN"}')
+    assert HSN.label_scan(ds, "dataset")["hits"] == ["README.md", "data/v2/magstream/final_error_check.json",
+                                                     "seasons/s/events-00000.tar.gz!/events/x/seismic.json"]
+    assert HSN.label_scan(sp, "space")["hits"] == ["data/replays/e__m.json"]
+    assert HSN.label_scan(sp, "dataset")["hits"] == ["app.js", "data/replays/e__m.json"]   # not the dataset's list
+    assert HSN.main(["labels", "--space", str(sp)]) == 1
+    (sp / "app.js").unlink()
+    assert len(HSN.label_scan(sp, "space")["unused"]) == 2                  # reported, not a failure by itself
+
+
 # ---------------------------------------------------------------- placeholders and public wording
 
 def test_the_placeholder_list_matches_the_files(mods):
@@ -648,7 +784,7 @@ def test_a_v3s1_replay_shows_v3s_clock_and_the_desk_answers_from_the_log(mods, v
 
 
 def test_a_release_takes_only_logs_of_the_seasons_world_and_current_desk(mods, standin, v3s1_log):
-    """log_issues: a v3s1 season takes only world v3s1, p7-v3s1, v3-present-2 and v3-desk-6; pilot logs of desk-5 or
+    """log_issues: a v3s1 season takes only world v3s1, p7-v3s1, v3-present-3 and v3-desk-6; pilot logs of desk-5 or
     earlier, other prompts and presentations, V2 logs on it, and v3s1 logs on a v2t1 season are refused."""
     HSP = mods["hub_space_v2"]
     lg = v3s1_log["log"]
@@ -659,7 +795,7 @@ def test_a_release_takes_only_logs_of_the_seasons_world_and_current_desk(mods, s
     old = HSP.log_issues(_without_shown(lg), "v3s1")
     assert any("harness_version 'runner-2'" in i for i in old) and any("7 seismic desk answers" in i for i in old)
     for path, bad in ((("present", "desk", "version"), "v3-desk-5"), (("present", "desk", "version"), "v3-desk-4"),
-                      (("prompt_version",), "p8-v3s1"), (("present", "version"), "v3-present-3"),
+                      (("prompt_version",), "p8-v3s1"), (("present", "version"), "v3-present-2"),
                       (("world",), "v2t1")):
         x = json.loads(json.dumps(lg))
         d = x["harness"]

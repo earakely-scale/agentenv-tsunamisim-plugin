@@ -18,6 +18,11 @@ every rule unchanged) plus the desk's six tools (tsunamisim_v3.seismic.desk).
   ``origin_offset_s`` older on this clock, and a wave can start up to 59 s before the shown origin.
 - **The caller's hypocentre.** predicted_arrivals, mwp and wphase take the location (and wphase the origin time)
   from the call's arguments only; a call without them is refused.
+- **ga-wphase's plot notice** (v3-present-3). The runner asks ga-wphase for no plots, and ga-wphase then adds
+  "Could not create wphase waveforms plot - no traces to plot!" to its warnings on every run. That exact line is
+  left out of the wphase answer the agent sees (``HIDDEN_WPHASE_WARNINGS``). The session's call record keeps the
+  desk's full answer, and every other warning and error reaches the agent as before. Nothing the label or the score
+  reads changes.
 
 Version: PRESENT_VERSION. The log's record adds the desk's version and the number of W-phase runs."""
 
@@ -32,7 +37,10 @@ from tsunamisim_v2 import present as V2
 
 from .seismic import desk as DK
 
-PRESENT_VERSION = "v3-present-2"     # 2: the shown seismic clock (origin offset); 1: first
+PRESENT_VERSION = "v3-present-3"     # 3: ga-wphase's plot notice not shown; 2: the shown seismic clock; 1: first
+# Warnings of ga-wphase's that are not the desk's news: left out of what the agent sees (exact lines only); the
+# session's call record keeps them.
+HIDDEN_WPHASE_WARNINGS = ("Could not create wphase waveforms plot - no traces to plot!",)
 WORLD = "v3s1"
 TOOL_ORDER = (*V2.TOOL_ORDER[:-1], *DK.TOOLS, V2.STAND_BY)
 NAMES = {n: V2.ALIASES.get(n, n) for n in TOOL_ORDER}
@@ -95,6 +103,13 @@ class Presenter(V2.Presenter):
             out, cost = self.desk.call(name, s.now, self._internal_time(args))
             return {**out, "_cost_s": cost}
         return run
+
+    def result(self, name: str, out: dict) -> dict:
+        """V2's presentation of an output, with ga-wphase's known plot notice left out of a wphase answer (a new dict:
+        the session's record of the call is not changed)."""
+        if NAMES.get(name) == "wphase" and isinstance(out.get("warnings"), list):
+            out = {**out, "warnings": [w for w in out["warnings"] if w not in HIDDEN_WPHASE_WARNINGS]}
+        return super().result(name, out)
 
     def call(self, s: Session, name: str, args) -> tuple[dict, str | None]:
         """Run the agent's call through V1's call_tool under the v3s1 names, the desk's tools beside V1's. Returns

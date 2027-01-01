@@ -191,7 +191,7 @@ the tools a v3s1 agent is given.
 
 **Which logs a season takes.** The season's world fixes the versions every model log must carry
 (`v2_season_report.world_expect`): on a v2t1 season, world v2t1 and its current prompt, as before; on a v3s1 season,
-one exact set: world v3s1, prompt p7-v3s1, presentation v3-present-2, desk v3-desk-6 and runner log `runner-4`, with
+one exact set: world v3s1, prompt p7-v3s1, presentation v3-present-3, desk v3-desk-6 and runner log `runner-4`, with
 every seismic desk answer kept as the agent received it (`docs/runner.md`, Outputs). Any other combination is a
 warning from `score-logs` (and the Space's `log_issues`), which a release refuses: a V2-world log on a v3s1 season
 and the reverse, a pilot round of desk-5 or earlier, another prompt or presentation, a log of an older runner or
@@ -226,8 +226,8 @@ the agent saw them, in the season's world as in the dataset's `tasks/`. A simula
 | `season` | name, zone, role, label (`season` or `DRY RUN`) |
 | `agent_view` | the pages and console results as the agent saw them, rebuilt by playing the log's calls again through a fresh session and the presentation of the log's world (`tsunamisim_v2.present`, or for a v3s1 log `tsunamisim_v3.present`, with V3's clock and origin offset): per page the turn, `t`, the displayed time, the page text, the requests (name, arguments, result cut to 700 characters) and the agent's notes; `fidelity` (calls whose re-run output differs from the log; `desk_from_log`, the seismic desk's answers, which are the log's own and never run again; `desk_full`, those shown exactly as the agent received them (a log of runner-3 or later), each checked against what the presentation gives for the log's output when that output is not cut; a long one is named by `full` (sha256, bytes) on the request and written once as `data/shown/<sha256>.txt`, which the viewer fetches only when the request is opened; `desk_cut_in_log`, those the log keeps only the first 4 kB of, in internal times, marked `cut_in_log` on the request: a log before runner-3, which only a dry run takes), `matches_log_present` (the rebuilt presentation record against the log's `harness.present`; null for a log played before the layer), `present_differs` (the same, apart from version strings). A replay whose outputs or presentation record differ from its log stops the build, unless a dry run's `space.allow_replay_differences` says why |
 | `oracle` | P(Y ≥ 0.3, 1, 3 m) per zone in integer percent at 5-min steps (zones whose largest probability reaches 5%), the Bayes action's level changes, the oracle version and mode |
-| `regret` | R, R(idle), R / R(idle), the policy's and the Bayes action's expected cost, R per zone |
-| `compare` | every reference (R0-R3, the Bayes action) and every model on the episode, with R, C, miss, fa and S |
+| `regret` | R, R(idle), R / R(idle), the policy's and the Bayes action's expected cost, R per zone, over the log's scored minutes as `score-logs` takes them (`regret.log_cut`): for a v3s1 log on a label from minute 2, minute 2 is left out of these, of `oracle` and of `compare`; logs whose minutes match neither way stop the build, as do an episode's logs whose minutes differ from each other |
+| `compare` | every reference (R0-R3, the Bayes action) and every model on the episode, with R, C, miss, fa and S; a reference's R is play's less its idle regret over the minutes the logs leave out, as in `score-logs` |
 | `warnings` | why the log is not current (an old prompt, no presentation record); a release build refuses any |
 
 The viewer shows a SIMULATED banner (and DRY RUN when labelled), the agent's console beside the desk log (the log's

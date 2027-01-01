@@ -360,7 +360,7 @@ def _as_world(src: Path, dest: Path, tag: str, versions: list[dict]) -> Path:
 
 
 def test_score_logs_on_a_v3s1_season_wants_one_exact_version_set(season, season_v3, runs, rep, tmp_path):
-    """A v3s1 season's logs must carry world v3s1, prompt p7-v3s1, presentation v3-present-2 and the current desk;
+    """A v3s1 season's logs must carry world v3s1, prompt p7-v3s1, presentation v3-present-3 and the current desk;
     then the label's minute 2 left out is a note, not a warning. Any other version, a V2 log on it, a round of mixed
     desk versions, and pilot logs of an older desk (desk-4, before the finished-window rule) are warnings, which a
     release build refuses; a v3s1 log on a v2t1 season is one too."""
@@ -386,7 +386,7 @@ def test_score_logs_on_a_v3s1_season_wants_one_exact_version_set(season, season_
     assert any("desk_version v3-desk-4" in w for w in old["warnings"])
     mixed = score("mixed", [cur] + [{**cur, "desk_version": "v3-desk-5"}] * (N_EP - 1))
     assert any("mixed desk versions" in w for w in mixed["warnings"])
-    for name, bad in (("prompt", {"prompt_version": "p8-v3s1"}), ("present", {"present_version": "v3-present-3"}),
+    for name, bad in (("prompt", {"prompt_version": "p8-v3s1"}), ("present", {"present_version": "v3-present-2"}),
                       ("runner-2", {"harness_version": "runner-2"}), ("runner-3", {"harness_version": "runner-3"})):
         assert score(name, [{**cur, **bad}] * N_EP)["warnings"], name
     v2_log = score("v2-on-v3", [{}] * N_EP)                         # the run's own V2 logs on the v3s1 season

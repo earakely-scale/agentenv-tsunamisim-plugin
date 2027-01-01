@@ -30,7 +30,7 @@ context policy").
 
 ## What an agent has on each track
 
-- **Simulated tasks** (world v3s1, prompt p7-v3s1, presentation v3-present-2, desk v3-desk-6): V2's tools on the
+- **Simulated tasks** (world v3s1, prompt p7-v3s1, presentation v3-present-3, desk v3-desk-6): V2's tools on the
   simulated day (gauges, DARTs, bulletins, the forecast), plus the seismic desk: the seismograms (W and P bands) and
   its tools for P picks, Mwp, a W-phase inversion and predicted arrivals. The awareness probe is asked after play, never
   during it.
@@ -181,7 +181,7 @@ After `run --go --max-pairs 2`, before the rest:
 1. `status`: two complete pairs; the ledger's costs against the endpoint's own reported cost (`usage.cost_usd`),
    and the logs' cache reads and writes against `runner-4`'s prediction ("The context policy").
 2. `score-logs --season m2r3 --runs runs/m2r3-<tag> --tag <tag> --selection $SEL` for both tags: the logs are taken
-   (world v3s1, p7-v3s1, v3-present-2, v3-desk-6, `runner-4`, the side file) with no warning, and the task is in the
+   (world v3s1, p7-v3s1, v3-present-3, v3-desk-6, `runner-4`, the side file) with no warning, and the task is in the
    main row.
 3. The real track: both runner rows of Haida Gwaii have C and S; `scripts/v3_ptwc_warnings.py --runs runs/refs-v1c
    runs/v3real-<tag> ... --split dev --markdown` gives its row.
@@ -469,7 +469,7 @@ first page of any session: a model's v3s1 log, like V1's sessions and every refe
   stays a warning, which a release refuses.
 
 **Which logs a season takes** (`v2-score-logs-7`, `world_expect`). Every log of a v3s1 season must carry one exact set
-of versions: world v3s1, prompt p7-v3s1, presentation v3-present-2, desk v3-desk-6 and runner log `runner-4`, and
+of versions: world v3s1, prompt p7-v3s1, presentation v3-present-3, desk v3-desk-6 and runner log `runner-4`, and
 keep every seismic desk answer as the agent received it (in the call row, or the episode's `.shown.json.gz` side
 file; `docs/runner.md`, Outputs). Anything else is a warning: a V2-world log, a pilot round of desk-5 or earlier (the
 audit rounds were desk-4, played by `runner-2`), another prompt or presentation, a log of an older runner (`runner-3`

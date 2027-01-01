@@ -6,6 +6,7 @@ scripts/hub_space.py --config; nothing here uploads anything.
     .venv/bin/python scripts/hub_seasons.py unpack --dataset <dataset dir> --season <name> --dest <season dir>
     .venv/bin/python scripts/hub_seasons.py expand <dir> --out <dir>      # every archive opened, for grep scans
     .venv/bin/python scripts/hub_seasons.py private-names <dir>           # no private season file name (exit 1)
+    .venv/bin/python scripts/hub_seasons.py labels --dataset <dir> --space <dir>   # no DRY RUN/STAND-IN label (exit 1)
 
 **The season's private files are never opened.** A generated season directory holds `manifest.json`, `season.json`
 and `manifest.d/`, which carry the private season seed and the generator's inputs. This module reads a season only
@@ -60,6 +61,25 @@ HUB = ROOT / "hub" / "v2"                                  # the card, terms, vi
 PLACEHOLDER = re.compile(r"\{\{[A-Z0-9_]+\}\}")
 SELECT_MODES = ("all", "played", "available", "models")   # or an int: the first N in play order
 ROLES = ("train", "held-out")
+LABELS = ("STAND-IN", "DRY RUN")                           # what a release's dataset and Space must not carry
+# The only DRY RUN or STAND-IN text a release build may hold: (tree, exact path, exact string, why). ``labels`` takes
+# each string out of its own file only; any label left anywhere, in these files or others, is a hit.
+LABEL_ALLOWED = (
+    ("dataset", "data/v2/prior/kinematic_directivity_8m.json", '"status": "DRY RUN diagnosis, not a gate"',
+     ("a V2 research record published as it was written: the status of a diagnosis run, not a label of a season, "
+      "a replay or a result")),
+    ("dataset", "data/v2/prior/sensitivity_8m.json", '"status": "DRY RUN sensitivity, not a gate; no prior is changed"',
+     ("a V2 research record published as it was written: the status of a sensitivity run, not a label of a season, "
+      "a replay or a result")),
+    ("dataset", "data/v2/magstream/final_error_check.json", '"label": "DRY RUN, partial store: 255 unit sources"',
+     ("a V2 research record published as it was written: a check run on a partial store, as its text says; not a "
+      "label of a season, a replay or a result")),
+    ("space", "app.js", "s.label === 'DRY RUN' ? '<span class=\"dry\">DRY RUN: not a result</span>'",
+     "viewer code: the banner it shows only for a replay of a season labelled DRY RUN, which a release build refuses"),
+    ("space", "app.js",
+     ("R.seismic.stand_in ? '<span class=\"dry\">STAND-IN: made-up seismograms and a scripted player</span>'"),
+     "viewer code: the banner it shows only for stand-in seismograms, which a release build refuses"),
+)
 REMOVAL_NOTE = ("Withdrawn from the bundle on the rights holder's request; its facts (citation, source URL, SHA-256) "
                 "stay in this manifest.")
 
@@ -711,33 +731,54 @@ def expand(src: Path, out: Path) -> dict:
     return n
 
 
-def scan_text(src: Path, needles: list[str]) -> list[str]:
-    """Paths under ``src`` (archives opened as in ``expand``) whose bytes contain any needle: for tests and for the
-    path scan; the season-seed scan of a release uses grep on an ``expand`` copy instead, so no tool reads the seed."""
-    hits: list[str] = []
-    bn = [s.encode() for s in needles]
-
+def _opened(src: Path):
+    """(path, bytes) of every file under ``src`` with its archives opened as in ``expand``: a tar's members, a gzip's
+    content, and a zip's members followed by the zip itself."""
     def one(rel: str, data: bytes):
         if rel.endswith((".tar", ".tar.gz")):
             with tarfile.open(fileobj=io.BytesIO(data)) as tf:
                 for m in tf.getmembers():
                     if m.isfile():
-                        one(f"{rel}!/{m.name}", tf.extractfile(m).read())
+                        yield from one(f"{rel}!/{m.name}", tf.extractfile(m).read())
             return
         if rel.endswith(".gz"):
-            one(rel[:-3], gzip.decompress(data))
+            yield from one(rel[:-3], gzip.decompress(data))
             return
         if rel.endswith(".npz") or data[:4] == b"PK\x03\x04":
             with zipfile.ZipFile(io.BytesIO(data)) as zf:
                 for name in zf.namelist():
-                    one(f"{rel}!/{name}", zf.read(name))
-        if any(b in data for b in bn):
-            hits.append(rel)
+                    yield from one(f"{rel}!/{name}", zf.read(name))
+        yield rel, data
 
     for p in sorted(src.rglob("*")):
         if p.is_file():
-            one(p.relative_to(src).as_posix(), p.read_bytes())
-    return hits
+            yield from one(p.relative_to(src).as_posix(), p.read_bytes())
+
+
+def scan_text(src: Path, needles: list[str]) -> list[str]:
+    """Paths under ``src`` (archives opened as in ``expand``) whose bytes contain any needle: for tests and for the
+    path scan; the season-seed scan of a release uses grep on an ``expand`` copy instead, so no tool reads the seed."""
+    bn = [s.encode() for s in needles]
+    return [rel for rel, data in _opened(src) if any(b in data for b in bn)]
+
+
+def label_scan(src: Path, tree: str) -> dict:
+    """The DRY RUN and STAND-IN labels under a built ``tree`` ("dataset" or "space"), archives opened: ``hits``, the
+    paths that still carry one after each ``LABEL_ALLOWED`` string of that tree is taken out of its own path (a
+    release needs none); ``allowed``, the entries found with their reasons; ``unused``, entries whose path or string
+    is not there (not a failure: a build without data/v2, say)."""
+    mine = [(path, text, why) for t, path, text, why in LABEL_ALLOWED if t == tree]
+    hits, found = [], set()
+    for rel, data in _opened(src):
+        for i, (path, text, _why) in enumerate(mine):
+            if rel == path and text.encode() in data:
+                found.add(i)
+                data = data.replace(text.encode(), b"")
+        if any(lb.encode() in data for lb in LABELS):
+            hits.append(rel)
+    return {"hits": hits,
+            "allowed": [{"path": mine[i][0], "text": mine[i][1], "why": mine[i][2]} for i in sorted(found)],
+            "unused": [{"path": mine[i][0], "text": mine[i][1]} for i in range(len(mine)) if i not in found]}
 
 
 def file_names_private(src: Path) -> list[str]:
@@ -771,6 +812,9 @@ def main(argv=None) -> int:
     p.add_argument("--out", required=True)
     p = sub.add_parser("private-names", help="paths under seasons/ that name a private season file (exit 1 if any)")
     p.add_argument("src")
+    p = sub.add_parser("labels", help="DRY RUN or STAND-IN text outside LABEL_ALLOWED (exit 1 if any)")
+    p.add_argument("--dataset")
+    p.add_argument("--space")
     a = ap.parse_args(argv)
     if a.cmd == "check-config":
         cfg = load_config(a.config, a.allow_placeholders)
@@ -786,6 +830,12 @@ def main(argv=None) -> int:
     if a.cmd == "unpack":
         print(unpack(Path(a.dataset), a.season, Path(a.dest)))
         return 0
+    if a.cmd == "labels":
+        if not (a.dataset or a.space):
+            ap.error("labels: give --dataset, --space or both")
+        out = {t: label_scan(Path(d), t) for t, d in (("dataset", a.dataset), ("space", a.space)) if d}
+        print(json.dumps(out, indent=1))
+        return 1 if any(v["hits"] for v in out.values()) else 0
     if a.cmd == "private-names":
         bad = file_names_private(Path(a.src))
         print(json.dumps({"private_names": bad}))

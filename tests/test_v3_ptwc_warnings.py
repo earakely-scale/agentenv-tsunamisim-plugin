@@ -107,3 +107,27 @@ def test_the_space_draws_ptwcs_real_warnings_beside_a_real_replay(W, tmp_path):
     (d / "episodes" / f"{EID}.R5.json").unlink()
     HS2.build(cfg(), out, isochrones=False, quiet=True, allow_placeholders=True)
     assert "ptwc" not in json.loads((out / "data" / "replays" / f"{EID}__m.json").read_text())
+
+
+def test_a_real_replay_does_not_pass_through_the_label_minute_cut(tmp_path, monkeypatch):
+    """The Space's regret cut (hub_space_v2.oracle_block with regret.log_cut, for a V3 label from minute 2) is the
+    simulated track's alone: a real-event build that cannot reach it writes the same replays, byte for byte."""
+    from tsunamisim_v2 import regret as RG
+
+    HS2 = T.load_script("hub_space_v2")
+    origin = D.iso_to_epoch(D.get_event(None, EID)["origin_utc"])
+    d = _run(tmp_path, "real", [("m", {**_log(origin, [(80, {"HI-HILO": 2})]), "policy": "model"}, None),
+                                ("R0", {**_log(origin, [], "R0"), "policy": "R0"}, None)])
+    cfg = {"hub": "hub/v3", "seasons": [], "labels": {}, "space": {"real_events": [EID]}, "real_track": {"runs": [d]}}
+    HS2.build(cfg, tmp_path / "a", isochrones=False, quiet=True, allow_placeholders=True)
+
+    def never(*a, **k):
+        raise AssertionError("the real track reached the simulated track's regret")
+
+    for mod, name in ((HS2, "oracle_block"), (RG, "log_cut"), (RG, "log_regret"), (RG, "minutes_cut")):
+        monkeypatch.setattr(mod, name, never)
+    HS2.build(cfg, tmp_path / "b", isochrones=False, quiet=True, allow_placeholders=True)
+    files = sorted(p.name for p in (tmp_path / "a" / "data" / "replays").glob("*.json"))
+    assert files == [f"{EID}__R0.json", f"{EID}__m.json"]
+    for f in files:
+        assert (tmp_path / "a" / "data" / "replays" / f).read_bytes() == (tmp_path / "b" / "data" / "replays" / f).read_bytes()

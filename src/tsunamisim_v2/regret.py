@@ -69,6 +69,20 @@ def minutes_cut(grid: np.ndarray, t_grid: np.ndarray, origin: float) -> int | No
     return None
 
 
+def log_cut(log: dict, t_grid: np.ndarray, origin: float) -> int:
+    """``minutes_cut`` for a log's scored minutes (``scoring.minute_grid`` of its t_start and horizon) against a label
+    (``t_grid``, ``origin``): 0, or 1 for a v3s1 log on a label from minute 2. Any other difference raises, with
+    ``log_regret``'s message. Shared by score-logs (``v2_season_report.log_minutes``) and the Space's regret."""
+    from tsunamisim_core.data import iso_to_epoch
+
+    grid = scoring.minute_grid(iso_to_epoch(log["t_start_utc"]), iso_to_epoch(log["horizon_utc"]))
+    k = minutes_cut(grid, t_grid, origin)
+    if k is None:
+        raise ValueError(f"{log['event']['event_id']}: the log's scored minutes ({log['t_start_utc']} to "
+                         f"{log['horizon_utc']}) differ from the oracle's")
+    return k
+
+
 def scored_regret(ec: np.ndarray, t_grid: np.ndarray, origin: float, grid: np.ndarray, levels: np.ndarray) -> dict:
     """A task's regret and idle's over its scored minutes ``grid`` (the label's EC [Z, 4, T] on ``t_grid``, cut by
     ``minutes_cut``), and the main score: {R, R_idle, minutes_cut, score, score_raw}. ``levels`` [Z, len(grid)]."""

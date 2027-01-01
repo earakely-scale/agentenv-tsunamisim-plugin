@@ -757,12 +757,8 @@ def minutes_cut(grid: np.ndarray, res) -> int | None:
 
 def log_minutes(lg: dict, res) -> int:
     """``minutes_cut`` for a log's scored minutes (``scoring.minute_grid`` of its t_start and horizon); any other
-    difference raises, as ``regret.log_regret`` does."""
-    k = minutes_cut(scoring.minute_grid(D.iso_to_epoch(lg["t_start_utc"]), D.iso_to_epoch(lg["horizon_utc"])), res)
-    if k is None:
-        raise ValueError(f"{lg['event']['event_id']}: the log's scored minutes ({lg['t_start_utc']} to "
-                         f"{lg['horizon_utc']}) differ from the oracle's")
-    return k
+    difference raises, as ``regret.log_regret`` does (``regret.log_cut``, which the Space's regret uses too)."""
+    return RG.log_cut(lg, res.t_grid, res.origin)
 
 
 def session_cut(root: Path, eid: str, res, settings: dict | None = None) -> int:
