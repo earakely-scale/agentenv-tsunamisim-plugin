@@ -647,6 +647,89 @@ place of it.
   64 GiB ($6.09), then 2.7 h resized to 256 GiB ($6.59), and its disk ($0.52). It is stopped, not terminated; the
   kept disk costs about $1.94 a day.
 
+### Phase 1: noise or a fault (written on 2027-01-01, after label B's failure, before any phase-1 run)
+
+The maintainer decided to fix the answer keys after label B's failure, in three phases. The failed checks stay on
+record as written above. Phase 1 asks whether the A − B differences are Monte Carlo noise or a fault. Phases 2 and 3
+start only after the coordinator has read phase 1's result.
+
+**What the code shows** (label code `d8d1b00a`, read before any phase-1 run):
+- **A correction: the top-up draws are correlated, not shared.** "Label B's seed and the picks" above says B's first
+  256 minus the packed count top-up draws are A's. They are not. `zoneint.prior_series` draws the site factors
+  first, then the shifts from the same stream, and lays each block chain out minute by minute across all the draws.
+  So with 992 top-up draws instead of 224, B's first 224 draws have A's site factors and the same first value of
+  each chain, but different shifts and different chains after that. A label at B's budgets on the same top-up streams
+  would share all of B's top-up draws exactly: the same count on the same stream. The packed draws (32 per row and
+  zone) are the catalogue's and are exactly shared by every label.
+- **No other difference between A and B** was found in the label path, besides the seed and the budgets:
+  - the same code (`d8d1b00a`, 178 files, checked on the box);
+  - the same inputs (checked against `season.json` as the label does);
+  - none of the 31 label-A tables is a refined one;
+  - the tail sample and the conditional draws are seeded from the episode seed, which is new in B;
+  - the row cap (256 rows per zone) and the smallest conditional set (16 draws) are the same in both.
+- **Two effects make a label's numbers depend on its draw count, even with correct code.**
+  - R_idle is the idle expected cost minus the sum over zone-minutes of the smallest level's expected cost. Noise
+    pulls that minimum down, so it pushes R_idle up, and more so with fewer draws.
+  - Self-normalised importance weights have a bias of order one over the draws.
+  - The expected cost of a fixed policy (idle, or a fixed level matrix) is linear in the tables and carries only the
+    second effect.
+- **The labels store a Monte Carlo standard error for p only**, not for the cost tables.
+
+**The runs.**
+- **Picks:** the two largest cases from the diagnostics: the `m3pc2` main pick with R_idle 33.5 under A and 39.8
+  under B, and the `m3al2` main pick with 0.97 and 0.49. Label A took 3,263 s and 2,020 s on them, and B 6,164 s and
+  4,183 s.
+- **Arms:** each run is a relabel with a new episode seed (conditional and tail draws).
+  - Arm F keeps the top-up draws on the catalogue's streams, as A and B do.
+  - Arm V also moves the top-up draws to a stream of their own.
+  - The packed draws are the catalogue's in every run.
+- **Budgets:** A's (256) or B's (1,024); everything else as the label.
+
+  | Pick | V at A's | F at A's | V at B's | F at B's |
+  |---|---|---|---|---|
+  | `m3pc2` | 9 | 7 | 0 | 0 |
+  | `m3al2` | 8 | 6 | 5 | 4 |
+
+  An `m3pc2` run at B's budgets takes about 6,200 s, which does not fit in phase 1's budget of about $5.
+- **Seeds:** every run's seeds are derived from one phase-1 seed, drawn at 23:15 UTC from the system's random source
+  (160 bits) and withheld like the others. The SHA-256 of its decimal string is
+  `216ad20db8d643059cb6f07f47d5a2c5fbd678be9f124804e84ee56575f8c6ac`.
+- **Code:** the runs use a diagnostic wrapper, kept out of the repository, that sets the seeds and budgets and calls
+  the label code unchanged.
+- **Box:** the 32-core, 256 GiB box, with 16 workers per pick, in one wave of about 75 minutes.
+
+**How the result is read** (fixed now). Three primary quantities per run, over the scored minutes:
+- R_idle;
+- the idle expected cost;
+- the expected cost of A's Bayes levels, a fixed level matrix.
+
+Other quantities are reported without being judged: the Bayes action's expected cost, the expected cost of B's Bayes
+levels, R3's expected cost and regret, check 3's five scores, level agreement with A and B, and the top-up counts.
+For a set of n runs with mean m and sd s, the 99 % prediction interval is m ± t(0.995, n − 1) · s · √(1 + 1/n).
+
+1. **A and B sit inside the seed-to-seed spread.**
+   - A is inside the prediction interval of the V runs at A's budgets, and of the F runs at A's budgets.
+   - For `m3al2`, B is inside the intervals of the V and the F runs at B's budgets.
+   - For `m3pc2`, which has no run at B's budgets, B is inside m ± t(0.995, n − 1) · s · √(1/4 + 1/n) from the V
+     runs at A's budgets. This takes B's sd as half the sd at A's budgets.
+2. **The spread shrinks about 2x at 4x the draws** (`m3al2`). The 99 % interval of s(V at A's) / s(V at B's), from
+   the F distribution, contains 2.
+3. **No shift between the budgets** (`m3al2`).
+   - For the idle expected cost and the expected cost of A's Bayes levels, the 99 % Welch interval of m(V at A's)
+     − m(V at B's) contains 0.
+   - R_idle's shift is reported with its interval. A positive shift is expected from the first effect above, so
+     only a negative one beyond its interval counts.
+4. **Reported, not judged:**
+   - s(F) / s(V) at each budget, the share of the spread that is not from the top-up draws;
+   - |A − B| against √(s²(V at A's) + s²(V at B's)).
+
+**Verdict.** The differences are read as sampling noise only if every reading in 1–3 passes for both picks.
+Anything else is reported as "a fault, or can't tell", and the work stops for the coordinator. These are 27
+readings at 99 %, so pure noise fails at least one of them roughly one time in four. A lone marginal failure is
+therefore reported as "can't tell", not as a fault.
+
+**What this cannot see.** No relabel measures the noise of the packed draws, because every label shares them.
+
 ## Scored minutes
 
 A V3 label with the seismic desk starts at minute 2 after the origin (`integrated.SEIS_T_START_S`), a minute before the
