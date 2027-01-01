@@ -3781,6 +3781,71 @@ archive (`782898b1`), and the archive and the result's own upload matched the bu
 **Limits.** As on world 6, A and B share `StationInt` and the seismic likelihood. So these runs cannot see the gauges'
 eps quadrature or the rounding to whole counts; check C and the V2-fix stream's dense-integral test cover those.
 
+### The full gate on all 2,000 episodes per season (written 2027-01-01, before any of its numbers is seen)
+
+**Why.** All 10,000 joined labels are done: step 1 labelled episodes 500–1499 of each final season, step 2 labelled
+0–499 and 1500–1999, with the same label code (`d8d1b00a`). The label checks over all 10,000 are 0 in every season
+(`lchk.json`, sha256 `22510e2e…`). The task selection drops tasks by their idle regret, so the calibration check on
+all labelled tasks has to run before any is dropped ("The order at release" in [`model-runs.md`](model-runs.md)).
+
+**The joined gate itself stays as it was.** It ran on episodes 500–1499 (1,000 per season) and passed on 2026-12-31:
+every season's part and the pooled part on both tables, and G1 and G3 in every season. This section changes nothing
+in it.
+
+**What runs.** Everything runs on one on-demand box, with the code the joined gate ran: the label checkout `d8d1b00a`
+(`code_d8d1b00a.tgz`, sha256 `0134d79c…`) and the data `298493e8`. Each season's directory is built the way the
+label boxes built it:
+- the built season, from its `gen` parts;
+- the `dart4` overlays, files only;
+- the `seis7` tars, with their `season.json`;
+- all 2,000 labels from `jlab1/`, each checked the way the gate checked its 1,000 (three members, the index seen
+  once, the oracle file's sha256 as the row gives it, the label commit).
+
+Then, per season, in this order:
+1. `merge` (all 2,000 rows).
+2. `sbc --tables joined --start 0 --max-n 2000 --name full`.
+3. `play --start 0 --stop 2000`.
+4. `report` over the 2,000 rows.
+5. `report` again on the new episodes only, and once more on 500–1499 only. For each, the other episodes' manifest
+   rows and play rows are moved aside, as the gate moved its other rows aside.
+
+Pooled, with the seasons in the gate's order (`m3jt2`, `m3ca2`, `m3al2`, `m2r3`, `m3pc2`):
+- `sbc-pool --name full --any-sample`. The tool labels the result `NOT THE GATE SAMPLE`, which is correct.
+- The new episodes, and 500–1499, are pooled from the full run's per-episode decile sums (`full_bins.npz`), taken by
+  index. They go through the same `pool_tables` with the same bootstrap (2,000 resamples, seed 0) and the same
+  season order.
+
+**The limits are the joined gate's, unchanged:**
+- **G2** (`v2-sbc-3`) on both tables (minutes 2–3; minutes 4–720): (b) in each season, every judged decile within
+  max(0.03, 4 se); (a) pooled, every judged decile within max(0.03, 3 se). V2's ±0.03 rule is reported only.
+- **G1:** ρ(R3) ≥ 0.25 in each season.
+- **G3:** late p − hit at 0.3 m and 1,439 min, over the gauge zones, below +0.25 in each season.
+
+**How it is read:**
+1. **Episodes 500–1499 stay the pre-registered gate, and its verdict stands.** The new run must reproduce the gate
+   on these episodes exactly:
+   - the per-episode decile sums equal the gate's `joined_bins.npz`;
+   - the play rows equal the gate's `rows.tar`;
+   - the 500–1499 report equals the gate's `report.json`;
+   - the pooled tables equal the gate's.
+
+   A difference means the run is not the gate's code or data. The work then stops there, and nothing after it is
+   read.
+2. **All 2,000 episodes, per season and pooled, is the agreed accuracy check on all labelled tasks, before any is
+   dropped.** It passes when G2 (a) and (b) pass on both tables and G1 and G3 pass in every season.
+3. **The new episodes (0–499 and 1500–1999; 1,000 per season, 5,000 pooled) are read the same way and reported
+   apart.** They are independent of the gate's verdict.
+4. **Any failure in reading 2 or 3, or any difference in reading 1, stops the work before the selection** and goes
+   to the coordinator. Nothing is rerun or changed.
+
+**What to expect from a correct oracle.** Reading 3 has the gate's size (1,000 per season). At that size a correct
+oracle fails 0.3–1.5 % of the time ("The joined gate's false-failure rate" above; 6.1 % at ρ = 1). Reading 2
+(2,000 per season) was not simulated. The two readings overlap (3 is half of 2), so they are not independent tests.
+
+**Compute.** One on-demand c7a.8xlarge (named under `tsunamisim-v2-rebuild-spot`), at most $15 for the full gate,
+the selection and the counts together, within the labelling job's $740. Its outputs go to `v2rebuild/fgate/`:
+counts and tables only, with no seed and no episode id.
+
 ## Option A: unmodelled stations served as no data (desk `v3-desk-5`; approved 2026-12-28)
 
 **What.** The stores reach from about 5 to 90 degrees. A station nearer to every unit or farther from every unit
