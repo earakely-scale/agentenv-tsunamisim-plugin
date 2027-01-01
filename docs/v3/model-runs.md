@@ -381,6 +381,25 @@ coordinator: the limits or the labels may be wrong, and replacements would skew 
 random sample of the main set; its scores are reported as the eval set's, beside the main-set headline, never in
 place of it.
 
+### The release selection's seeds, withheld (drawn 2027-01-01, before the selection runs)
+
+- **The rule is as decided.** It is `v3-tasksel-1` ("The order at release" above), run by `scripts/v3_select_tasks.py`
+  at `d8d1b00a`, which is the same file as at this commit.
+  - The main set is R_idle ≥ 0.7, so tasks where doing nothing scores above 0.3 are dropped.
+  - Quiet tasks are added back from the dropped ones, 5 % of the final count.
+  - It runs once, after the full gate passes (`seismic_likelihood.md`, "The full gate on all 2,000 episodes per
+    season"), with no second seed and no model result.
+- **Two seeds were drawn** at 12:31 UTC on 2027-01-01, from the system's random source (160 bits each). That was
+  before any number of the full gate was seen and before the selection ran. The SHA-256 of each seed's decimal
+  string:
+  - the quiet draw (`--seed`): `43d5e309da211747f88b9a4d3167f74cfeee1572a96c77b6e143485f7cd65819`;
+  - the eval-set order (`v3-evalsel-1`, "The held-out eval set" above):
+    `cfb515da877dd6c0b90b93242220f3305119bb973e8f4651937a2cbe7347f577`.
+- **Both seeds are withheld.** The task lists are public. With the quiet draw's seed, anyone could rank those tasks
+  by the draw and pick out the likely quiet ones; the eval-set order's seed would do the same for the eval picks.
+  Both seeds are kept in the hidden selection file and in the private bucket. The hashes show they were not changed
+  afterwards: a seed shown later can be checked against them.
+
 ## Scored minutes
 
 A V3 label with the seismic desk starts at minute 2 after the origin (`integrated.SEIS_T_START_S`), a minute before the
