@@ -3846,6 +3846,47 @@ oracle fails 0.3–1.5 % of the time ("The joined gate's false-failure rate" abo
 the selection and the counts together, within the labelling job's $740. Its outputs go to `v2rebuild/fgate/`:
 counts and tables only, with no seed and no episode id.
 
+#### The result (2027-01-01): all three readings pass
+
+The box ran from 12:27:50 to 13:18:34 UTC: the builds took 15 minutes and the gate about 7 minutes per season. Every
+season had 2,000 rows, its `dart4` overlays and 2,000 `seis7` tars, and all 2,000 labels passed the checks (0 bad).
+The summaries are `fpool.json` (sha256 `1009e64d…`) and `fgate_res.tar.gz` (`a6409ffa…`) under `v2rebuild/fgate/res/`.
+
+**Reading 1: the gate is reproduced exactly** in all five seasons:
+- the per-episode decile sums of 500–1499 equal `joined_bins.npz`, in every array;
+- all 1,000 play rows equal the gate's (0 differ, 0 missing);
+- the 500–1499 report is byte-for-byte the gate's `report.json`;
+- the pooled tables of 500–1499 equal the gate's pool, pooled and per-season parts, on both tables.
+
+**Reading 2: all 2,000 per season passes.** G2 (b) has no failing decile in any season on either table. G2 (a)
+passes on both tables. The largest pooled gap is +0.008 (se 0.006) in the 0.5–0.6 decile on minutes 2–3, and
+−0.006 (se 0.005) in the 0.4–0.5 decile on minutes 4–720. Both are about a quarter of the allowed band.
+
+**Reading 3: the new episodes (0–499 and 1500–1999) pass** on their own. G2 (b) has no failing decile. G2 (a)'s
+largest gaps are −0.012 (se 0.008) on minutes 2–3 and −0.015 (se 0.007) on minutes 4–720, both in the 0.7–0.8 decile.
+The second is half the allowed band.
+
+| Season | Reading | G1 ρ(R3) (se) | G3 late p − hit (se) | Threat / advisory / null |
+|---|---|---|---|---|
+| `m3jt2` | all 2,000 | 0.815 (0.013) | −0.013 (0.014) | 829 / 752 / 419 |
+| | new 1,000 | 0.799 (0.020) | −0.018 (0.020) | 410 / 380 / 210 |
+| | 500–1499 | 0.829 (0.017) | −0.007 (0.019) | 419 / 372 / 209 |
+| `m3ca2` | all 2,000 | 0.853 (0.034) | −0.010 (0.007) | 274 / 401 / 1,325 |
+| | new 1,000 | 0.843 (0.054) | −0.006 (0.010) | 133 / 203 / 664 |
+| | 500–1499 | 0.865 (0.039) | −0.015 (0.011) | 141 / 198 / 661 |
+| `m3al2` | all 2,000 | 0.874 (0.016) | +0.003 (0.010) | 426 / 599 / 975 |
+| | new 1,000 | 0.858 (0.022) | −0.011 (0.014) | 220 / 301 / 479 |
+| | 500–1499 | 0.903 (0.019) | +0.017 (0.015) | 206 / 298 / 496 |
+| `m2r3` | all 2,000 | 0.814 (0.018) | −0.002 (0.014) | 933 / 629 / 438 |
+| | new 1,000 | 0.785 (0.026) | +0.013 (0.019) | 466 / 311 / 223 |
+| | 500–1499 | 0.860 (0.017) | −0.017 (0.020) | 467 / 318 / 215 |
+| `m3pc2` | all 2,000 | 0.654 (0.021) | +0.001 (0.014) | 1,024 / 613 / 363 |
+| | new 1,000 | 0.661 (0.023) | +0.002 (0.020) | 536 / 275 / 189 |
+| | 500–1499 | 0.647 (0.036) | −0.001 (0.020) | 488 / 338 / 174 |
+
+The limits are G1 ≥ 0.25 and G3 < +0.25. The 500–1499 rows are the joined gate's own numbers. The strata are V1's
+strata of the truth, from the reference rows.
+
 ## Option A: unmodelled stations served as no data (desk `v3-desk-5`; approved 2026-12-28)
 
 **What.** The stores reach from about 5 to 90 degrees. A station nearer to every unit or farther from every unit
