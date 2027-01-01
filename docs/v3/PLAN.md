@@ -590,6 +590,26 @@ The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_t
   are fixed before any candidate is looked at, and no model result is used.
 - **The release model round stays at $300.** Its few simulated tasks are published as examples, not a ranking.
 
+**Decided 2027-01-01 (maintainer), after the labels and the accuracy check:**
+
+- **State.** All 10,000 joined labels are done. The accuracy check passes on all of them, pooled and in all five
+  seasons, and the brute-force check on world 7 passes (its limit went from $25 to $75; it cost $57.48). Selection kept
+  3,780 tasks: 3,591 main and 189 quiet, 2,273 for training and 1,507 held out.
+- **Tier 2 stays out of V3.** Its gate failed (`docs/v2/tier2.md` on `v3-tier2`): the nine policies rank alike on both
+  tiers (tau 0.889, limit 0.7), but the approximate oracle gives large waves too much probability in all five zones.
+  No V3 task or label uses Tier 2. V3 publishes the failure as a known limit: scores are exact within the linear wave
+  model only. The cause is looked for from existing files, without holding up the release. Tier 2 cost $495.50 of $530.
+- **The answer keys are fixed before release.** A second label of the 31 simulated eval tasks, with a new seed and 4
+  times the draws, failed the checks as written: 0 of 31 on the label comparison, 23 of 31 on the score comparison
+  (`docs/v3/model-runs.md` on `v3-integration`). The noise sits mostly in tasks where doing nothing costs little.
+  In order, each step's rule written down before it runs:
+  1. Find out whether it is sampling noise or a fault. A fault, or no clear answer, stops the work.
+  2. The 31 eval tasks use the 4x label, checked against a third label of equal size by how far scores move.
+  3. The 932 kept tasks with R_idle below 2 are relabelled at 4x. Tasks that no longer meet the selection rule are
+     dropped and nothing is added back.
+- **Limits.** The eval checks' limit goes from $20 to $35. The relabelling (estimated $65-80) counts against the
+  rebuild and labelling job's $740, with the stop for the maintainer still at a projected $690.
+
 ## Held-out protocol HO-1 (fixed 2026-12-18, before the model's first run on the test scenario)
 
 **Test data.** Cabinet Office, カムチャツカ半島付近の地震に伴う津波に関する住民調査, 単純集計結果 (e-Stat
