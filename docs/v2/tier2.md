@@ -1272,6 +1272,44 @@ Tier-2 files built with the corrected DART release model (`dartsim-4`), not the 
 - **The role.** No Tier-2 box remains under `tsunamisim-t2-spot`; the rebuild job's boxes run under their own role.
   The role and its instance profile were deleted on 2026-12-31.
 
+### Tier 1's inputs and the gate's reading (fixed 2027-01-01, before the Tier-1 play and any gate number)
+
+All 104 relabelled twins are in (coordinator, 2027-01-01). Nothing below changes a bar; it records the inputs and the
+details the evaluation above leaves to the code.
+
+- **The relabels.** Two deliveries under the bucket's `t1relabel/`: `part65` (65 twins) and `part39` (39; its
+  `moved.json` SHA-256 starts `7b3ea49a`). All 208 files (a label and its meta per twin) match their manifests'
+  SHA-256, and `part39`'s manifests cover both parts with the same hashes. No twin is in both parts. Together they are
+  104 distinct twins (m2r3 19, m3jt2 19, m3ca2 27, m3al2 24, m3pc2 15), and per season exactly the twins that Tier 1's
+  manifest marks as not valid for the dartsim-4 files. Every index matches, every label is `v2-oracle-0.9.3` from code
+  e4d2659f, and no label's meta holds a seed.
+- **Tier 1's other files.** The laptop's unpacked Tier-1 tree is byte-identical to the bucket's `t1.tar` (24,085 of
+  24,085 files; the stream's SHA-256 `70f5869a5ca7b90e8d6efb2222bb1f7bcbe9db6413492980afe506e1b69da0c9`). The
+  relabels replace the 104 old labels and metas, and each of the 550 files in place is checked against its manifest.
+- **How far the relabels move** (checked here against the labels they replace): `p` is identical in 91 of 104. Of the
+  13 that differ, one m2r3 twin moves by up to 0.514 (410 cells by more than 0.01), and the other 12 by at most 0.00094.
+  The relabelled values are used for all 104.
+- **Where Tier 1 is played.** On the laptop, the fallback the evaluation names, because no box is to be launched
+  (coordinator, 2027-01-01). The play is the label box's: `v2_tier2_gate.play_episode` at code e4d2659f (the
+  laptop's copy matches the pinned archive file for file). The versions are the same as the box's (CPython 3.11.9,
+  numpy 2.4.6, scipy 1.17.1), but the platform differs: macOS on arm64 here, Linux on x86_64 for Tier 2. One BLAS
+  thread per process, and a travel-time cache per season, cleared after it. Tier 1's evidence files are made as the
+  job makes them for a tier it plays. They are context, reported beside the gate and not judged.
+- **The readings**, with code e4d2659f's own functions:
+  - Ranking: ρ of each of the nine policies over all 275 episodes by `rho_rank`, R0 first, and Kendall τ-b between
+    the tiers by `kendall_tau`. Pass at τ-b ≥ 0.7.
+  - SBC: `sbc_pool` over the five Tier-2 evidence files, concatenated in the order m2r3, m3jt2, m3ca2, m3al2, m3pc2
+    (its bootstrap: 2,000 draws, seed 0). The gate needs both parts: (a) the pooled table within max(0.03, 3 se) and
+    (b) each zone's table within max(0.03, 4 se). A decile is judged at 200 pairs or more. The pooled 0.3–0.9 gap and
+    its se, and each zone's table, are reported.
+  - Late p − hit: `pool_p_hit`'s `gauge_unweighted` at 0.3 m and 1,439 min, the mean per episode with its episode se.
+    That is the sum over the zones whose gauge has data, as in V2's G3. Each zone's mean must be below +0.25; the
+    pooled mean and se are reported.
+  - Regret tolerance (T2-4 A), reported: the Bayes action's mean realised cost C, Tier 2 minus Tier 1 over the same
+    275 episodes, against one episode se of Tier 1's (its sd over √275).
+  - The gate passes only if τ-b, both SBC parts and late p − hit in every zone pass. A failure stops the work and goes
+    to the coordinator, with no refit, no relabel and no rerun with changed settings.
+
 ## Licences and pins
 
 | Item | Licence | Pin |
