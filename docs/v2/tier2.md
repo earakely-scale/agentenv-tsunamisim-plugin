@@ -1310,6 +1310,65 @@ details the evaluation above leaves to the code.
   - The gate passes only if τ-b, both SBC parts and late p − hit in every zone pass. A failure stops the work and goes
     to the coordinator, with no refit, no relabel and no rerun with changed settings.
 
+### The gate's result (2027-01-01): it fails, and the work stops
+
+Computed once, as fixed above (commit ba1f1bb9, before the play). **The gate fails.** Ranking passes, and both
+calibration checks fail: the SBC in both parts and in every zone, and late p − hit in three of five zones. So the
+work has stopped and gone to the coordinator for the maintainer. No term is refitted, no episode relabelled and
+nothing rerun.
+
+- **Tier 1's play.** On the laptop: 275 rows, none failed, 91 s on 12 processes. Each tier's Bayes action has regret
+  0 on every episode, as a replay should.
+- **Inputs.** The Tier-2 rows and evidence files as the label box uploaded them. The evidence covers exactly the
+  planned 55 episodes a season, with matching ids and indices. SHA-256 prefixes: `rows_t2.json` `0fb097a03e4a1156`;
+  `sbc.json` m2r3 `054c367d5098aef3`, m3jt2 `4e1193306c24df6d`, m3ca2 `1c7f9ec5b6ee4fbf`, m3al2 `2ea1cfde8acf4e6b`,
+  m3pc2 `e4bf2d95cdc48b9e`.
+
+| Check (bar) | Result | |
+|---|---|---|
+| Ranking: Kendall τ-b of the nine policies' ρ, Tier 1 against Tier 2 (≥ 0.7) | 0.889 | pass |
+| SBC (a): the five zones' table, each judged decile within max(0.03, 3 se) | 9 of 10 deciles outside | **fail** |
+| SBC (b): each zone's table within max(0.03, 4 se) | fails in all five zones | **fail** |
+| Late p − hit, 0.3 m, 1,439 min, gauge zones (below +0.25 in each zone) | m2r3 +0.438 ± 0.118, m3jt2 +0.510 ± 0.151, m3ca2 +0.156 ± 0.071, m3al2 +0.216 ± 0.095, m3pc2 +0.482 ± 0.167 | **fail** (3 of 5) |
+| Reported: late p − hit pooled | +0.361 ± 0.056 (z 6.4) | |
+| Reported: the pooled 0.3–0.9 gap | −0.253 ± 0.017 | |
+| Reported: regret tolerance (T2-4 A), Bayes action's mean realised cost | Tier 2 15.56 against Tier 1 4.07: +11.49, against a tolerance of 0.78 | outside |
+
+- **ρ by tier** (Tier 1 / Tier 2): R0 1 / 1, R1 21.58 / 5.53, R2 1.190 / 0.973, R2lo 1.552 / 1.028, R2hi
+  0.997 / 0.991, R3 0.806 / 0.947, R3nd 0.880 / 0.964, `bayes` 0 / 0, `bayes15` 0.071 / 0.065.
+- **SBC (a), the five zones' table** (493,350 pairs; gap = frequency − mean p, its cluster se, the limit):
+
+| Decile of p | 0–0.1 | 0.1–0.2 | 0.2–0.3 | 0.3–0.4 | 0.4–0.5 | 0.5–0.6 | 0.6–0.7 | 0.7–0.8 | 0.8–0.9 | 0.9–1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Pairs | 398,102 | 31,355 | 16,396 | 10,095 | 7,312 | 5,981 | 5,319 | 4,331 | 4,459 | 10,000 |
+| Gap | −0.006 | −0.063 | −0.107 | −0.160 | −0.211 | −0.262 | −0.332 | −0.341 | −0.344 | −0.240 |
+| Cluster se | 0.001 | 0.006 | 0.009 | 0.012 | 0.014 | 0.024 | 0.026 | 0.031 | 0.037 | 0.028 |
+| Limit | 0.030 | 0.030 | 0.030 | 0.037 | 0.041 | 0.071 | 0.079 | 0.093 | 0.112 | 0.084 |
+| | pass | fail | fail | fail | fail | fail | fail | fail | fail | fail |
+
+- **SBC (b), each zone** (98,670 pairs a zone; the deciles that fail; the 0.3–0.9 gap ± se): m2r3 8 deciles
+  (0.1–0.2 and 0.3–1), −0.263 ± 0.025; m3jt2 8 (0.2–1), −0.234 ± 0.036; m3ca2 7 (0.1–0.2 and 0.4–1),
+  −0.257 ± 0.041; m3al2 9 (0.1–1), −0.284 ± 0.036; m3pc2 5 (0.1–0.3 and 0.6–0.9), −0.203 ± 0.052.
+- **What the numbers show.** The failure has one sign throughout. In every judged decile above 0.1, the outcome
+  happens less often on Tier 2 than the approximate oracle says, by 0.06 to 0.34, and late p − hit is positive in
+  every zone. So the approximate oracle puts too much probability on exceedance in Tier 2's world. This is a
+  description, not a diagnosis.
+- **Context, not judged** (Tier 1's evidence, fixed above as context; the exact oracle on the same 275 episodes):
+  - late p − hit pooled −0.018 ± 0.031; by zone −0.067, +0.119, −0.063, +0.016 and −0.095;
+  - the pooled 0.3–0.9 gap −0.026 ± 0.014;
+  - SBC (b) passes in all five zones;
+  - SBC (a) misses in one decile, 0.4–0.5: −0.079 against a limit of 0.068.
+  So on Tier 1 the same episodes come out nearly calibrated. The miss is Tier 2's and the approximate oracle's.
+- **Candidate cause, named before any label** ("Decision C"). The gauge class's shift is capped at ±12 min, so its
+  support leaves out shifts below it. That is reported here as a candidate, not tested, and it licenses no refit.
+  Whether it, the moment fit's amplitude terms, or something else explains a miss of this size and sign would need a
+  diagnosis. Whether to run one is the maintainer's decision.
+- **Power.** The gate's size is 55 episodes per zone. A pass there would have said little about any single zone:
+  power 0.06 against a miss of 0.05 in one zone. This failure is different: the miss is large, in every zone and
+  pooled, several se beyond its limits.
+- **Cost.** No box and no paid run for this step (the Tier-1 play and the gate ran on the laptop). Tier 2 stands at
+  $495.50 of $530, with the twins' relabel still at its $5 cap.
+
 ## Licences and pins
 
 | Item | Licence | Pin |
