@@ -1369,6 +1369,52 @@ nothing rerun.
 - **Cost.** No box and no paid run for this step (the Tier-1 play and the gate ran on the laptop). Tier 2 stands at
   $495.50 of $530, with the twins' relabel still at its $5 cap.
 
+### The maintainer's decision (2027-01-01)
+
+- V3 ships without Tier 2. The failed gate is published as a known limit in V3's docs.
+- The cause is looked for without holding up the release.
+- The gate result stays on record as it is above. Nothing found later turns it into a pass.
+
+### The diagnosis: hypotheses and predictions (written 2027-01-01, before any diagnostic number)
+
+The diagnosis is read-only: it uses files already on the laptop or in the bucket, with no box, no paid run and no
+relabel. Only the gate's own tables above have been seen. Every cut below is new, and its prediction is written before
+it is computed. Each hypothesis is judged as ruled out, supported (weakly or strongly) or open.
+
+- **(a) A plain bug or mismatch** between what the approximate oracle reads and what Tier 2's truth is. Checks:
+  - the units, sign and datum of the Tier-2 gauge records against the GeoClaw series they were built from;
+  - a clock offset, seen as Tier-2 samples before the wave that differ from Tier 1's, or an arrival shifted by a
+    constant;
+  - the station and zone-point mapping, i.e. whether each zone's truth matches its own receiver's series best;
+  - the truth window;
+  - Tier 2's `truth.json` against `truth_record` recomputed from the same GeoClaw series;
+  - at a gauge zone, the truth's H2 against the observation record the oracle reads at that gauge.
+
+  *Prediction if it is the cause:* discrete mismatches (whole stations, zones or episodes, or a constant offset), with
+  the miss concentrated where they occur. The ratio of Tier 2's truth to Tier 1's would then differ from the ratio of
+  the series themselves. *If not:* every check agrees to rounding.
+  A bug in code that V3's labels or tasks also use would be reported to the coordinator at once.
+- **(b) Amplitude.** Tier 2's outcomes at the zones (H2 for 0.3 m, Z for 1 m and 3 m) are lower than Tier 1's by
+  more than the fitted gauge factor e^μ with its sd allows. One mechanism is visible in the fit's code before any
+  number: it kept a zone-episode only if Tier 2's H2 and Z were both above zero, so zone-episodes where GeoClaw reads
+  nothing were left out of μ. That biases μ upward. *Prediction if it is the cause:*
+  - among zone-episodes that reach a threshold on Tier 1, fewer reach it on Tier 2 than the fitted term predicts;
+  - the fit's filter dropped a material share;
+  - the miss is largest where Tier 2 over Tier 1 is lowest (by zone, magnitude and lead time);
+  - the miss is already present at the first check minutes, before any gauge data, because the prior carries the
+    factor.
+- **(c) The ±12-min cap on the gauge timing shift.** *Prediction if it is the cause:*
+  - no miss at the check minutes before the zone gauges' first arrivals, and a miss that appears and grows after them;
+  - per episode, late p − hit rises with the share of gauge pairs whose Tier-2 shift lies outside the support.
+- **(d) The model-error term's spread and its per-block approximation.** *Prediction if it is the cause:* a spread
+  that is too narrow makes the posterior overconfident. The miss then grows as data arrive, and in an S shape: events
+  more frequent than p at low p, less frequent at high p. An error from the per-block approximation would follow the
+  DART data, so it would be larger where DARTs carry the forecast and would appear after DART arrivals.
+- **(e) When the miss appears.** The SBC gap by check minute (5 to 720 min), on the Tier-2 labels and truth, with
+  Tier 1's gap on the same episodes beside it:
+  - a miss already present at 5–15 min points to the prior's level, (a) or (b);
+  - a miss that is absent early and grows with arrivals points to the likelihood, (c) or (d).
+
 ## Licences and pins
 
 | Item | Licence | Pin |
