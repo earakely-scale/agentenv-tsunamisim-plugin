@@ -37,6 +37,25 @@ here. Every check that failed stays on this list, with what was changed after it
 - **The magnitude stream** was re-tested on one new earthquake only (us7000u727, 2026-12-18). It behaved as expected,
   which is not a test.
 - **No bulletins** from other centres on simulated events.
+- **Some DART buoys enter event mode before any wave could reach them.**
+  - **Cause.** A buoy's seismic trigger time is its distance divided by a speed drawn from a two-part log-normal
+    mixture, fitted on 160 seismic triggers in real DART records. The mixture's wide part (weight 0.23, log spread
+    0.50) allows speeds above the P wave's, and nothing stops a trigger from coming first.
+  - **How we count it.** A trigger is early when its detection comes before the earliest iasp91 P wave from the true
+    hypocentre could reach the buoy. The detection is the trigger time plus 30 s, because the 15-s burst starts two
+    samples before the detecting one.
+  - **How often.** 0.5 to 0.7 % of triggers are early, usually by about half a minute and at most by 9 minutes.
+
+    | Zone | Episodes with an early trigger (of 2,000) | Kept tasks affected |
+    |---|---|---|
+    | Kuril–Kamchatka | 119 (6.0 %) | 79 of 833 |
+    | Japan Trench | 110 (5.5 %) | 74 of 1,119 |
+    | Cascadia | 110 (5.5 %) | 27 of 321 |
+    | Aleutians | 147 (7.4 %) | 52 of 361 |
+    | Peru–Chile | 42 (2.1 %) | 27 of 1,146 |
+    | All | | 259 of 3,780 |
+  - **Effect.** The reference uses the same timing density, so the labels stay exact and the main set does not change.
+    The held-out eval set leaves these tasks out.
 
 ### The seismic desk
 

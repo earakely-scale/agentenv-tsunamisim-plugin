@@ -400,6 +400,26 @@ coordinator: the limits or the labels may be wrong, and replacements would skew 
    - The desk's tools must work. If predicted_arrivals or wphase answers "unavailable" because of the check box's
      setup, the pick fails, because the model round uses these same tools.
 
+   **Notes added on 2027-01-01, after the probe's first full run.** The coordinator approved them before the probe
+   ran again.
+   - **The last sweep is at minute 1,380.** The probe sweeps at the first page at or after each listed minute. No
+     page comes at or after minute 1,439, because the session ends there, so the first run's last sweep never ran.
+     The last sweep is now at the first page at or after minute 1,380, or at the session's last page if none comes.
+     The probe runs again on the final 31 picks.
+   - **Early DART triggers fail the check.** "No trigger before the wave can arrive" is tested on the truth and the
+     DART files, not only on what the probe saw. A trigger counts as early when its detection comes before the
+     earliest iasp91 P wave from the true hypocentre could reach the buoy. The detection is the trigger time plus
+     30 s, because the 15-s burst starts two samples before the detecting one. Two picks failed
+     ("Replacements after check 5" below).
+   - **These are observations, not failures.**
+     - W-phase aborts ("Only N channels with possibly acceptable fits") when it is given a moment tensor's centroid
+       and centroid time instead of the hypocentre and origin time. The tool asks for the hypocentre.
+     - Moment tensors' centroid times lag the origin by up to several minutes at the largest magnitudes. This is the
+       magnitude stream's fitted lag (`docs/v2/realworld.md`).
+     - Gauges near a large rupture read its land-level step at the origin, up to 59 s before the shown origin. The
+       world's sources are instantaneous, and the tsunami data keep the internal clock (`seismic_likelihood.md`,
+       "Clocks").
+
 **What the set is not.** The stability and near-tie checks keep tasks whose labels are clear, so the set is not a
 random sample of the main set; its scores are reported as the eval set's, beside the main-set headline, never in
 place of it.
@@ -447,6 +467,35 @@ place of it.
   measure its peak memory and time. The worker count and the finish time follow from that.
 - **Throwaway secret.** The replays (check 4) and the probe (check 5) use a desk secret made on the check box for
   these checks only. It is not the release's, and it goes with the box.
+
+### Replacements after check 5 (2027-01-01, committed before any check ran on the replacements)
+
+- **Two picks failed check 5.** Both are `m3al2` main tasks. In each, a DART buoy enters event mode before any wave
+  could reach it (the early-trigger note in check 5). The cause is the DART emulator's timing of seismic triggers
+  ("Some DART buoys enter event mode before any wave could reach them" in `known-gaps.md`).
+- **The screen.** Every pick was screened for early triggers from the truth and the DART files alone. That covered
+  all 31 first picks and every candidate replacement, before any other check and before label B.
+  - Only the two failed among the first picks.
+  - The rule was run again without them, and its next two `m3al2` main tasks failed the same screen.
+  - Run again without all four, it gave two tasks that pass.
+  - Run with no exclusion, the rule reproduces the first pick file byte for byte.
+- **Rejected, by check and reason.** Identities are hidden.
+
+  | Task | Check | Reason |
+  |---|---|---|
+  | `m3al2` main pick 12 | 5 | 1 of its 13 DART triggers is early |
+  | `m3al2` main pick 13 | 5 | 2 of its 26 DART triggers are early |
+  | `m3al2` main, first replacement candidate | 5 (screen) | 1 of its 15 DART triggers is early |
+  | `m3al2` main, second replacement candidate | 5 (screen) | 1 of its 20 DART triggers is early |
+
+  Over the four tasks, the five early triggers come 9 to 93 s before the earliest P wave, at buoys 1,700 to 6,400 km
+  from the epicentre.
+- **The final picks.** 29 first picks are kept, and 2 new `m3al2` main tasks take list positions 12 and 14. No other
+  pick changed. The hidden pick file's SHA-256 is
+  `755474dcfc0f953cd8cccb2db34487a75bd9a88f24d57bdddbc9d42a481180f9`. Both new tasks get all five checks. The quick
+  checks and the probe run again on all 31, and label B runs once, on the final 31.
+- **The side effect.** The eval set leaves out a fault that 7.4 % of `m3al2` episodes and 2.1 % of `m3pc2` episodes
+  have. The main set keeps such tasks.
 
 ## Scored minutes
 
