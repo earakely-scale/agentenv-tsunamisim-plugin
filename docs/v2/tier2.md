@@ -1415,6 +1415,120 @@ it is computed. Each hypothesis is judged as ruled out, supported (weakly or str
   - a miss already present at 5–15 min points to the prior's level, (a) or (b);
   - a miss that is absent early and grows with arrivals points to the likelihood, (c) or (d).
 
+### The diagnosis's results (2027-01-01, read-only)
+
+**Inputs**, each checked against its pin:
+- Tier 2's labels: 275 of 275 match their timing records.
+- The Tier-2 season files (`r2.tar`): SHA-256 matches the plan's pin, `f92ac12e…`.
+- The catalogues (`cat5u.tar`): `513a4eb1…`.
+- The twin series and the fit's inputs already on the laptop.
+
+No box, no paid run and no relabel.
+
+**In short.** The miss is not a plain bug, and it is not in the prior. It appears as Tier-2 data arrive. After that,
+the approximate oracle settles on too large an earthquake, and every zone's forecast follows it. The amplitude term
+adds a little; the timing cap does not explain it. The root cause inside the likelihood is not yet isolated.
+
+**(a) A bug or mismatch: none found.**
+- The fit is reproduced exactly from the series: μ −0.0842, s 0.7717, n 1,333, as in `terms.json`.
+- At each zone's truth gauge, the record the oracle reads agrees with the truth on both tiers. For zones with
+  Z ≥ 0.3 m, the record's peak over Z has a median of 1.092 on Tier 2 (q10 0.95, q90 1.79, 1,749 zones) and 1.111 on
+  Tier 1 (q10 0.96, q90 1.70, 1,629 zones). So there is no unit, sign, datum or mapping error between truth and
+  evidence.
+- Tier 2's truth follows its series. Tier 2 over Tier 1 in `truth.json` correlates 0.89 (ln H2) with Tier 2 over Tier 1
+  in the noise-free series. The median difference is −0.05 for H2 and −0.09 for Z, and the spread comes from the
+  world's wave-dependent model error (its block timing follows the new arrivals: T changed at 19,977 of 23,413
+  stations). A mapping error would break that correlation.
+- One zone-episode of 12,650 has a Tier-2 H2 of zero where its series reaches 5 cm.
+- The build's own checks, summed over the 275 episodes:
+  - no gauge differs before the wave, and gauge masks, noise models and discrepancy variates are all the same;
+  - 94 of 6,401 DART files differ before the wave. 79 of them differ only in release timing; 15 (in 14 episodes)
+    differ in value. These 15 are not examined further: too few to explain a miss in every zone.
+- So nothing points to a bug in code that V3's labels or tasks use. Tier 1's exact oracle on the same episodes is
+  nearly calibrated (the gate's context above).
+
+**(e) When the miss appears: after data, not in the prior.** The calibration gap over p 0.3–0.9, all thresholds
+pooled, by check minute (Tier 2 / Tier 1):
+
+| Minute | 5 | 10 | 15 | 20 | 30 | 45 | 60 | 120 | 360 | 720 | 1,439 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Tier 2 | +0.038 | −0.025 | −0.089 | −0.193 | −0.235 | −0.312 | −0.307 | −0.303 | −0.306 | −0.344 | −0.336 |
+| Tier 1 | +0.001 | −0.055 | −0.075 | −0.054 | −0.029 | −0.017 | −0.010 | −0.018 | −0.006 | −0.006 | +0.002 |
+
+- The summed excess of p over hits per episode grows from +1.7 at 5 min (Tier 1 +1.1; unscored zones count in both)
+  to +7.2 at 45–60 min (Tier 1 about 0), and is still +1.5 at 1,439 min.
+- The excess is there in zones long before their own gauge's wave arrives. At more than 60 min before the zone's
+  ETA, p − hit at 0.3 m is +0.056 per zone on Tier 2 against +0.003 on Tier 1.
+- So the miss comes from how the source is inferred, not from a zone's own record.
+
+**Source inference (a cut added during the diagnosis, not written beforehand).** The labels record the posterior's
+top catalogue row by minute. The oracle prunes rows at 50 nats, so by 240 min one row carries the posterior on both
+tiers.
+
+| Minute | 20 | 30 | 45 | 60 | 120 | 360 | 720 | 1,439 |
+|---|---|---|---|---|---|---|---|---|
+| Top row is the true row, Tier 1 | 0.53 | 0.74 | 0.88 | 0.91 | 0.97 | 1.00 | 1.00 | 1.00 |
+| Top row is the true row, Tier 2 | 0.38 | 0.55 | 0.51 | 0.51 | 0.49 | 0.40 | 0.35 | 0.34 |
+| Tier 2: mean Mw of the top row − true Mw | +0.05 | +0.06 | — | +0.11 | +0.11 | +0.11 | +0.11 | +0.10 |
+| Tier 2: share of wrong top rows that are larger | 0.56 | 0.62 | — | 0.82 | 0.87 | 0.86 | 0.83 | 0.78 |
+
+- On Tier 1 the source is found and kept. On Tier 2 the share of episodes with the right top row peaks near 30 min
+  and then falls as more data arrive.
+- 171 of 275 episodes have the true row on top at some minute and then lose it. The losses fall at 20 to 1,439 min,
+  most often at 45 min.
+- The wrong rows are mostly larger, by +0.16 to +0.23 Mw on average from 60 min on, and lie a median 28–35 km away.
+- At the stage where the true row is lost, DARTs make up 33 % of the stations the stage adds, against 23 % over all
+  stages. That is weak evidence that DART data take part; gauges are involved too.
+
+**(b) Amplitude: a small part, supported weakly.**
+- The fit's filter dropped 14 of 1,347 zone-episodes (1 %), so the truncation seen in its code is negligible.
+- The fitted u is left-skewed (skewness −0.68). The normal with the same moments puts too much weight on large
+  factors: q99 1.71 against 1.29 empirical, and a mean factor of 1.24 against 1.19.
+- Given Tier 1's truth, the fitted term predicts Tier 2's hits 5–10 % too often:
+
+  | Threshold | Tier 1 hits | Tier 2 hits | Predicted by the term |
+  |---|---|---|---|
+  | 0.3 m | 1,128 | 1,359 | 1,429 |
+  | 1 m | 391 | 487 | 541 |
+  | 3 m | 70 | 120 | 127 |
+
+  By zone, the overprediction is largest in m2r3 and m3pc2, and by lead time at 1–3 h.
+- That is far smaller than the gate's miss, and a prior-level error would have shown at 5 min, where the gap is
+  +0.04.
+
+**(c) The ±12-min cap: not the main cause.**
+- Per episode, the expected share of gauge pairs whose shift lies outside the support has a median of 0.19 (q10 0.15,
+  q90 0.31). That is more than the 7–9 % estimated before the labels.
+- Its rank correlation with the episode's late p − hit excess (Tier 2 − Tier 1) is −0.11: episodes with more
+  out-of-support shifts have less excess, not more.
+- With a wrong top row at 1,439 min it is +0.12, and with the top row's Mw error also +0.12. So it is at most a weak
+  contributor to the source error, and not the cause of the calibration miss.
+
+**(d) The model-error term: the leading candidate, supported.**
+- The likelihood over source rows is far more confident than Tier 2's data justify. It prunes to one row by 240 min,
+  and that row is wrong in 60–66 % of episodes and is biased large.
+- That is what a model-error term too narrow for the real GeoClaw-against-linear differences would do. The fit changed
+  only the amplitude and arrival terms; the residual and timing-shape terms keep Tier 1's values (the limitation
+  stated in "The approximate oracle").
+- The reliability is one-sided, not S-shaped. This was visible in the gate's table before the prediction was written.
+  So the error is a bias toward larger sources rather than a symmetric overconfidence.
+- The per-block approximation cannot be separated from the rest with these files.
+- The variational zone draws' known bias (V2: about +0.16 late at 0.3 m with a site sd of 0.38) may grow with Tier 2's
+  site sd of 0.85–0.88. That was not tested, and the Monte Carlo se of p is the same on both tiers (median 0.031 in
+  the band).
+
+**What a fix would need** (estimates, not measured):
+1. *Find which data pull the source up.* Recompute, on the laptop, each station's log-likelihood for the true row
+   against the chosen row, in about ten Tier-2 episodes, with the oracle's own code. About a day's work; $0.
+2. *Refit the model-error terms the design named.* That is the residual and timing shape, by type-II maximum
+   likelihood with the oracle's filter; or a likelihood tempering fixed on held-out folds. Also replace the normal
+   amplitude factor with the empirical distribution.
+   - The design put the maximum-likelihood fit at tens of box-hours: about $20–60 on spot.
+   - A relabel of the 275 costs about $18–25, from spot-82's measured 12.1 h for $17 at ratio 1.75.
+   - Then a new gate, pre-registered before it is read. This gate's failure stays on record.
+3. *Total:* about 3–5 working days and $40–90. Tier 2 has $34.50 left under its $530, so a fix needs the maintainer's
+   approval.
+
 ## Licences and pins
 
 | Item | Licence | Pin |
