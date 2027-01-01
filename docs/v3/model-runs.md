@@ -370,12 +370,35 @@ coordinator: the limits or the labels may be wrong, and replacements would skew 
    Bayes policy's play row has R = 0 and score 1 to 1e-9; no internal error; `log_issues` empty; the Space builds
    both replays with no difference from their logs. A difference here on any task stops the checks (a pipeline
    fault, not a task's).
+
+   **Amended on 2027-01-01, after all 31 picks had failed the wording above.** The wording above is kept as it was.
+   Two of its parts were written wrong, and neither describes a property of a task. The checks stopped, and the
+   coordinator approved this amendment before any more check results were read.
+   - **The Bayes row.** Play rows' R covers every label minute. So the Bayes policy's R equals the cut (the idle
+     regret before the session's first page, where every reference holds no product), not 0. The criterion is now
+     |R − cut| ≤ 1e-9 and |score − 1| ≤ 1e-9.
+   - **Log issues.** `log_issues` and `version_issues` check the versions and the presentation that a model's log
+     records. The scripted references call the session's tools directly, so their logs never record them. The
+     criterion is now in two parts:
+     - Both lists are empty on the probe's log of each of the 31 picks. Check 5 plays the probe through the model
+       runner, as a model would be played.
+     - R0's and R3's logs show only the known 6 and 5 issues and nothing else: the world, prompt, present, desk
+       and harness versions are missing, and no presentation is recorded.
+
+   The rest of check 4 is unchanged.
 5. **A read-through of what the agent would see.** A fixed probe script played through the session (every list and
    get tool, and the desk's requests, at minutes 2, 3, 5, 10, 20, 30, 60, 120, 240, 720 and 1,439) gives the
    presented text, read against a written checklist: times and clock consistent; solutions, bulletins, DART
    triggers, gauge and seismic records plausible for the hidden source and consistent with each other (no trigger
    before the wave can arrive, P arrivals in distance order); nothing hidden, no future data, no mention of a
    simulation. It is done by Claude (an AI agent) and recorded as an AI read-through, not human review.
+
+   **Notes added on 2027-01-01, before the probe's full run.**
+   - Minute 2 comes before the session's first page, so the probe's first sweep is at minute 3.
+   - The probe asks for seismograms from the stations that have data, nearest first, and from one station per pick
+     that has none, to check that the message reads naturally.
+   - The desk's tools must work. If predicted_arrivals or wphase answers "unavailable" because of the check box's
+     setup, the pick fails, because the model round uses these same tools.
 
 **What the set is not.** The stability and near-tie checks keep tasks whose labels are clear, so the set is not a
 random sample of the main set; its scores are reported as the eval set's, beside the main-set headline, never in
