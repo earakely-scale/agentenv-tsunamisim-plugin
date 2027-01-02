@@ -610,6 +610,21 @@ The streams' results (2026-12-24) are in `behaviour.md` and `ho2.md`, `seismic_t
 - **Limits.** The eval checks' limit goes from $20 to $35. The relabelling (estimated $65-80) counts against the
   rebuild and labelling job's $740, with the stop for the maintainer still at a projected $690.
 
+**Decided later on 2027-01-01 (maintainer), after the noise check; it replaces steps 2 and 3 above:**
+
+- **The noise check found no fault.** 39 relabels of the two most suspicious tasks put both labels inside the normal
+  spread. But 4 times the draws did not reliably shrink the noise, and averaging separate labels helped only partly on
+  the low-stakes task. Details: `docs/v3/model-runs.md` on `v3-integration`.
+- **V3 drops main tasks with R_idle below 3** and keeps all 189 quiet tasks: 2,766 tasks are expected, 1,670 for
+  training and 1,096 held out. The relabelling of 932 tasks is cancelled. The cutoff was set after measuring label
+  noise on 31 tasks and before any model played. The evidence doesn't firmly separate a cutoff of 2 from 3.
+- **The eval set stays at 50 tasks** (19 real, 31 simulated). The 8 simulated tasks below the cutoff are replaced. Each
+  answer key is the average of 8 new labels, checked by comparing two halves: scores within 0.10 (0.05 before, which
+  was tighter than the measured noise), and every task has to pass.
+- **Limits.** The eval checks' limit goes from $35 to $45.
+- **The model round has the maintainer's go** within its $300, once the eval set passes. The smoke runs come first, and
+  a plan that no longer fits comes back to the maintainer.
+
 ## Held-out protocol HO-1 (fixed 2026-12-18, before the model's first run on the test scenario)
 
 **Test data.** Cabinet Office, カムチャツカ半島付近の地震に伴う津波に関する住民調査, 単純集計結果 (e-Stat
