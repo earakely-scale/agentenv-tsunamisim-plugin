@@ -902,6 +902,113 @@ out of the averaging because its levels need the episode's data.
   - **What it would not settle.** Many of those tasks would fall under 0.7 with the better key. On the one
     low-R_idle pick measured, four labels did not steady every policy's score.
 
+### The cut at R_idle 3, and an eval key from eight labels (rule written 2027-01-02, before any run)
+
+The maintainer approved this plan on 2027-01-02 (UTC). It replaces phases 2 and 3, and the relabel of the 932 tasks
+below 2 is cancelled. The eval checks may spend $45 in all; about $17.10 of it was spent by 05:00 UTC. This section
+is written and pushed before the cut is applied, before any replacement is picked and before any new label runs.
+
+**The main set: `v3-tasksel-2`.**
+- It is `v3-tasksel-1`'s frozen selection with one more rule: a main task stays only if its R_idle under label A,
+  as the first selection recorded it, is at least 3. Tasks from 0.7 to 3 leave the main set.
+- All 189 quiet tasks stay, as drawn. There is no new draw and nothing is added back. Seasons and splits are
+  unchanged: `m2r3`, `m3jt2` and `m3ca2` are training seasons, and `m3al2` and `m3pc2` are held out.
+- The expected counts are 2,577 main + 189 quiet = 2,766: training 1,556 + 114, held out 1,021 + 75. The quiet
+  share becomes 6.8 %. Any other count stops the work.
+- **When.** The cutoff was added after label noise was measured (phase 1, and the exploratory numbers above) and
+  before any model played a task. Above an R_idle of 3, one label's score sd was about 0.02 or less, and one
+  label's Bayes action scored at least 0.96 on average under the other.
+- The first selection's file is kept unchanged. The new file names it by version and SHA-256, and states the rule.
+  `scripts/v3_select_tasks.py --cut` writes it.
+- These are reported again on the final set, from existing data: the calibration tables, the simple policies'
+  scores, the threat mix and the early DART trigger counts.
+
+**The eval set's picks under the cut.** The eval set stays at 31 simulated and 19 real tasks.
+- 8 main picks have label A's R_idle under 3: 3 in `m3pc2` and 5 in `m3al2`. They leave the list. The other 20 main
+  picks and the 3 quiet picks stay where they are.
+- **Replacements, in list order.** Each empty position is filled by the greedy step of `v3-evalsel-1`, with
+  every task then in the list counted as chosen: the 23 kept picks and the replacements made so far.
+  - The step takes the task covering the most cells not yet covered, ties broken by the ranking. When no candidate
+    covers a new cell, it takes the task farthest from the chosen ones, ties broken by the ranking.
+  - Near-duplicates of a chosen task are skipped.
+  - The pool, features, quartile cuts and ranking are the first run's.
+  - Candidates are the pool's main tasks with label A's R_idle of at least 3. `m3al2` 1103, the four early-trigger
+    rejects and the eight removed picks are excluded.
+- **The screen comes first.** Each new pick is screened for early DART triggers, from the truth and the DART files
+  alone, before anything else. A pick that fails is excluded and the step runs again from the first empty position.
+- **Then the quick checks.** The new picks get check 1, check 4 and check 5's automatic part before any label time
+  is spent. A failure is excluded, and the step runs again, as after the screen. Check 5's read-through runs on the
+  new picks' probe logs before the keys are read. The key's check below replaces checks 2 and 3.
+- Each rejected task is logged with the check and the reason. Identities stay hidden. Only the pick file's SHA-256
+  is committed.
+
+**The key: `evalkey-1`.** Each of the 31 simulated picks gets 8 new labels, numbered 0 to 7.
+- **Budgets and code.** Each label is made at label A's budgets (`COND_BUDGET`, `M_HIGH`, `TAIL_DRAWS` 256), by label
+  code that is unchanged. The label modules are byte-identical to `d8d1b00a`'s, and the box checks them by hash.
+- **Each label's own seed.** The zone engine's episode seed is `seed_of("oracle-int-evalkey-1", season, c_j, index)`,
+  where `c_j = seed_of("evalkey-1-label", S, season, index, j)`.
+- **Each label's own top-up streams.** The top-up draws (`prior_rng` with extra ≥ 1) move to streams of their own,
+  `SeedSequence([PRIOR_SEED_TAG, catalogue seed, row, zone, extra, t_j])`, where
+  `t_j = seed_of("evalkey-1-topup", S, season, index, j)`.
+  - The packed draws (extra 0) stay the catalogue's in every label.
+  - So no label shares a top-up draw with another label or with A and B. All labels still share the packed draws,
+    whose noise no relabel can measure.
+- **The master seed `S`** was drawn at 05:02 UTC from the system's random source (160 bits). It is withheld like the
+  other seeds and kept in the hidden files and the private bucket.
+  - SHA-256 of its decimal string: `96bb8e3920417023457749f5e59ae6240f1e85c0cbfd936fee8b8bf495ecb28b`.
+  - SHA-256 of the hidden seed file: `8d4e7bcb9a00913909905c5158e0a458f509c2cfffa0d78ef6d5f5bab17b2041`.
+- **Averaging.** The key is the mean of the 8 labels' stored tables (`a1`, `a2`, `a3`, `apost`, `b`, `p`), computed
+  in float64 and stored in float32. Everything else is derived from the mean: R_idle, the Bayes levels, every score
+  and the scored minutes.
+  - `p_se` is sqrt(Σ se²) / 8.
+  - The 8 labels must have the same minutes, zones, origin, horizon and row posterior (`ess`).
+  - The key records `label_version: evalkey-1` and the number of labels.
+- **Where it lives.** The key is stored as `evalkey/<episode id>.npz` in the season directory. It is published in
+  place of label A, as the task's one label, in the eval set and in the held-out main set alike. The member labels
+  stay private.
+
+**The check, fixed now.** It runs on all 31 picks. The halves are fixed by label number: H1 is the mean of labels
+0–3 and H2 the mean of labels 4–7, averaged as the key is. Scores are `task_score(max(R − cut, 0), R_idle)`, with
+each half's own cut and R_idle, over the session's scored minutes.
+1. **Check 3's five policies, R3 included, score within 0.10 under H1 and H2.** The policies are R2; R3; and the
+   key's Bayes levels 10 minutes late, one level lower where they are above none, and one level higher where they
+   are below a major warning. R2's and R3's levels come from one Session run, because they read no label.
+2. **Each half's Bayes action scores at least 0.90 under the other half**, both ways.
+3. **R_idle agrees.** For a main pick, |R_idle(H1) − R_idle(H2)| ≤ 0.25 × the key's R_idle. For a quiet pick, it is at
+   most 0.25 in absolute terms: near 0 a ratio means nothing, and a quiet task's score has a denominator of 1.
+4. **The pick keeps its type under the key.** A main pick has R_idle ≥ 0.7 under the key, and a quiet pick has
+   R_idle < 0.7.
+
+These are faults, not failures of a pick, and they stop the work:
+- a label fails or is incomplete;
+- the labels disagree on minutes, zones, origin, horizon or `ess`;
+- score-logs or the grader, reading the key, give other numbers than the check.
+
+**Failures.** All 31 must pass.
+- A failed pick may be replaced once, by the next task from the replacement step with the failed task excluded. The
+  replacement needs the screen, the quick checks, 8 labels and the check, and the projected total must still fit in
+  $45.
+- The work stops and goes to the coordinator if a replacement does not fit, if a replacement fails, or if more than
+  3 picks fail.
+
+**Order and money.**
+1. The selection cut and its counts.
+2. The replacements, the screen and the quick checks.
+3. The box, time and cost for the labels, sent to the coordinator.
+4. A test on one pick: two labels, one of them made twice, label A reproduced from the new checkout, the averaging,
+   and score-logs and the grader on the key.
+5. The full run, started without waiting if the projected total is $40 or less.
+
+The outputs go to the private bucket and are read back. The box is stopped when it is idle.
+
+**Readers.** score-logs (`oracle_path`) and the published dataset (`hub_seasons`, whose `oracle/<id>.npz` the
+grader and the Space read) take the key before a refined label and before label A. The eval picks' play rows are
+played again on the key. A season whose staged label is a key, but whose play row was played on another label, is
+not staged.
+
+**Known gaps to state afterwards.** The label noise left in each R_idle band, how thin the evidence is, and that the
+training tasks carry single labels.
+
 ## Scored minutes
 
 A V3 label with the seismic desk starts at minute 2 after the origin (`integrated.SEIS_T_START_S`), a minute before the
