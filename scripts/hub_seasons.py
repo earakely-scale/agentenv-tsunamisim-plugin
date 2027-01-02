@@ -301,8 +301,17 @@ class Season:
         return self.path(f"root/events/{eid}").is_dir()
 
     def oracle(self, eid: str) -> tuple[Path, str] | None:
-        """The episode's oracle tables: the continuous refinement's when it covers the whole episode
-        (scripts/v2_season_report.oracle_path), else the generator's catalogue tables."""
+        """The episode's oracle tables, as scripts/v2_season_report.oracle_path chooses them: the eval key when the
+        task has one (``evalkey/<id>.npz``, tsunamisim_v2.evalkey), else the continuous refinement's when it covers
+        the whole episode, else the generator's catalogue tables."""
+        key = self.path(f"evalkey/{eid}.npz")
+        if key.exists():
+            from tsunamisim_v2 import evalkey as EK
+            try:
+                EK.read_key(self.dir, eid)
+            except ValueError as e:
+                raise SystemExit(f"season {self.spec.name}: {e}") from None
+            return key, "evalkey"
         ref = self.path(f"refined/{eid}.npz")
         if ref.exists():
             from tsunamisim_v2 import oracle as O
@@ -394,6 +403,12 @@ class Season:
                 continue
             out.append({"episode_id": eid, "index": int(rows[eid]["index"]), "oracle_path": orc[0],
                         "oracle_kind": orc[1]})
+        stale = [r["episode_id"] for r in out if rows[r["episode_id"]].get("label_version")
+                 != (_evalkey_version() if r["oracle_kind"] == "evalkey" else None)]
+        if stale:
+            raise SystemExit(f"season {self.spec.name}: {len(stale)} episode(s) have a play row played on another "
+                             f"label than the one published (an eval key and its row go together: play the row "
+                             f"again on the key), e.g. {stale[:3]}")
         if missing:
             raise SystemExit(f"season {self.spec.name}: {len(missing)} episode(s) lack an event folder, oracle tables or a "
                              f"play row, e.g. {missing[:3]} (episodes: {mode!r})")
@@ -457,6 +472,12 @@ def view_presenter(s, world: str, anchor=None):
 
 
 # ---------------------------------------------------------------- the public index and the public view
+
+def _evalkey_version() -> str:
+    from tsunamisim_v2 import evalkey as EK
+
+    return EK.VERSION
+
 
 def season_index(season: Season, selected: list[dict], report: dict) -> dict:
     """The season's public index: what the manifest gives the scorer, without the season seed or the generator's
@@ -684,8 +705,11 @@ def unpack(dataset: Path, season: str, dest: Path) -> Path:
             shutil.copy2(src / f, dest / f)
     idx = read_json(dest / "season_index.json")
     if rows and all("set" in r for r in rows):        # the published task sets, as score-logs' --selection reads them
+        lb = dataset / "leaderboard.json"
+        ver = ((read_json(lb).get("selection") or {}).get("selection_version") if lb.exists() else None)
         (dest / "selection.json").write_text(dumps({
-            "selection_version": "v3-tasksel-1 (the published sets)", "score_version": rows[0].get("score_version"),
+            "selection_version": f"{ver} (the published sets)" if ver else "the published sets",
+            "score_version": rows[0].get("score_version"),
             "tasks": {idx["season"]["season"]: [{"episode_id": r["episode_id"], "set": r["set"]} for r in rows]}}))
     bad = [e["episode_id"] for e in idx["episodes"] if sha256_file(dest / e["oracle"]["path"]) != e["oracle"]["sha256"]]
     if bad:

@@ -173,9 +173,16 @@ def make_policy(name: str, oracle_path: Path) -> REF.Policy:
     return BayesPolicy(oracle_path) if name == "bayes" else REF.make_policy(name)
 
 
-def oracle_path(season_dir: Path, mrow: dict) -> Path:
-    """The episode's oracle tables: the continuous refinement's (``scripts/v2_refine.py``, decision 8) when it ran
-    the whole episode, else the generator's catalogue tables."""
+def oracle_path(season_dir: Path, mrow: dict, evalkey: bool = True) -> Path:
+    """The episode's oracle tables: the eval key (``evalkey/<id>.npz``, the mean of eight labels: ``tsunamisim_v2.
+    evalkey``) when the task has one and ``evalkey``; else the continuous refinement's (``scripts/v2_refine.py``,
+    decision 8) when it ran the whole episode; else the generator's catalogue tables."""
+    if evalkey:
+        from tsunamisim_v2 import evalkey as EK
+
+        key = EK.read_key(season_dir, mrow["episode_id"])
+        if key is not None:
+            return key
     ref = season_dir / "refined" / f"{mrow['episode_id']}.npz"
     if ref.exists() and O.read_result(ref).meta.get("complete"):
         return ref
@@ -201,6 +208,8 @@ def play_episode(season_dir: Path, mrow: dict, policies=POLICIES, settings: dict
     cut, r_idle = idle_regret(ec[:, :, :k]), idle_regret(ec[:, :, k:])
     row = {"episode_id": eid, "index": mrow["index"], "dry_run": bool(mrow.get("dry_run")), "policies": {},
            "score_version": RG.SCORE_VERSION, "minutes_cut": k, "R_idle": r_idle}
+    if res.meta.get("label_version"):           # played on an eval key: the published label must be that key
+        row["label_version"] = res.meta["label_version"]
     for name in policies:
         s = Session(eid, root, settings or {})
         REF.run_policy(s, make_policy(name, opath))

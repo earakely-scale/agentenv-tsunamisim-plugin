@@ -550,6 +550,111 @@ def test_the_env_reward_on_a_simulated_episode_is_the_main_score(season, season_
     assert grade(s)["reward_basis"] == "main_score"
 
 
+def _labels_from(res: O.OracleResult, factors) -> list[O.OracleResult]:
+    """Stand-in labels of one task: its label's tables scaled by each factor (kept in [0, 1]), everything else kept."""
+    out = []
+    for j, f in enumerate(factors):
+        tb = {k: (np.clip(v.astype(np.float64) * f, 0.0, 1.0).astype(np.float32) if k in O.TABLE_KEYS else v)
+              for k, v in res.tables.items()}
+        out.append(O.OracleResult(tables=tb, t_grid=res.t_grid, origin=res.origin, horizon=res.horizon,
+                                  zone_ids=res.zone_ids, meta={**res.meta, "seed": 1000 + j}))
+    return out
+
+
+def test_an_eval_key_is_the_label_score_logs_play_and_the_grader_read(season, season_v3, rep, tmp_path):
+    """A task with an eval key (evalkey/<id>.npz, the mean of its labels) is scored on the key everywhere: score-logs'
+    oracle_path, play's row (which records the key's label version), and the env's grade from a labels directory
+    holding the key. The selection's own reading (evalkey=False) stays on label A. A file there that is not a key is
+    refused, never passed over."""
+    from agentenv_tsunamisim.grading import grade
+    from tsunamisim_core import references as REF
+    from tsunamisim_core.logs import episode_log
+    from tsunamisim_core.session import Session
+    from tsunamisim_v2 import evalkey as EK
+
+    sd = tmp_path / "season"
+    shutil.copytree(season_v3["dir"], sd)
+    settings = {"forecast_module": STUB_FORECAST}
+    mrow = rep.load_manifest(sd)["episodes"][0]
+    eid = mrow["episode_id"]
+    a_path = rep.oracle_path(sd, mrow)
+    res = O.read_result(a_path)
+    key = EK.average(_labels_from(res, np.linspace(1.0, 1.6, EK.N_LABELS)))
+    (sd / EK.DIR).mkdir()
+    O.write_result(EK.key_path(sd, eid), key)
+    assert rep.oracle_path(sd, mrow) == EK.key_path(sd, eid)
+    assert rep.oracle_path(sd, mrow, evalkey=False) == a_path
+    row = rep.play_episode(sd, mrow, ("R0", "R3", "bayes"), settings)
+    old = json.loads((sd / "rows" / f"{eid}.json").read_text())
+    ec = O.read_result(EK.key_path(sd, eid)).ec(season_v3["w"])
+    k = rep.session_cut(sd / "root", eid, key, settings)
+    assert k == old["minutes_cut"] == 1
+    assert row["label_version"] == "evalkey-1" and "label_version" not in old
+    assert row["R_idle"] == pytest.approx(rep.idle_regret(ec[:, :, k:])) and abs(row["R_idle"] - old["R_idle"]) > 1e-3
+    assert row["policies"]["bayes"]["score"] == pytest.approx(1.0)             # the Bayes policy reads the key too
+    s = Session(eid, sd / "root", settings)
+    REF.run_policy(s, REF.make_policy("R3"))
+    g = grade(s, sd / EK.DIR)
+    assert g["reward"] == pytest.approx(row["policies"]["R3"]["score"], abs=1e-6)
+    assert g["main_score"]["R_idle"] == pytest.approx(row["R_idle"]) and g["main_score"]["minutes_cut"] == 1
+    sl = rep.score_log(sd, mrow, episode_log(s, "R3", "v2-season", score=True))
+    assert sl["R_idle"] == pytest.approx(row["R_idle"]) and sl["score"] == pytest.approx(row["policies"]["R3"]["score"])
+    O.write_result(EK.key_path(sd, eid), res)
+    with pytest.raises(ValueError, match="not a complete evalkey-1 key"):
+        rep.oracle_path(sd, mrow)
+
+
+def test_the_eval_key_script_averages_plays_and_checks_a_season(season, season_v3, rep, tmp_path, monkeypatch):
+    """scripts/v3_eval_key.py on stand-in labels (the label's tables scaled; halves equal by construction): average
+    writes each pick's key once, rows plays it, and check finds no fault: score-logs and the grader read the key and
+    agree with the check's numbers. The summary carries no episode id."""
+    from tsunamisim_core import session as SS
+    from tsunamisim_v2 import evalkey as EK
+
+    monkeypatch.setitem(SS.DEFAULTS, "forecast_module", STUB_FORECAST)
+    ekey = T.load_script("v3_eval_key")
+    sd = tmp_path / "season"
+    shutil.copytree(season_v3["dir"], sd)
+    man = rep.load_manifest(sd)
+    name = man["season"]["season"]
+    eps = man["episodes"][:2]
+    picks = tmp_path / "picks.json"
+    picks.write_text(json.dumps({"seasons": {name: {"main": [{"episode_id": eps[0]["episode_id"],
+                                                              "index": eps[0]["index"]}],
+                                                     "quiet": [{"episode_id": eps[1]["episode_id"],
+                                                                "index": eps[1]["index"]}]}}}))
+    runs = tmp_path / "runs"
+    for m in eps:
+        res = O.read_result(rep.oracle_path(sd, m))
+        for j, lab in enumerate(_labels_from(res, [1.0, 1.2, 1.4, 1.6] * 2)):
+            p = ekey.member_path(runs, m["episode_id"], j)
+            p.parent.mkdir(parents=True)
+            O.write_result(p, lab)
+
+    def run(*args):
+        monkeypatch.setattr("sys.argv", ["v3_eval_key.py", *args])
+        return ekey.main()
+
+    common = ["--season", str(sd), "--picks", str(picks)]
+    assert run("average", *common, "--runs", str(runs)) == 0
+    assert all(EK.read_key(sd, m["episode_id"]) for m in eps)
+    with pytest.raises(SystemExit, match="written once"):
+        run("average", *common, "--runs", str(runs))
+    assert run("rows", *common, "--out", str(tmp_path / "rows")) == 0
+    rows = {m["episode_id"]: json.loads((tmp_path / "rows" / f"{m['episode_id']}.json").read_text()) for m in eps}
+    assert all(r["label_version"] == "evalkey-1" for r in rows.values())
+    hid, summ = tmp_path / "check.json", tmp_path / "summary.json"
+    assert run("check", *common, "--runs", str(runs), "--out", str(hid), "--summary", str(summ)) == 0
+    h, s = json.loads(hid.read_text()), json.loads(summ.read_text())
+    assert h["n"] == 2 and h["n_fault"] == 0 and [p["set"] for p in h["picks"]] == ["main", "quiet"]
+    for p in h["picks"]:
+        assert p["faults"] == [] and p["r_idle"]["gap"] == 0.0 and p["cross"]["pass"]
+        assert all(v["diff"] == 0.0 and v["pass"] for v in p["policies"].values())
+        assert p["r_idle"]["key"] == pytest.approx(rows[p["episode_id"]]["R_idle"])
+        assert p["readers"]["grader"] == pytest.approx(p["readers"]["R3_score"], abs=1e-9)
+    assert not any(m["episode_id"] in summ.read_text() for m in eps) and "index" not in s["picks"][0]
+
+
 def test_no_selection_flag_reaches_what_the_agent_sees_or_the_task_files(season, rep, tmp_path):
     """Quiet tasks are in the training mix and flagged only in the hidden selection and the scoring files: the task
     of a quiet episode is byte for byte the task without any selection, and the season's root is untouched."""

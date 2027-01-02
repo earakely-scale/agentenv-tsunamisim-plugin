@@ -537,6 +537,52 @@ def test_a_v3s1_replay_on_a_label_from_minute_2_is_scored_as_score_logs_scores_i
         assert cmp[ref]["score"] == pytest.approx(cmp_old[ref]["score"], abs=1e-4)
 
 
+def test_the_space_and_the_published_season_take_the_eval_key(mods, standin, standin_v3_label, v3s1_log, tmp_path):
+    """A task with an eval key (evalkey/<id>.npz) is published with the key as its label (kind "evalkey", the file the
+    grader's labels directory and the Space read) and its play row played on the key; the Space's regret and score
+    are score-logs' on the key. A play row left from the other label stops the build."""
+    from fixtures.common import STUB_FORECAST
+
+    from tsunamisim_v2 import evalkey as EK
+    from tsunamisim_v2 import oracle as O
+
+    rep = standin_v3_label["rep"]
+    sd = tmp_path / "season"
+    shutil.copytree(standin_v3_label["dir"], sd)
+    p = _v3s1_round(v3s1_log, tmp_path / "runs" / "v3fake")
+    lg = json.loads(p.read_text())
+    eid = lg["event"]["event_id"]
+    mrow = next(m for m in standin_v3_label["man"]["episodes"] if m["episode_id"] == eid)
+    res = O.read_result(rep.oracle_path(sd, mrow))
+    labs = []
+    for j, f in enumerate(np.linspace(1.0, 1.6, EK.N_LABELS)):
+        tb = {k: (np.clip(v.astype(np.float64) * f, 0.0, 1.0).astype(np.float32) if k in O.TABLE_KEYS else v)
+              for k, v in res.tables.items()}
+        labs.append(O.OracleResult(tables=tb, t_grid=res.t_grid, origin=res.origin, horizon=res.horizon,
+                                   zone_ids=res.zone_ids, meta={**res.meta, "seed": 1000 + j}))
+    (sd / EK.DIR).mkdir()
+    O.write_result(EK.key_path(sd, eid), EK.average(labs))
+    cfg = config(mods, standin, tmp_path / "c.json", runs=p.parent.parent, model_runs=V3FAKE, dir=str(sd))
+    with pytest.raises(SystemExit, match="played on another label"):
+        mods["hub_space_v2"].build(cfg, tmp_path / "stale", quiet=True, allow_placeholders=True)
+    rep.play(sd, ("R0", "R3", "bayes"), 1, {"forecast_module": STUB_FORECAST})
+    season = mods["hub_seasons"].Season(cfg["seasons"][0])
+    sel = {r["episode_id"]: r for r in season.select()}
+    assert sel[eid]["oracle_kind"] == "evalkey" and sel[eid]["oracle_path"] == EK.key_path(sd, eid)
+    assert {r["oracle_kind"] for e, r in sel.items() if e != eid} == {"catalogue"}
+    mods["hub_space_v2"].build(cfg, tmp_path / "space", quiet=True, allow_placeholders=True)
+    r = json.loads((tmp_path / "space" / "data" / "replays" / f"{eid}__v3fake.json").read_text())
+    sl, sl_a = rep.score_log(sd, mrow, lg), rep.score_log(standin_v3_label["dir"], mrow, lg)
+    assert abs(sl["R_idle"] - sl_a["R_idle"]) > 1e-3                             # the key is not label A
+    assert r["regret"]["R_idle"] == pytest.approx(sl["R_idle"], abs=1e-4)
+    assert r["regret"]["R"] == pytest.approx(sl["R"], abs=1e-4)
+    assert r["regret"]["score"] == pytest.approx(sl["score"], abs=1e-4)
+    play = json.loads((sd / "rows" / f"{eid}.json").read_text())
+    assert play["label_version"] == "evalkey-1"
+    cmp = {c["tag"]: c for c in r["compare"]}
+    assert cmp["bayes"]["score"] == pytest.approx(1.0, abs=1e-4)              # the references scored on the key
+
+
 def test_a_log_whose_minutes_do_not_match_the_label_still_stops_the_space(mods, standin, standin_v3_label, v3s1_log,
                                                                            tmp_path):
     p = _v3s1_round(v3s1_log, tmp_path / "runs" / "v3fake", shift_s=60.0)   # from minute 4: not the label's
