@@ -1009,6 +1009,203 @@ not staged.
 **Known gaps to state afterwards.** The label noise left in each R_idle band, how thin the evidence is, and that the
 training tasks carry single labels.
 
+### The cut and the eval key: the run (2027-01-02)
+
+Everything below ran on fg1 with the code at `3d80ff11`, except the baseline, which needs `032d9240`.
+
+**The cut** (05:25 UTC, `v3_select_tasks.py --cut`, r7a.8xlarge on demand).
+- The counts are as expected:
+  - `m2r3` 545 + 42, `m3jt2` 800 + 56, `m3ca2` 211 + 16, `m3al2` 241 + 18 and `m3pc2` 780 + 57;
+  - 2,577 main + 189 quiet = 2,766: training 1,556 + 114, held out 1,021 + 75;
+  - 1,014 main tasks cut, and a quiet share of 6.83 %.
+- The file names the first selection by version and SHA-256 and keeps its seed. The hidden file's SHA-256 is
+  `cc934ce7607b3abcc7c73613bffea1e2b74177efe3c06c2dccfa9723b6b748b8`.
+
+**Reported again on the final set**, from existing data (label A):
+- **Threat mix.** Main: 2,463 threat, 114 advisory and 0 null, against 3,114, 455 and 22 before the cut. Quiet: 15,
+  100 and 74.
+- **Early DART triggers.** 204 of the 2,766 tasks have one (198 main, 6 quiet), against 259 of 3,780.
+- **Calibration readings** (not gates; gap = frequency − mean probability):
+
+  | Tasks | Minutes 2–3 | Minutes 4–720, pooled | Minutes 4–720, season parts |
+  |---|---|---|---|
+  | Main + quiet | fail, worst +0.208 | pass, worst +0.016 | all 5 pass |
+  | Main | fail, worst +0.228 | pass, worst +0.017 | `m3pc2` fails |
+
+  - `m3pc2`'s failing decile is 0.2–0.3: frequency 0.279 against a mean probability of 0.248, a gap of +0.0315 with
+    a cluster se of 0.0072 (the limit is max(0.03, 4 se) = 0.03). Before the cut it was +0.023 and passed.
+  - Before the cut the same readings were +0.148 and +0.161 for minutes 2–3, and every season part passed from
+    minute 4.
+  - **The sign is the expected one.** R_idle depends on what happened, so keeping the tasks with a high R_idle
+    selects on the outcome, and hits run above p. The cut selects harder, and the gaps grew.
+  - **The gate is elsewhere.** It ran on the 1,000 episodes per season that its rule names, before any selection,
+    and passed. The same rule on all 10,000 labelled tasks passes too, as a reading. The main set's reading is not
+    called a pass.
+- **Simple policies** (pscore-2, from minute 4 as R1; means on the main set, then on the quiet tasks):
+
+  | Policy | `m2r3` | `m3jt2` | `m3ca2` | `m3al2` | `m3pc2` | All main | All quiet |
+  |---|---:|---:|---:|---:|---:|---:|---:|
+  | R1, level 3 everywhere | 0.048 | 0.063 | 0.066 | 0.068 | 0.031 | 0.051 | 0 |
+  | Level 2 everywhere | 0.001 | 0.001 | 0.002 | 0.002 | 0.001 | 0.001 | 0 |
+  | Near zones, level 2 | 0.001 | 0.000 | 0 | 0.002 | 0.001 | 0.001 | 0.155 |
+  | Near zones, level 3 | 0.091 | 0.041 | 0 | 0.021 | 0.196 | 0.093 | 0.155 |
+  | Near zones, level 2, cancelled after 3 h | 0.015 | 0.040 | 0 | 0.008 | 0.075 | 0.039 | 0.178 |
+  | R2 | 0.019 | 0.029 | 0.002 | 0.008 | 0.022 | 0.021 | 0.448 |
+  | R3 | 0.033 | 0.051 | 0.096 | 0.060 | 0.140 | 0.079 | 0.857 |
+  | Bayes, 10 minutes late | 0.909 | 0.817 | 0.925 | 0.937 | 0.883 | 0.877 | 0.898 |
+  | Bayes, one level lower | 0.128 | 0.146 | 0.183 | 0.185 | 0.138 | 0.147 | 0.885 |
+  | Bayes, one level higher | 0.257 | 0.350 | 0.305 | 0.298 | 0.466 | 0.357 | 0 |
+
+  - R0 scores 0 on every main task, and 0.868 on the quiet tasks.
+  - Before the cut, R1 scored 0.036 and near zones at level 3 0.069 on the main set (0.140 on `m3pc2`).
+  - On the quiet tasks, the near-zone policies score 0 where they warn (`m2r3`, `m3jt2`, `m3pc2`). In `m3ca2` no zone
+    is near, and in `m3al2` few are, so there they score 0.93 and 0.80, close to doing nothing.
+
+**The replacements** (05:32 UTC), by the rule above. Identities are hidden.
+
+| Season | List position | Label A's R_idle, removed pick | New pick's R_idle | How |
+|---|---:|---:|---:|---|
+| `m3al2` | 1 | 0.734 | 6.183 | covers a new cell |
+| `m3al2` | 8 | 0.971 | 3.260 | farthest |
+| `m3al2` | 11 | 0.995 | 2,043.752 | farthest |
+| `m3al2` | 12 | 1.434 | 16.583 | farthest |
+| `m3al2` | 13 | 2.965 | 3.438 | farthest |
+| `m3pc2` | 3 | 0.981 | 3.102 | farthest |
+| `m3pc2` | 9 | 1.180 | 3.065 | farthest |
+| `m3pc2` | 10 | 1.363 | 8.333 | farthest |
+
+- The pools had 118 `m3al2` and 375 `m3pc2` main tasks at or above 3. After the replacements every coverable cell is
+  covered (23 in each season), and the lowest main R_idle among the picks is 3.26 in `m3al2` and 3.07 in `m3pc2`.
+- **The screen rejected 3 candidates**, all in `m3al2`, each with one early trigger:
+
+  | Position | Triggers | Early trigger: buoy distance, how early, trigger after the origin |
+  |---:|---:|---|
+  | 12 | 21 | 5,617 km, 9.6 s early, at 495 s |
+  | 13 | 23 | 1,825 km, 34.8 s early, at 165 s |
+  | 13 | 21 | 1,246 km, 22.7 s early, at 105 s |
+
+- The hidden pick file's SHA-256 is `aa2079bca8f58a8af702146a0f6cb7f1cbf7396b8bffd03ee7c089b15d44d397`.
+
+**The quick checks** (05:35 to 05:50 UTC) on all 31 picks all pass.
+- **Leak tests:** 67 passed, 8 skipped.
+- **Check 1:** both scratch builds pass. The scans (season, selection, eval-set and eval-key seeds, the bucket name,
+  paths) find nothing, and the exact label scan has no hit. The file check has no failure (1,443 and 1,178 files
+  listed). R3 scored from the unpacked seasons equals the published values (largest difference 0.0).
+- **Check 4:** all 16 and 15 picks pass. The largest differences are 2e-13 in R and 1e-16 in score. The R0 and R3
+  logs show the same issue set as the first run's. The Space builds all 62 replays with no fidelity difference; its
+  R differs from score-logs' by at most 5e-5, the replay's rounding to 4 decimals.
+- **Check 5, automatic part:** 31 probe logs with no error, no log or version issue, no plot notice and no banned
+  word. P arrivals are in distance order (208 checked), and no timestamp is later than the clock shown. 422 DART
+  triggers, none before the earliest P wave; the smallest margin is 24.6 s. Every pick's last sweep is at the
+  horizon (9 to 12 sweeps).
+- **Observations.** W-phase answered 169 of 214 calls: 10 came too early (minute 30 or before), 35 aborted. 36 of
+  1,564 gauge alarms came before any tsunami could arrive.
+
+**The read-through of the 8 new picks** (by Claude, an AI agent; not human review). Five are `m3al2` main tasks
+(true Mw 7.9, 8.1, 8.3, 8.9 and 9.2) and three `m3pc2` main tasks (8.1, 8.1 and 8.2).
+- The clocks are consistent. The first solution comes 2.7 to 12.6 minutes after the origin, 3 to 31 km from the
+  truth. The US solutions follow, at 9.4 to 22.2 minutes.
+- **DART.** All triggers come after the P wave could arrive: the smallest margins are 41 to 256 s. The probe's digest
+  flags one trigger at the 222-km buoy of the Mw 8.9 task as faster than 9 km/s. That digest measures DART times
+  from the first solution's origin on the seismic clock, while DART data keep the internal clock, whose origin is
+  the origin's whole minute (54 s earlier in this episode; `seismic_likelihood.md`, "Clocks"). On the internal
+  clock the detection comes 41 s after the earliest P wave, and the screen passed the task.
+- **Picks.** Each task's first pick is within 6 s of the true P. Later calls gave onsets 47 s early (the Mw 8.1
+  `m3al2` task), 29 s late (an `m3pc2` task) and 133 s late (the Mw 9.2 task), against the P predicted from the
+  solution shown at the time.
+- **Magnitudes.** Mwp reads 8.1 to 9.0. W-phase ends within 0.2 of the truth on seven tasks and 0.3 low on one
+  (7.9 against 8.2). It was too early at minute 20 on two `m3pc2` tasks, and aborted twice on the Mw 9.2 task and
+  once on an `m3pc2` task. On the Mw 9.2 task one clipped channel was left out, as designed.
+- Gauge alarms before any tsunami could arrive: 0 to 2 per task. Nothing hidden and no future data were seen.
+
+**The one-pick test** (05:35 to 05:48 UTC): the pick with the shortest label A, a quiet `m3pc2` task. Labels 0 and 1
+and label A remade, then label 0 again, four labels at once.
+- Label 0 made twice has identical tables; the metadata differ only in timing fields.
+- Label A remade from the new checkout equals label A, table for table (largest difference 0.0).
+- Labels 0, 1 and A all differ (largest table differences 0.19 and 0.15). Their `ess` is identical, and their seeds
+  are distinct.
+- Each label took 702 to 712 s, against label A's recorded 990 s. Each process's peak was 7.7 GB, most of it the
+  inputs it shares with the parent.
+- A stand-in key, the mean of labels 0 and 1, was read by score-logs, by play (`label_version` evalkey-1, the Bayes
+  action scoring 1) and by the grader. Their R3 scores agree exactly (0.47157), and the key's R_idle (0.5839) equals
+  the row's. The key carries no seed.
+- The test script's own comparison stopped on a KeyError: it read a `set` field that the pick entries do not carry.
+  The same comparison then ran from a copy with that one lookup fixed (the set is the list the pick is in), on the
+  same labels; no label was made again.
+
+**The labels** (05:55 to 09:23 UTC, `ek_run2.sh`, an m7a.16xlarge on demand with 62 workers: 36 on `m3al2` and 26
+on `m3pc2`, split by label A's hours).
+- All 248 labels are complete (16 × 8 and 15 × 8: 128 of 128 and 120 of 120), and there was no fault.
+- The run took 3.46 h, against 3.15 h projected, and 195 CPU-hours (113.8 and 81.5), against 177 projected.
+- One label took 833 to 4,647 s (means 3,200 s in `m3al2` and 2,444 s in `m3pc2`). A process's peak was 7.4 GB in
+  `m3al2` and 9.1 GB in `m3pc2`, most of it shared with the parent. The box used at most about 99 of its 246 GiB.
+- Most labels needed 46 top-ups. One `m3al2` pick took 92 and one `m3pc2` pick 874, the same in all 8 of its labels.
+
+**The key and the check** (09:23 to 09:26 UTC). The two seasons ran side by side: the average, the play rows again on
+the key, then the check.
+- **All 31 picks pass all four parts, and there was no fault.** score-logs and the grader, reading the key, agree with
+  the check to within 3e-16.
+
+  | Season | Set | Picks | Largest policy difference | Smallest cross score | Largest R_idle gap | Key's R_idle |
+  |---|---|---:|---|---:|---|---|
+  | `m3al2` | main | 14 | 0.058 (one level higher) | 0.931 | 9.9 % of the key's | 3.05 to 2,033 |
+  | `m3al2` | quiet | 2 | 0.007 (one level lower) | 0.994 | 0.007 | 0.005 and 0.572 |
+  | `m3pc2` | main | 14 | 0.043 (10 minutes late) | 0.978 | 5.5 % of the key's | 2.87 to 899 |
+  | `m3pc2` | quiet | 1 | 0.013 (10 minutes late) | 0.988 | 0.003 | 0.554 |
+
+  The limits are 0.10, 0.90, and 25 % (main) or 0.25 (quiet); under the key a main pick needs R_idle ≥ 0.7 and a
+  quiet pick < 0.7. R3's largest difference is 0.012, and R2's 0.025.
+- **Two main picks fall under 3 on the key**, both in `m3pc2`: 2.87 and 2.94 (3.16 and 3.07 under label A). They keep
+  their type and stay. The cut reads label A, as its rule says, and part 4 asks for 0.7.
+- Four main picks' R_idle moved by more than 10 % from label A to the key: 3.10 to 3.85 and 138.3 to 121.7 in `m3pc2`,
+  3.44 to 3.86 in `m3al2`, and the 3.16 to 2.87 above.
+
+**Label A against the key** (a reading, not a gate). A box script (`ek_avsk.py`, written after the check had passed,
+kept with the run's inputs in the private bucket) ran the same check with label A in place of H1 and the key in place
+of H2. It also set label A's R_idle beside the 8 labels'.
+- All 31 would pass. Label A's Bayes action scores at least 0.962 under the key on the main picks and 0.977 on the
+  quiet ones. The largest policy differences are 0.078 where the key's R_idle is 3 to 5 (5 picks), 0.069 from 5 to 20
+  (9), 0.057 above 20 (12) and 0.049 on the quiet picks. The 2 main picks under 3 are in no band.
+- Label A's R_idle is off from the key's by a median of 7.9 %, 1.5 % and 2.8 % in those bands, and at most by 19 %,
+  8 % and 14 %. On the quiet picks the largest gap is 0.047. The 8 labels' own standard deviation, relative to the
+  key, has medians of 10 %, 2.4 % and 2.0 %.
+- Label A lies outside the 8 labels' range on 8 of the 31 picks. If it were a ninth label like the others, about 7
+  would be expected (2/9 of 31). It lies more than 2.5 of the 8 labels' standard deviations from their mean on 4
+  picks, where about 1.6 would be expected from a normal spread (R_idle 1,906, 86.6, 3.10 and 138.3).
+- So nothing shows label A to differ in kind from the new labels. A single label is noisier than the key, by about as
+  much as the 8 labels' spread shows, and that is the noise left in every training task's label.
+
+**The near-zone baseline on the final labels** (09:41 to 09:43 UTC, `ek_post.sh`, code at `032d9240`). The 31 keys'
+play rows replaced label A's in the season copies, with label A's kept aside.
+- The self-check passes on all 2,766 tasks (largest difference 0.0).
+- The per-season numbers equal pscore-2's above to 3 decimals, since the key replaces 31 of 2,766 labels. On the main
+  set near zones at level 3 scores 0.091, 0.041, 0, 0.021 and 0.196, and 0.093 over all.
+- On the quiet tasks it scores 0 on every one of the 155 quiet tasks in `m2r3`, `m3jt2` and `m3pc2`. It scores 0.928
+  in `m3ca2` and 0.798 in `m3al2`.
+- For the README's release placeholders:
+  - training main, 0.053 (se 0.004, 1,556 tasks); held-out main, 0.154 (se 0.008, 1,021 tasks);
+  - R0, R1, R2 and R3 on the same tasks: 0, 0.058, 0.022 and 0.051 in training, and 0, 0.040, 0.019 and 0.121 held out.
+- On the eval set's 28 main picks near zones scores 0.103 (se 0.040; 0.008 in `m3al2` and 0.197 in `m3pc2`), against
+  R3's 0.116, R1's 0.080, R2's 0.015 and R0's 0. On the 3 quiet picks: 0.474, against R3's 0.644 and R0's 0.623.
+
+**Bucket copies** (about 09:50 UTC, `ek_up.sh`). Each was put with if-none-match, read back and compared by SHA-256,
+and all were equal.
+- **The private tar:** 1,255 files, 131.7 MB, SHA-256 `a78ef681b1d23e57…`. It holds the 248 member labels, the 31
+  keys, the 31 key rows, label A's 31 rows set aside, the hidden checks and the logs. It has no seed file and no
+  secret.
+- **The result tar:** 62 entries, SHA-256 `a60e5c613a438c4c…`.
+- `selection_v2.json` sits beside the first selection. The eval-key seed file's bucket copy equals the box's, and the
+  laptop's copy was deleted.
+
+**Time and money.** fg1 stopped at 09:53 UTC; its instance type is left at m7a.16xlarge. The eval checks spent
+$33.46 of the $45:
+- $17.06 by 04:56;
+- the r7a.8xlarge from 05:23 to 05:53, $1.21;
+- the m7a.16xlarge from 05:54 to 09:53, $14.79;
+- the disk, $0.40.
+
+These are on-demand prices in us-west-2. The bucket's requests and storage come to cents.
+
 ### A baseline that knows the arrival times (decided 2027-01-02)
 
 The simple-policy scores on the final set (pscore-2, label A) showed one policy without judgement above 0.15: level

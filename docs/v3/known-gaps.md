@@ -185,6 +185,14 @@ here. Every check that failed stays on this list, with what was changed after it
     average by band), and the largest difference in a policy's score was 0.12.
   - The training tasks, and the held-out tasks outside the eval set, carry one label each. The eval set's 31
     simulated tasks carry the mean of 8 labels, each made with its own seed and its own top-up draws.
+  - On those 31 tasks two means of 4 labels agreed closely. Policy scores were within 0.06, each mean's Bayes action
+    scored at least 0.93 under the other, and R_idle was within 10 %.
+  - On the same tasks a single label is noisier than the mean of 8. Its R_idle is off by a median of 8 % where R_idle
+    is 3 to 5, and 1.5 to 3 % above, at most 19 %. Its Bayes action scores at least 0.96 under the mean, and policy
+    scores differ by up to 0.08. This is the noise left in a training task's label. These tasks add 14 between R_idle
+    3 and 20 to the evidence.
+  - Under the mean of 8, two eval tasks have an R_idle just under 3 (2.87 and 2.94). They stay in the eval set,
+    because the main set is chosen on the single label.
 
 ### Checks that failed
 
