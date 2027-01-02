@@ -1009,6 +1009,27 @@ not staged.
 **Known gaps to state afterwards.** The label noise left in each R_idle band, how thin the evidence is, and that the
 training tasks carry single labels.
 
+### A baseline that knows the arrival times (decided 2027-01-02)
+
+The simple-policy scores on the final set (pscore-2, label A) showed one policy without judgement above 0.15: level
+3 in the near zones only. It scores 0.196 on `m3pc2`'s main set (0.140 before the cut) and 0.154 over the held-out
+main set. The coordinator ruled on 2027-01-02 that it changes neither the selection nor the score, and that it is
+published beside R0–R3.
+
+- **The policy (`near3-1`).** Level 3 from R1's first counted minute (the session's first page plus one minute,
+  minute 4 with the seismic desk), never cancelled, in every zone whose true first arrival comes within 3 h of the
+  origin; level 0 elsewhere. "Near" is R2's, but from the truth instead of the tool's ETA, so an agent that had to
+  estimate the arrivals would do a little worse.
+- **Where it is computed.** `scripts/v3_near_baseline.py`, under each task's published label (the eval key where
+  there is one), scored like every reference (`regret.task_score` over the scored minutes). It also reports R0–R3
+  from the play rows on the same tasks. The self-check: the same levels in every zone must give R1's play-row
+  score, within 1e-9, wherever the row was played on the label used
+  (`tests/test_v2_score_logs.py::test_the_near_zone_baseline_is_r1_in_the_near_zones_and_scores_like_a_reference`).
+- **Where it is shown.** The README's results tables (`SCORE_TRAIN_N3`, `SCORE_HELDOUT_N3`, `SCORE_MODELSET_N3`)
+  and the per-zone table in `known-gaps.md`. Model results on simulated tasks are shown next to it, on the same
+  tasks, so that a score near 0.15 to 0.2 in Peru–Chile is not read as skill.
+- The dataset's leaderboard and the Space do not compute it. Their reference rows stay R0–R3 and the Bayes action.
+
 ## Scored minutes
 
 A V3 label with the seismic desk starts at minute 2 after the origin (`integrated.SEIS_T_START_S`), a minute before the
@@ -1088,6 +1109,16 @@ levels (`grading.main_score`; `docs/agentenv.md`, "The grade and the reward").
    season short of dropped tasks gives what it has, and `shortfall` says how many are missing. The file
    (`v3-tasksel-1`) holds the rule, the seed, the counts per season and every task's R_idle and set. It is hidden:
    keep it out of the season root and the bundle.
+   Then the cut at R_idle 3 (`v3-tasksel-2`, decided 2027-01-02; "The cut at R_idle 3" above), on that frozen file:
+
+   ```bash
+   .venv/bin/python -I scripts/v3_select_tasks.py --cut <hidden>/selection.json \
+       --out <hidden>/selection_v2.json --tasks-out <hidden>/tasks_v2
+   ```
+
+   A main task stays only if the first file's R_idle is at least 3; quiet tasks stay as drawn. The first file is
+   kept; the new one names it by version and SHA-256. It refuses an existing output. The steps below take
+   `selection_v2.json` and `tasks_v2`.
 5. The task bundles from `<hidden>/tasks/<season>.txt` (main and quiet ids together, in index order, no flag):
    `scripts/desk_tasks.py --data-root <season>/root --events $(cat <hidden>/tasks/<season>.txt) --out <bundle>`.
 6. `score-logs ... --selection <hidden>/selection.json` and `report --season S --selection ...`: the headline

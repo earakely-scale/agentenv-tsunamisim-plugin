@@ -71,12 +71,19 @@ private draws (seeds, the true row, the station and event errors) are never publ
 - **The headline** is the mean score over the main set, every task weighing the same. It is the reward of an
   AgentEnv task on a simulated season. R, ρ, the realised cost C and the score before the clip stay beside it.
   The real-event track is scored as before.
-- **The main set** holds the tasks where doing nothing would score at most 0.3, that is R_idle ≥ 0.7. **Quiet
-  tasks**, 5 % of the final count (main and quiet together), are drawn at random from the other tasks with a fixed,
-  recorded seed, separately per season in proportion to its main count. A season with too few gives what it has,
-  and the shortfall is reported. Quiet tasks are in the training mix and are scored in their own row, never in the
-  headline. Only the hidden files and the scoring files say which tasks are quiet. Nothing the agent sees carries
-  the flag or says that tasks were selected.
+- **The main set** holds the tasks where doing nothing loses at least 3 de, that is R_idle ≥ 3 (selection
+  `v3-tasksel-2`). Tasks with R_idle from 0.7 to 3 are in neither set: there, a second label of the same task can
+  move a score by about 0.1.
+- **Quiet tasks** are drawn at random from the tasks with R_idle < 0.7, where doing nothing scores more than 0.3,
+  with a fixed, recorded seed. Each season gives one for every 19 of its tasks with R_idle ≥ 0.7. A season with too
+  few gives what it has, and the shortfall is reported. On the release seasons that is 189 quiet tasks, 6.8 % of the
+  final 2,766. Quiet tasks are in the training mix and are scored in their own row, never in the headline. Only the
+  hidden files and the scoring files say which tasks are quiet. Nothing the agent sees carries the flag or says that
+  tasks were selected.
+- **How it came about.** The first selection (`v3-tasksel-1`, kept unchanged) put every task with R_idle ≥ 0.7 in
+  the main set and drew the quiet tasks as 5 % of its count. The cutoff at 3 was added on 2027-01-02, after the
+  labels' noise was measured and before any model played a task; the quiet tasks were left as drawn
+  ([`v3/model-runs.md`](v3/model-runs.md)).
 - **What the selection reads:** each task's R_idle from the final joined labels, and nothing else (no model result,
   no outcome). The calibration checks of section 3 run before the selection, on the episodes they name,
   whatever their idle regret.

@@ -717,3 +717,41 @@ def test_the_selection_script_on_a_season_selects_on_its_labels_r_idle_only(seas
     (sd / "manifest.json").write_text(json.dumps(man))
     with pytest.raises(SystemExit, match="not a final joined label"):
         run()
+
+
+def test_the_near_zone_baseline_is_r1_in_the_near_zones_and_scores_like_a_reference(season_v3, rep, tmp_path):
+    """scripts/v3_near_baseline.py: level 3 from R1's first counted minute in the zones whose true first arrival is
+    within 3 h, 0 elsewhere. Its levels on every zone are R1's: their score equals R1's play row (the self-check). The
+    summary carries counts and statistics, no episode id."""
+    NB = T.load_script("v3_near_baseline")
+    sd = tmp_path / "season"
+    shutil.copytree(season_v3["dir"], sd)
+    settings = {"forecast_module": STUB_FORECAST}
+    mrows = rep.load_manifest(sd)["episodes"]
+    for m in mrows:                                           # R1's row beside the others, as the release's play has
+        row = json.loads((sd / "rows" / f"{m['episode_id']}.json").read_text())
+        row["policies"]["R1"] = rep.play_episode(sd, m, ("R1",), settings)["policies"]["R1"]
+        (sd / "rows" / f"{m['episode_id']}.json").write_text(json.dumps(row))
+    m = mrows[0]
+    res = O.read_result(rep.oracle_path(sd, m))
+    k = rep.session_cut(sd / "root", m["episode_id"], res, settings)
+    truth = D.load_truth(sd / "root", m["episode_id"])
+    lv, n_near = NB.near_levels(res, res.zone_ids, truth, k)
+    tz = np.asarray(scoring.truth_arrays(res.zone_ids, truth, res.horizon)["tz"])
+    near = np.isfinite(tz) & (tz - res.origin < NB.NEAR_S)
+    assert n_near == int(near.sum()) and (lv[near, k + 1:] == 3).all() and not lv[:, :k + 1].any()
+    assert not lv[~near].any() and 0 < n_near < len(res.zone_ids), n_near     # some zones near, some not
+    one = NB.score_task(sd, m)
+    assert one["self_R1"] <= 1e-9 and 0.0 <= one["score"] <= 1.0
+    tasks = tmp_path / "tasks.json"
+    tasks.write_text(json.dumps([[sd.name, x["episode_id"], "main"] for x in mrows]))
+    out = tmp_path / "near.json"
+    assert NB.main(["--seasons", str(sd), "--tasks", str(tasks), "--out", str(out)]) == 0
+    summ = json.loads(out.read_text())
+    assert summ["version"] == "near3-1" and summ["n_tasks"] == len(mrows) and summ["self_check"]["ok"]
+    main = summ["seasons"][sd.name]["main"]
+    assert main["N3"]["n"] == len(mrows) and summ["seasons"][sd.name]["quiet"]["N3"] == {"n": 0}
+    assert main["R1"]["n"] == len(mrows) and main["R2"] == {"n": 0}                  # the toy rows have no R2
+    rows = [json.loads((sd / "rows" / f"{x['episode_id']}.json").read_text()) for x in mrows]
+    assert main["R3"]["mean"] == pytest.approx(np.mean([r["policies"]["R3"]["score"] for r in rows]))
+    assert not any(x["episode_id"] in out.read_text() for x in mrows)

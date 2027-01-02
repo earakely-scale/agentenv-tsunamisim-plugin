@@ -60,14 +60,15 @@ R is the player's regret on the task and R_idle the regret of doing nothing, bot
   files show the same value before the floor at 0, 1 − R / max(R_idle, 1), and how many tasks fall below 0; that
   value and the regret show by how much.
 
-The headline is the mean score over the **main set**: the tasks where doing nothing would score at most 0.3, that
-is R_idle ≥ 0.7. **The tasks were selected.** Tasks outside the main set are left out of the headline. **Quiet
-tasks**, 5 % of the final count, are drawn at random from them, separately per season in proportion to its main
-set, so that calm days stay in the mix. They are scored in their own table, never in the headline. The selection
-read each task's idle regret from the oracle's final tables and nothing else: no model result and no outcome. The
-oracle's calibration checks ran before the selection, on the episodes they name, whatever their idle regret.
-Nothing the agent sees says that tasks were selected or which are quiet. Each task's set is in
-`seasons/<season>/rows.jsonl`.
+The headline is the mean score over the **main set**: the tasks where doing nothing loses at least 3 de, that is
+R_idle ≥ 3. **The tasks were selected.** Tasks outside the main set are left out of the headline. Below an R_idle of
+3, a second oracle label of the same task can move a score by about 0.1, so the tasks from 0.7 to 3 are in neither
+set. **Quiet tasks**, where doing nothing would score more than 0.3 (R_idle < 0.7), are drawn at random so that calm
+days stay in the mix: in each season, one for every 19 of its tasks with R_idle ≥ 0.7. They are scored in their own
+table, never in the headline. The selection read each task's idle regret from the oracle's final tables and nothing
+else: no model result and no outcome. The oracle's calibration checks ran before the selection, on the episodes they
+name, whatever their idle regret. Nothing the agent sees says that tasks were selected or which are quiet. Each
+task's set is in `seasons/<season>/rows.jsonl`.
 
 "Do nothing", "Always max" and "R3" are those references' scores on the same tasks as the player. The SE is the
 standard error of the mean over tasks. rho, S and C follow, on the same tasks ([Scoring](#scoring)). "pooled train"

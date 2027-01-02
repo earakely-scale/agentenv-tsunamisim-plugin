@@ -135,8 +135,9 @@ estimates against time, what the agent saw and the oracle's posterior.
 ### Simulated seasons
 
 Each task (one episode) scores from 0 to 1: 1 is the oracle's play, 0 is doing nothing or worse
-([Scoring](#scoring)). The headline is the mean over the main set: the tasks where doing nothing would score at most
-0.3. The tasks were selected for it, and a small share of quiet tasks is scored apart. {{TASK_SELECTION_SENTENCE}}
+([Scoring](#scoring)). The headline is the mean over the main set: the tasks where doing nothing loses at least 3
+deaths-equivalent. The tasks were selected for it, and a small share of quiet tasks is scored apart.
+{{TASK_SELECTION_SENTENCE}}
 The references played every task of the release seasons. The dataset's leaderboard has the per-season tables, with
 standard errors, and regret, ρ and cost beside the score. Scores on these seasons are not comparable with scores on
 any other simulated seasons.
@@ -147,7 +148,14 @@ any other simulated seasons.
 | R2: magnitude rule | {{SCORE_TRAIN_R2}} | {{SCORE_HELDOUT_R2}} |
 | R1: always max | {{SCORE_TRAIN_R1}} | {{SCORE_HELDOUT_R1}} |
 | R0: do nothing | {{SCORE_TRAIN_R0}} | {{SCORE_HELDOUT_R0}} |
+| Near zones, level 3 (knows the arrival times)¹ | {{SCORE_TRAIN_N3}} | {{SCORE_HELDOUT_N3}} |
 | Bayes action (the oracle) | 1 | 1 |
+
+¹ A baseline without judgement: a warning (level 3), from minute 4 and never cancelled, in every zone the tsunami
+reaches within 3 hours, with the arrival times taken from the truth, and nothing elsewhere. An agent would have to
+estimate those times, so it would do a little worse this way. It is the strongest of the simple policies on the
+main set, at 0.20 in Peru–Chile. A model's score should be read against it on the same tasks: near it is not skill.
+Per zone, and on the quiet tasks, see [Known gaps](#known-gaps).
 
 On the quiet tasks, which are not in the headline: {{QUIET_SCORES}}
 
@@ -162,6 +170,7 @@ presentation `{{PRESENT_VERSION}}` and no internet, {{N_MODEL_EPISODES}} episode
 | R3: forecast rule (SIFT-lite) | {{SCORE_MODELSET_R3}} |
 | R1: always max | {{SCORE_MODELSET_R1}} |
 | R0: do nothing | {{SCORE_MODELSET_R0}} |
+| Near zones, level 3 (knows the arrival times)¹ | {{SCORE_MODELSET_N3}} |
 | Bayes action (the oracle) | 1 |
 
 How to read this: {{RESULTS_READING}}
@@ -348,12 +357,14 @@ $$\text{score} = \operatorname{clip}\Big(1 - \frac{R}{\max(R_{\text{idle}},\ 1\ 
 - With the seismic desk the oracle's tables start at minute 2 and a session at minute 3, so minute 2 is left out of
   both regrets.
 
-The headline is the mean score over the **main set**, the tasks where doing nothing would score at most 0.3
-(R_idle ≥ 0.7); every task in it weighs the same. **The tasks were selected:** the others are left out of the
-headline, and **quiet tasks**, 5 % of the final count, are drawn at random from them, per season in proportion to its
-main set, so that calm days stay in the training mix. Quiet tasks are scored apart, never in the headline. The
-selection read each task's idle regret from the oracle's final tables and nothing else (no model result, no outcome),
-after the oracle's calibration checks had run. The agent is never told: nothing it sees says that tasks were selected
+The headline is the mean score over the **main set**, the tasks where doing nothing loses at least 3 de
+(R_idle ≥ 3); every task in it weighs the same. **The tasks were selected:** the others are left out of the
+headline. Below an R_idle of 3, a second oracle label of the same task can move a score by about 0.1, so the tasks
+from 0.7 to 3 are in neither set. **Quiet tasks**, where doing nothing would score more than 0.3 (R_idle < 0.7), are
+drawn at random so that calm days stay in the training mix: in each season, one for every 19 of its tasks with
+R_idle ≥ 0.7. Quiet tasks are scored apart, never in the headline. The selection read each task's idle regret from
+the oracle's final tables and nothing else (no model result, no outcome), after the oracle's calibration checks had
+run. The agent is never told: nothing it sees says that tasks were selected
 or which are quiet. Because the selection used the whole day's tables, on average the tasks kept turned out more
 dangerous than the oracle expected in the first minutes ([Known gaps](#known-gaps)). As secondary measures, a set of
 tasks pools regret as ρ = ΣR(player) / ΣR(R0 idle) (0 is the oracle, 1 is doing nothing), and the realised cost gives

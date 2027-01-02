@@ -55,12 +55,12 @@ here. Every check that failed stays on this list, with what was changed after it
 
     | Zone | Episodes with an early trigger (of 2,000) | Kept tasks affected |
     |---|---|---|
-    | Kuril–Kamchatka | 119 (6.0 %) | 79 of 833 |
-    | Japan Trench | 110 (5.5 %) | 74 of 1,119 |
-    | Cascadia | 110 (5.5 %) | 27 of 321 |
-    | Aleutians | 147 (7.4 %) | 52 of 361 |
-    | Peru–Chile | 42 (2.1 %) | 27 of 1,146 |
-    | All | | 259 of 3,780 |
+    | Kuril–Kamchatka | 119 (6.0 %) | 59 of 587 |
+    | Japan Trench | 110 (5.5 %) | 64 of 856 |
+    | Cascadia | 110 (5.5 %) | 20 of 227 |
+    | Aleutians | 147 (7.4 %) | 43 of 259 |
+    | Peru–Chile | 42 (2.1 %) | 18 of 837 |
+    | All | | 204 of 2,766 |
   - **Effect.** The reference uses the same timing density, so the labels stay exact and the main set does not change.
     The held-out eval set leaves these tasks out.
 
@@ -124,26 +124,67 @@ here. Every check that failed stays on this list, with what was changed after it
 
 ### The main score
 
-- **The tasks were chosen with hindsight.** A task is in the main set when doing nothing would score at most 0.3 on
+- **The tasks were chosen with hindsight.** A task is in the main set when doing nothing would lose at least 3 de on
   it, judged by its final label. The label uses, at each minute, only what was released by then, but the choice looks
   at the whole day. So on average the tasks kept turned out more dangerous than the reference expected in the first
   minutes, and the tasks left out turned out quieter. Every task's score is still highest for the reference's own
   action, whichever tasks are kept, so no policy can beat it. What leans is anything measured on the main set alone:
-  the reference's calibration there, and the realised costs. The calibration checks were run before the choice.
+  the reference's calibration there, and the realised costs. The calibration checks ran before the choice, on the
+  episodes they name, whatever their idle regret; those are the checks that count.
+  - On the main set alone, what happened runs above the reference's probabilities, as choosing on the outcome makes
+    it: idle regret is high where the tsunami turned out large.
+  - In minutes 2 and 3 a decile's observed frequency is up to 0.23 above its mean probability. From minute 4 on, no
+    decile is off by more than 0.017 over all zones, but in Peru–Chile one decile is off by 0.032 (standard error
+    0.007), more than the check would allow one zone. The main set's calibration does not pass that check.
 - **The score stops at 0.** A policy worse than doing nothing scores 0, however much worse. The files keep its regret
   and its score before the cut.
-- **Uneven counts by zone.** Of 2,000 labelled tasks per zone, the main set keeps 791 in Kuril–Kamchatka, 1,063 in
-  the Japan Trench, 305 in Cascadia, 343 in the Aleutians and 1,089 in Peru–Chile: 3,591 in all. The Aleutians and
+- **Uneven counts by zone.** Of 2,000 labelled tasks per zone, the main set keeps 545 in Kuril–Kamchatka, 800 in the
+  Japan Trench, 211 in Cascadia, 241 in the Aleutians and 780 in Peru–Chile: 2,577 in all. The Aleutians and
   Peru–Chile are the held-out zones. The quiet tasks number 42, 56, 16, 18 and 57 (189 in all), and no zone is short
-  of its quota. Cascadia is the thinnest training zone, with 305 main tasks (14 % of the training set's 2,159) and
+  of its quota. Cascadia is the thinnest training zone, with 211 main tasks (14 % of the training set's 1,556) and
   16 quiet ones.
-- **Few advisory-level tasks in the Aleutians.** Of the 343 Aleutian main tasks, 331 reach 1 m at some observed zone
-  and only 12 peak between 0.3 and 1 m. So the held-out Aleutian tasks barely test judgement on advisory-level
-  waves.
-- **Almost no main tasks with small waves.** In 22 of the 3,591 main tasks, every observed zone stays under 0.3 m
-  although the idle cost is large: 11 in the Japan Trench, 10 in Peru–Chile and 1 in Cascadia. So the main set
-  hardly tests a warning that turns out needless. In all, 3,114 main tasks (87 %) reach 1 m somewhere.
-- **Quiet days are few.** The quiet tasks are 5 % of the tasks and are scored on their own, never in the headline.
+- **The main set is almost all large tsunamis.** Of the 2,577 main tasks, 2,463 (96 %) reach 1 m at some observed
+  zone. 114 peak between 0.3 and 1 m: 72 in the Japan Trench, 24 in Peru–Chile, 16 in Cascadia, and 1 each in
+  Kuril–Kamchatka and the Aleutians. None stays under 0.3 m everywhere.
+  - So the headline barely tests judgement on advisory-level waves (in the held-out Aleutian tasks, not at all), and
+    it never tests a warning that turns out needless.
+  - An agent trained on main tasks alone could learn that a threat is nearly certain. False alarms have to be
+    judged on the quiet tasks, and training should mix them in. Of the 189 quiet tasks, 100 peak between 0.3 and
+    1 m and 74 stay under 0.3 m everywhere.
+  - 204 of the 2,766 tasks (main and quiet) have a DART buoy that enters event mode before any wave could reach it
+    (the simulated world, above).
+- **A baseline without judgement scores up to 0.20.** It warns (level 3) from minute 4 in every zone the tsunami
+  reaches within 3 hours and nowhere else, never cancelling, with the arrival times taken from the truth. An agent
+  would have to estimate those times, so it would do a little worse this way. Mean scores on the main set:
+
+  | Zone | Main tasks | R0 | R1 | R2 | R3 | Near zones, level 3 |
+  |---|---:|---:|---:|---:|---:|---:|
+  | Kuril–Kamchatka | 545 | 0 | 0.048 | 0.019 | 0.033 | 0.091 |
+  | Japan Trench | 800 | 0 | 0.063 | 0.029 | 0.051 | 0.041 |
+  | Cascadia | 211 | 0 | 0.066 | 0.002 | 0.096 | 0 |
+  | Aleutians | 241 | 0 | 0.068 | 0.008 | 0.060 | 0.021 |
+  | Peru–Chile | 780 | 0 | 0.031 | 0.022 | 0.140 | 0.196 |
+  | All | 2,577 | 0 | 0.051 | 0.021 | 0.079 | 0.093 |
+
+  - In Cascadia no forecast zone is reached within 3 hours, so it warns nowhere and scores as doing nothing.
+  - Few of its scores are high: 1 % of Peru–Chile's main tasks score above 0.8. Its mean comes from many partial
+    scores.
+  - On the quiet tasks it scores 0 in Kuril–Kamchatka, the Japan Trench and Peru–Chile, the zones where it warns:
+    there a warning costs more than doing nothing. In Cascadia and the Aleutians, where it warns in few zones or
+    none, it scores 0.93 and 0.80, close to doing nothing.
+  - So a model's score on simulated tasks is shown next to it on the same tasks (the results table). A score near
+    it, about 0.15 to 0.2 in Peru–Chile, is not skill.
+- **Quiet days are few.** The quiet tasks are 6.8 % of the tasks (189 of 2,766) and are scored on their own, never
+  in the headline.
+- **Label noise.** Each task's label comes from the reference's sampling, and a label made with a new seed gives
+  slightly different tables. On 28 held-out main tasks with a second label (a new seed and 4 times the draws), one
+  label's score had a standard deviation of 0.11 to 0.14 where R_idle is 0.7 to 2, and 0.013 to 0.024 from 3 up.
+  That is why the main set starts at 3.
+  - The evidence between 2 and 10 is thin: 6 tasks.
+  - Above 3 some noise is left. One label's Bayes action scored 0.94 to 1.00 under the other label (0.96 to 0.99 on
+    average by band), and the largest difference in a policy's score was 0.12.
+  - The training tasks, and the held-out tasks outside the eval set, carry one label each. The eval set's 31
+    simulated tasks carry the mean of 8 labels, each made with its own seed and its own top-up draws.
 
 ### Checks that failed
 
