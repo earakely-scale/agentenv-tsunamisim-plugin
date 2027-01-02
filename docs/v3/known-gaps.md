@@ -8,12 +8,19 @@ here. Every check that failed stays on this list, with what was changed after it
 - **No dispersion, and linear waves for scoring.** The scored waves are linear long-wave physics with a site term at
   each gauge. Dispersion is left out at every tier; in the one partial run measured with a dispersive solver it lowered
   the peaks to 0.91 of ours at DARTs and 0.975 at tide gauges. There is no inundation and no flow depth on land.
-- **The nonlinear check is small.** {{TIER2_N}} episodes per zone were run again with a nonlinear solver (GeoClaw,
-  shallow-water equations) to see whether players rank the same way and the oracle stays calibrated: {{TIER2_RESULT}}
-  At 55 episodes a zone, that check notices a calibration miss of 0.05 shared by every zone about four times in five,
-  and one of 0.03 about three times in ten. A miss of 0.05 in a single zone it notices about one time in twenty, and
-  one of 0.10 about three times in ten, so a pass says little about any single zone. Smaller problems may exist and
-  would not have been seen.
+- **Nonlinear waves are not part of this release.** Every episode, reference label and score uses the linear wave
+  model. We tested whether the reference forecaster still works when the waves come from a nonlinear model (GeoClaw),
+  on 275 earthquakes, 55 in each of the five zones. It did not pass.
+  - Nine policies ranked much the same with both wave models (Kendall tau-b 0.889; the bar was 0.7).
+  - The forecaster's probabilities were too high with nonlinear waves. When it gave 30 to 90 %, the event happened
+    about 25 points less often (pooled gap −0.25, se 0.02). It failed the calibration check pooled and in every zone.
+  - Its late forecasts at 0.3 m were too high: +0.36 (se 0.06) pooled, and above the limit of +0.25 in three of five
+    zones.
+  - On the same earthquakes with linear waves it was close to calibrated, missing one of ten pooled deciles narrowly.
+
+  The scores hold only within the linear wave model. They don't tell you how a policy would score if coastal waves
+  behaved nonlinearly. The miss appears once wave data arrive: the forecaster then settles too confidently on an
+  earthquake that is often too large. The exact cause is not yet known.
 - **Gauge noise after the earthquake is smooth.** Before the origin a gauge record is a real day's record. After it,
   the noise is drawn from the oracle's own Gaussian model, 1.0 to 1.35 times as strong as real noise in the tsunami
   band, and it has none of the spikes, jumps and drifts of real gauges. This is what makes the reference exact: when

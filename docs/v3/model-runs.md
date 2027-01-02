@@ -730,6 +730,67 @@ therefore reported as "can't tell", not as a fault.
 
 **What this cannot see.** No relabel measures the noise of the packed draws, because every label shares them.
 
+### Phase 1's result (2027-01-02)
+
+- **The runs.** All 39 relabels ran from 23:18 to 00:27 UTC with no error, each with a new seed, each with one
+  topped-up row, as A and B have.
+  - Each took 3,000 to 3,060 s on `m3pc2` at A's budgets. On `m3al2` they took 1,860 to 2,160 s at A's budgets and
+    4,030 to 4,070 s at B's.
+  - The largest process used 5.6 GiB, and the box kept at least 184 GiB free.
+  - A's and B's values, recomputed by the reader, equal checks 2 and 3's exactly.
+- **Verdict as fixed: sampling noise.** All 27 readings pass. A and B are ordinary draws of their labels: their
+  differences are the size of the labels' own noise.
+
+  | Pick, quantity | A | B | V at A's | F at A's | V at B's | F at B's |
+  |---|---|---|---|---|---|---|
+  | `m3pc2` R_idle | 33.54 | 39.78 | 37.56 ± 3.90 | 39.40 ± 3.11 | | |
+  | `m3pc2` idle expected cost | 40.93 | 47.57 | 45.18 ± 3.92 | 46.95 ± 3.22 | | |
+  | `m3pc2` expected cost of A's Bayes levels | 7.39 | 8.71 | 8.29 ± 0.64 | 8.13 ± 0.55 | | |
+  | `m3al2` R_idle | 0.971 | 0.494 | 0.619 ± 0.169 | 0.653 ± 0.256 | 0.544 ± 0.085 | 0.707 ± 0.280 |
+  | `m3al2` idle expected cost | 6.88 | 5.77 | 6.06 ± 0.59 | 6.11 ± 0.69 | 5.95 ± 0.54 | 6.33 ± 0.86 |
+  | `m3al2` expected cost of A's Bayes levels | 5.91 | 5.74 | 5.86 ± 0.28 | 5.78 ± 0.27 | 5.77 ± 0.28 | 5.86 ± 0.35 |
+
+  Mean ± sd over the runs: `m3pc2` V 9 and F 7 at A's budgets; `m3al2` V 8, F 6, V 5 and F 4.
+  - **Reading 1:** the largest distance is A's R_idle on `m3al2`, 2.09 sd above the V runs at A's budgets, inside
+    its interval. On `m3pc2`, A is 1.0 to 1.9 sd below the runs, and B 0.6 to 0.7 sd above.
+  - **Reading 2** (`m3al2`): s(V at A's) / s(V at B's) is 1.98 for R_idle, 1.09 for the idle expected cost and 1.01
+    for the expected cost of A's Bayes levels. All three 99 % intervals contain both 1 and 2, so the test cannot tell
+    them apart.
+  - **Reading 3** (`m3al2`): the mean at A's budgets minus the mean at B's is +0.076 for R_idle, +0.10 for the idle
+    expected cost and +0.09 for the expected cost of A's Bayes levels, all inside their 99 % intervals.
+- **What the verdict does not settle.** These points are reported, not judged, and the runs are few.
+  - **The labels are noisy at A's budgets, not only at low R_idle.** R_idle's sd from seed to seed is 10 % of its
+    value on the `m3pc2` pick (R_idle near 38) and 27 % on the `m3al2` pick (near 0.6).
+  - **4x the draws did not shrink every spread.** On `m3al2` it halved R_idle's spread but left the two expected
+    costs' spreads about the same. One code feature could keep part of the noise from shrinking: a conditional set
+    has at most 8 strata of the site factor, whatever its draw count (`K_st = min(8, M // 8)`). This is not tested.
+  - **Fixing the top-up draws made `m3al2` noisier.** On the `m3al2` pick, the runs on the catalogue's top-up
+    streams (as A and B) spread more than the runs with their own top-up draws: 1.5 times as much for R_idle at A's
+    budgets, and 3.3 times at B's. At B's budgets their spread was no smaller than at A's. On `m3pc2` they spread a
+    little less (0.8 times). A particular set of top-up draws can leave a label noisier than average. With 4 to 6
+    runs an arm, this cannot be told from chance.
+  - **Check 3's scores vary** from seed to seed (the V runs), with sd:
+
+    | Policy | `m3pc2`, A's budgets | `m3al2`, A's budgets | `m3al2`, B's budgets |
+    |---|---|---|---|
+    | R3 | 0.009 | 0.17 | 0.09 |
+    | The Bayes action 10 minutes late | 0.017 | 0.14 | 0.21 |
+    | One level lower | 0.018 | 0.17 | 0.09 |
+    | One level higher | 0.067 | 0 | 0 |
+
+- **For phase 2's planning** (computed after the reading). Pairs of relabels in the same arm and budget were scored
+  on phase 2's parts:
+
+  | Pick and runs | Pairs | Each label's Bayes action ≥ 0.95 under the other | All five scores within 0.05 |
+  |---|---|---|---|
+  | `m3pc2`, V at A's budgets | 72 | 100 % | 36 % (one level higher differs by up to 0.19) |
+  | `m3al2`, V at A's budgets | 56 | 9 % | 5 % |
+  | `m3al2`, V at B's budgets | 20 | 20 % | 20 % |
+
+- **Cost:** the box ran on demand from 23:15 to 00:29 UTC ($3.02), and its disk is kept ($0.08 an hour). The eval
+  checks have used about $16.70 of $35 so far: step 4's $13.21, the disk's hours while stopped, and phase 1. The box
+  is stopped, and its timer stops it again 300 minutes after any start.
+
 ## Scored minutes
 
 A V3 label with the seismic desk starts at minute 2 after the origin (`integrated.SEIS_T_START_S`), a minute before the
