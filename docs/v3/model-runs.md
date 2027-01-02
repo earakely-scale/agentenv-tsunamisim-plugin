@@ -455,12 +455,14 @@ place of it.
 - **Label B's seed** was drawn at 13:30 UTC from the system's random source (160 bits), before the picks were made.
   The SHA-256 of its decimal string is `193c9704acd296b4f315f19e34c8939c2081a81c9047b9dd54d47d607e3a0323`. It is
   withheld like the other two and kept in the hidden files and the private bucket.
-- **The draws B shares with A.** B's new seed covers only the label's own draws, so its conditional draws and tail
-  draws are new. Two kinds of draw come from the catalogue's stream instead, which does not depend on the label's
-  seed, so they are the same in both labels:
-  - every row's packed prior draws;
+- **The draws B shares with A** (corrected on 2027-01-02; see "Phase 1" below). B's new seed covers only the
+  label's own draws, so its conditional draws and tail draws are new. Two kinds of draw come from the catalogue's
+  stream instead, which does not depend on the label's seed:
+  - every row's packed prior draws, which are the same in both labels;
   - the topped-up prior draws of a row that holds at least 1 % of the posterior (`W_HIGH`). B tops such a row up to
-    1,024 draws and A to 256, on the same stream, so B's first 256 minus the packed count are A's.
+    1,024 draws and A to 256, on the same stream. This first said that B's first 256 minus the packed count are A's.
+    They are not: the two labels' top-up draws share their site factors and the first value of each chain, but their
+    shifts and the rest of their chains differ, because the stream lays them out by the draw count.
 
   The result reports how many picks have topped-up rows in each label (the label's `topups` count).
 - **Memory first.** Before the full run, label B is made for the heaviest pick alone (the most label-A draws), to
@@ -790,6 +792,115 @@ therefore reported as "can't tell", not as a fault.
 - **Cost:** the box ran on demand from 23:15 to 00:29 UTC ($3.02), and its disk is kept ($0.08 an hour). The eval
   checks have used about $16.70 of $35 so far: step 4's $13.21, the disk's hours while stopped, and phase 1. The box
   is stopped, and its timer stops it again 300 minutes after any start.
+
+### Exploratory: averaging labels, and an R_idle cutoff (2027-01-02)
+
+Exploratory numbers for choosing the next plan. Nothing here is a rule or a check, and nothing was run on a box. They
+come from labels that already existed: phase 1's 39 relabels, A and B for the 31 picks, and the release selection's
+R_idle for every task. The values recomputed on a laptop equal the reader's and checks 2 and 3's exactly. R3 is left
+out of the averaging because its levels need the episode's data.
+
+- **How to average.** Take the mean of the labels' stored tables, then compute R_idle, the Bayes levels and the
+  scores from that mean.
+  - Each stored table is already normalised. Every label also has the same row posterior: it is deterministic, and
+    `ess` is identical in all 39 runs. The expected costs are linear in the tables, so the mean of the tables gives
+    the mean of the expected costs (checked to 2e-16).
+  - Averaging R_idle values, levels or scores instead is wrong: R_idle takes a minimum, so each label's R_idle is
+    biased up.
+  - Pooling the weighted sums inside conditional sets is not possible from the stored tables. It would only change
+    the self-normalisation bias (order 1/M, the same in every label) and the clipping to [0, 1]. Neither shrinks with
+    more labels.
+- **Averaging K labels with their own top-up draws (V).** sd_K is estimated as half the mean squared difference over
+  every pair of disjoint K-run groups. With K = 4 there are only two groups per split, so those sds are rough.
+
+  | sd, V at A's budgets | `m3pc2` K = 1 | K = 2 | K = 4 | `m3al2` K = 1 | K = 2 | K = 4 | `m3al2` V at B's, K = 1 |
+  |---|---|---|---|---|---|---|---|
+  | R_idle | 3.90 | 2.76 | 1.96 | 0.169 | 0.081 | 0.035 | 0.085 |
+  | The Bayes action 10 minutes late | 0.017 | 0.011 | 0.008 | 0.136 | 0.152 | 0.126 | 0.206 |
+  | One level lower | 0.018 | 0.012 | 0.009 | 0.171 | 0.080 | 0.031 | 0.088 |
+  | One level higher | 0.067 | 0.047 | 0.032 | 0 | 0 | 0 | 0 |
+  | A's Bayes levels | 0.013 | 0.009 | 0.006 | 0.227 | 0.237 | 0.193 | 0.333 |
+  | B's Bayes levels | 0.003 | 0.003 | 0.002 | 0.198 | 0.088 | 0.025 | 0.089 |
+
+  - **On `m3pc2` (R_idle near 37), every sd shrinks as 1/sqrt(K).** At K = 4 the ratios to K = 1 are 0.46 to 0.51,
+    with a jackknife se of 0.01 to 0.10.
+  - **On `m3al2` (R_idle near 0.5, so the score's denominator is 1), it depends on the quantity.** R_idle, one level
+    lower and B's levels shrink faster than 1/sqrt(K). The late policy and A's levels barely shrink: at K = 2 their
+    ratios are 1.12 ± 0.36 and 1.04 ± 0.13.
+    - Their regret sits in one zone. It is 0.06 de or less in some runs and 0.24 to 0.76 de in others, depending
+      on whether that run drew a rare costly outcome there.
+    - With four labels, the mean still sits near that zone's decision threshold.
+  - **Four labels at A's budgets beat one at B's on `m3al2`**, for the same number of draws. The 8-strata cap limits
+    a single 4x label but not an average.
+  - **Runs on the catalogue's top-up streams (F) shrink as well.** At K = 2, R_idle's ratio is 0.70 on `m3pc2` and
+    0.50 on `m3al2`. F has too few runs for K = 4.
+- **Bias against the grand mean** (every V run, those at B's budgets counted 4 times: 9 A-size labels for `m3pc2`, 28
+  for `m3al2`).
+  - R_idle's bias is +0.26, +0.14 and +0.05 on `m3pc2` at K = 1, 2 and 4. On `m3al2` it is +0.14, +0.03 and −0.01,
+    against a grand-mean R_idle of 0.48.
+  - On `m3al2`, scores from one label are about 0.14 too low, and from two labels 0.02 to 0.04 too low. On `m3pc2`
+    the bias is under 0.01.
+  - The `m3al2` pick's label A put it in the main set (R_idle 0.97). By the grand mean, its R_idle is 0.48, under
+    the 0.7 line.
+- **Score noise against R_idle** (the 28 main picks' A and B, four of check 3's policies; R2's largest difference is
+  0.013). The sd of one label is the RMS difference over sqrt(2), or over sqrt(1.25) if B's variance were a quarter
+  of A's. Cross is one label's Bayes action scored under the other.
+
+  | A's R_idle | Picks | sd of one label | 90th percentile of the difference | Largest difference | Cross, mean | Cross, lowest |
+  |---|---|---|---|---|---|---|
+  | 0.7 to 2 | 7 | 0.11 to 0.14 | 0.28 | 0.48 | 0.85 | 0.535 |
+  | 2 to 3 | 1 | 0.018 to 0.023 | 0.038 | 0.043 | 0.89 | 0.871 |
+  | 3 to 5 | 3 | 0.015 to 0.019 | 0.033 | 0.060 | 0.96 | 0.936 |
+  | 5 to 10 | 2 | 0.019 to 0.024 | 0.035 | 0.072 | 0.97 | 0.968 |
+  | 10 or more | 15 | 0.013 to 0.016 | 0.016 | 0.121 | 0.99 | 0.948 |
+
+  - **The evidence between 2 and 10 is thin: 6 picks.** Phase 1's two picks are among the 31, and they were the
+    ones whose checks failed worst.
+  - Measured in de, the noise is roughly flat from 0.7 to 10. The cross shortfall times R_idle has a median of
+    0.10 below 2 and 0.19 from 2 to 10, so the cross shortfall near R_idle x is about 0.19 / x.
+  - On that model, the share of kept main tasks whose cross shortfall is over 0.05 is 33 % with the current set,
+    15 % with a cutoff of 2, 6 % with 3 and 0 with 5. Above 10, the measured mean shortfall is 0.012.
+- **Quiet tasks** score on a denominator of 1, so their noise is in absolute score.
+  - 56 % of the 189 quiet tasks have R_idle below 0.05. The one such pick scored identically under A and B.
+  - The two picks with R_idle near 0.55 differed by up to 0.059 (one label's sd about 0.02). Their cross was 0.97
+    to 1.00.
+  - The `m3al2` pick is a main task by A, but its grand-mean R_idle is 0.48. On it, one label's sd was 0.14 to 0.23
+    for three of the policies.
+- **Tasks kept for each cutoff on main tasks' R_idle.** Each entry gives the main tasks, then the quiet tasks if the
+  5 % share is redrawn. Today's quiet counts are 42, 56, 16, 18 and 57 (189).
+
+  | Cutoff | `m2r3` | `m3jt2` | `m3ca2` | `m3al2` | `m3pc2` | Main | Quiet at 5 % |
+  |---|---|---|---|---|---|---|---|
+  | 0.7 (now) | 791 + 42 | 1,063 + 56 | 305 + 16 | 343 + 18 | 1,089 + 57 | 3,591 | 189 |
+  | 2 | 605 + 32 | 889 + 47 | 235 + 12 | 265 + 14 | 854 + 45 | 2,848 | 150 |
+  | 3 | 545 + 29 | 800 + 42 | 211 + 11 | 241 + 13 | 780 + 41 | 2,577 | 136 |
+  | 5 | 465 + 24 | 670 + 35 | 188 + 10 | 205 + 11 | 685 + 36 | 2,213 | 116 |
+
+- **The eval set.** Of the 31 picks, the main picks with A's R_idle under the cutoff would leave: 7 with a cutoff
+  of 2 (3 on `m3pc2`, 4 on `m3al2`), 8 with 3, and 11 with 5. The 3 quiet picks stay.
+  - **A key from two halves of four own-top-up labels.** On phase 1's runs, pairs of disjoint four-run means passed
+    these limits: each of check 3's Bayes-based scores within t, each half's Bayes action at least x under the
+    other.
+
+    | Pick (V at A's budgets, K = 4) | Pairs | t = 0.05, x = 0.95 | t = 0.08, x = 0.93 | t = 0.10, x = 0.90 |
+    |---|---|---|---|---|
+    | `m3pc2` | 315 | 72 % | 92 % | 97 % |
+    | `m3al2` | 35 | 14 % | 34 % | 51 % |
+
+    - On `m3pc2`, the failures are all one level higher. Without it, the 90th percentile of the largest difference
+      is 0.022.
+    - The `m3pc2` pick has the largest difference (0.12) of the 15 picks above 10.
+  - **Cost.** Eight new labels for each pick left is about 141, 136 or 121 CPU-hours with a cutoff of 2, 3 or 5.
+    On the stopped box, on demand with 31 workers, that is 5 to 6 hours and $12 to $14. Its disk and zone inputs
+    are ready for both seasons. The longest single label is 1.1 hours.
+- **Averaging four new labels over the 932 tasks below 2** (743 main, 189 quiet) instead of dropping them.
+  - **Compute.** 4 × 440 = 1,760 CPU-hours, about 57 box-hours at 31 workers. On spot, that is about $48 to $52 on
+    r7a.8xlarge or $38 to $44 on m7a.8xlarge; on demand it is about $139.
+  - **Setup.** Zone inputs for `m2r3`, `m3jt2` and `m3ca2`, not yet built on this code, and about 34 GB of season
+    data per box.
+  - **Other work.** A label option for own top-up draws, and a redone selection and keys for the tasks that move.
+  - **What it would not settle.** Many of those tasks would fall under 0.7 with the better key. On the one
+    low-R_idle pick measured, four labels did not steady every policy's score.
 
 ## Scored minutes
 

@@ -499,9 +499,8 @@ how to read a score:
 - **After the origin, gauge noise is smooth.** It is drawn from the oracle's model and has none of the spikes and
   jumps of real gauges, so being fooled by a bad gauge is not tested on simulated events.
 - **Seismic background noise covers 73 real days.**
-- **The scored waves are linear and have no dispersion**, and there is no inundation. A nonlinear check was run on
-  {{TIER2_N}} episodes per zone; it can miss a calibration error below about 0.05 shared by
-  every zone, and much larger errors in a single zone.
+- **The scored waves are linear and have no dispersion**, and there is no inundation. Nonlinear waves were tested on
+  275 earthquakes (55 per zone) and did not pass; see Known gaps.
 - **One calibration check failed its first rule** (0.0318 against 0.03). The rule was replaced before the final runs
   because a correct oracle would have failed it 78 % of the time. The failure stays on record; the re-run: {{G6_RERUN}}
 - **How people respond is not modelled.** Costs use fixed response curves.

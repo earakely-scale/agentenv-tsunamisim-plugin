@@ -3,7 +3,7 @@
  "release_version": "0.3.0",
  "note": "Every value not known yet in the 0.3.0 release files is a placeholder: two braces, NAME, two braces. This file lists each one once: what it is, how to get it and the files it is in. A release build (hub_dataset.py or hub_space.py without --allow-placeholders) stops while any is left in any of these files. Never type a number that was not computed from the files it describes (docs/v3/release-checklist.md).",
  "files": ["README.md", "docs/CONTRACT-v3.md", "docs/v3/known-gaps.md", "hub/v3/dataset/README.md", "hub/v3/release.json"],
- "needs_a_person": ["MODEL_RUN_DATES", "MODEL_COVERAGE", "HELDOUT_COVERAGE", "RESULTS_READING", "SEISMIC_TOOLS_TABLE", "SBC_STATUS", "LATE_PHIT_STATUS", "EC_HONESTY_STATUS", "G6_RERUN", "DECISIVE_OTHER_ZONES", "MAIN_SET_COUNTS", "MWP_CHECK", "TIER2_N", "SEISMOGRAMS_SENTENCE", "PROMPT_VERSION", "SEISMIC_VERSION", "RELEASE_DATE", "RELEASE_YEAR"],
+ "needs_a_person": ["MODEL_RUN_DATES", "MODEL_COVERAGE", "HELDOUT_COVERAGE", "RESULTS_READING", "SEISMIC_TOOLS_TABLE", "SBC_STATUS", "LATE_PHIT_STATUS", "EC_HONESTY_STATUS", "G6_RERUN", "DECISIVE_OTHER_ZONES", "MAIN_SET_COUNTS", "MWP_CHECK", "SEISMOGRAMS_SENTENCE", "PROMPT_VERSION", "SEISMIC_VERSION", "RELEASE_DATE", "RELEASE_YEAR"],
  "placeholders": {
   "RUN_MODEL_1": {"stage": "config", "what": "the first model's tag: its run folders are runs/<season>-<tag>", "how": "the model round's config, models[0].tag (hub/v3/model_rounds.json)", "files": ["hub/v3/release.json"]},
   "RUN_MODEL_2": {"stage": "config", "what": "the second model's tag", "how": "the model round's config, models[1].tag", "files": ["hub/v3/release.json"]},
@@ -45,7 +45,6 @@
   "DECISIVE_OTHER_ZONES": {"stage": "results", "what": "for the four zones other than Kuril-Kamchatka, the share of episodes with one row left at 2, 3 and 4 minutes; or that it was not measured", "how": "docs/v3/seismic_likelihood.md, or the integrated labels' effective number of rows by minute", "files": ["docs/v3/known-gaps.md"]},
   "MWP_CHECK": {"stage": "results", "what": "one sentence on the Mwp tool against extended sources: its median error, or that it was not measured", "how": "docs/v3/seismic_tools.md, decision T13", "files": ["docs/v3/known-gaps.md"]},
   "RUPTURE_DURATION_TAIL": {"stage": "results", "what": "one or two sentences on the final seasons' rupture durations against Ye et al. 2016's centroid-time scaling: the median ratio and the share of ruptures more than twice it (all, and at Mw 8.5 or more)", "how": "docs/v3/seismic_likelihood.md, World 7, the rupture-duration table on the world-7 timing files", "files": ["docs/v3/known-gaps.md"]},
-  "TIER2_N": {"stage": "results", "what": "episodes per zone finished in the nonlinear check (a range if they differ)", "how": "docs/v2/tier2.md, the final run", "files": ["README.md"]},
   "AWARENESS_RESULT": {"stage": "results", "what": "the awareness probe's tally over the release model runs", "how": "suggest", "files": ["docs/v3/known-gaps.md"]},
   "N_EPISODES_TOTAL": {"stage": "results", "what": "episodes in all the published seasons", "how": "suggest", "files": ["hub/v3/dataset/README.md"]},
   "DATASET_GB": {"stage": "results", "what": "the dataset's size in GB", "how": "suggest", "files": ["README.md", "hub/v3/dataset/README.md"]},
