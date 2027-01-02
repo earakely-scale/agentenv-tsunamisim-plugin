@@ -133,27 +133,47 @@ The order decides what is left when the money runs out. The config's order:
    takes it out (its cost stays spent).
 2. **The 19 eval real events**, in `data/v1/events.json` order. The maintainer reserved them for the comparison with
    PTWC's real warnings (2026-12-30, `docs/v3/PLAN.md`): no prompt or setting is chosen on them.
-3. **One main-set task per region**: `m3pc2`, `m3jt2`, `m3ca2`, `m3al2` (`m2r3`'s is the smoke's).
-4. **One quiet task** (`m2r3`): it fits at the V1-era costs, not at the plan's factors.
-5. **A second pass**, one main-set task per region, as the budget allows (`plan` expects none of it).
+3. **One main-set task per region**, in this order: `m3pc2`, `m3jt2`, `m3ca2`, `m3al2` (`m2r3`'s is the smoke's).
+4. **The quiet pair**: one quiet task (`m2r3`), played by both models. It fits at the V1-era costs, not at the plan's
+   factors.
+5. **A second pass**, one main-set task per region in the same order, as the budget allows (`plan` expects none of
+   it).
 
-A simulated pick takes the next main-set tasks of its season in the season's index order (the generator's, fixed
-before any label), with no stratum filter, so each region's tasks are drawn like a sample of its main set. The
-episodes are fixed by the selection and this order alone, before any model runs.
+So the real events come first after the smoke, then the simulated regions, then the quiet pair.
+
+**Which task a pick takes** (decided 2027-01-02, with the final selection):
+- **The held-out seasons** (`m3pc2`, `m3al2`). A pick takes the next tasks of the eval set, in the eval set's list
+  order. Those tasks are scored on their eval key (`evalkey-1`), the mean of 8 labels. `run --go` stops before an
+  eval-set task whose key is not in its season folder, so none is scored on label A by mistake.
+- **The training seasons** (`m2r3`, `m3jt2`, `m3ca2`). A pick takes the next tasks of the set in the season's index
+  order (the generator's, fixed before any label), with no stratum filter, so each region's tasks are drawn like a
+  sample of its main set. They are scored on label A.
+- The episodes are fixed by the selection, the eval set and this order alone, before any model runs.
 
 **The list is fixed before any play.** Once the selection is made, `plan --out <hidden>/round_tasks.json` writes the
-task list and prints its SHA-256 (`episodes_sha256`: track, season and episode in play order, never a task's set);
-that value goes into the config's `episodes_sha256` and is committed before the smoke. `run --go` refuses any other
+task list and prints its SHA-256 (`episodes_sha256`: track, season and episode in play order, never a task's set).
+That value goes into the config's `episodes_sha256` and is committed before the smoke. `run --go` refuses any other
 list. If money allows more pairs, they come from the same list in its order: nobody picks a task after seeing a
 result. The list itself is published with the results.
+- **Committed 2027-01-02, before the smoke pairs:**
+  `4007a45d4d8bd44036debfff7cc0b78e545148db52705cd33f5f04f898401503`.
+- The list has 31 episodes: the dev smoke event, 19 eval real events and 11 simulated tasks (10 main and 1 quiet).
+- `plan` on it: `missing: []`, real events fit, and about $251 of the $255 is expected, with 7 of the 11 simulated
+  pairs at the config's per-episode costs.
 
-**Only selected tasks.** The round plays tasks of the task selection (see "The main score" below) and never a dropped
-one. A pick takes main-set tasks unless it says `"set": "quiet"`; that task is scored in the quiet row only, never in
-the headline. `plan` and `run` take the selection with `--selection` and refuse a simulated pick without it or on a
-season it does not hold; `plan` prints how many tasks of each kind each model plays (`tasks_per_model`) and the
-expected cost (`expected`). The set never reaches the runner: the command passes none, so the prompt, the desk and the
-run's logs do not carry it. The ledger records the selection's SHA-256, and `run` refuses a ledger started with another
-selection.
+**Only selected tasks.** The round plays tasks of the final task selection (`v3-tasksel-2`, see "The main score"
+below) and never a dropped one.
+- A pick takes main-set tasks unless it says `"set": "quiet"`. That task is scored in the quiet row only, never in the
+  headline.
+- **Pinned files.** The config pins the selection's SHA-256 (`selection`) and the eval set's (`eval_set`). `plan` and
+  `run` take them with `--selection` and `--eval-set` and refuse other files. They also refuse a simulated pick
+  without a selection or on a season it does not hold, and a held-out pick without the eval set.
+- **Each task is checked.** Every task drawn must have its pick's set in the selection. An eval-set task listed as
+  dropped, or as the other set, stops `plan`, and so would any other task drawn against the rule.
+- `plan` prints how many tasks of each kind each model plays (`tasks_per_model`) and the expected cost (`expected`).
+  The order of a season comes from the selection's task indices, so `plan` needs no season folder.
+- The set never reaches the runner: the command passes none, so the prompt, the desk and the run's logs do not carry
+  it. The ledger records the selection's SHA-256, and `run` refuses a ledger started with another selection.
 
 ## Failures, fixed before the round
 
@@ -180,9 +200,9 @@ After `run --go --max-pairs 2`, before the rest:
 
 1. `status`: two complete pairs; the ledger's costs against the endpoint's own reported cost (`usage.cost_usd`),
    and the logs' cache reads and writes against `runner-4`'s prediction ("The context policy").
-2. `score-logs --season m2r3 --runs runs/m2r3-<tag> --tag <tag> --selection $SEL` for both tags: the logs are taken
-   (world v3s1, p7-v3s1, v3-present-3, v3-desk-6, `runner-4`, the side file) with no warning, and the task is in the
-   main row.
+2. `score-logs --season <seasons>/m2r3 --runs runs/m2r3-<tag> --tag <tag> --selection <hidden>/selection_v2.json` for
+   both tags: the logs are taken (world v3s1, p7-v3s1, v3-present-3, v3-desk-6, `runner-4`, the side file) with no
+   warning, and the task is in the main row.
 3. The real track: both runner rows of Haida Gwaii have C and S; `scripts/v3_ptwc_warnings.py --runs runs/refs-v1c
    runs/v3real-<tag> ... --split dev --markdown` gives its row.
 4. The dataset and the Space on a scratch copy of `hub/v3/release.json` whose `m2r3` model runs and real track include
@@ -200,18 +220,19 @@ is never on a box, in a log, in the ledger or in the repo; the round script only
 
 ```bash
 KEY=<key file outside the repo>
-SEL=<hidden>/selection.json
+SEL="--selection <hidden>/selection_v2.json --eval-set <hidden>/evalsel_r2.json --seasons <seasons>"
 DESK="--desk-secret-file <secret> --wphase-gf <prem_ocean_z.h5> --wphase-python <ga-wphase venv>/bin/python"
 URL=https://<endpoint>/v1
-.venv/bin/python scripts/v3_model_round.py plan --selection $SEL                         # episodes, costs, what is missing
-.venv/bin/python scripts/v3_model_round.py run --selection $SEL --base-url $URL $DESK     # prints the commands, no model
-TSUNAMI_API_KEY="$(cat $KEY)" .venv/bin/python scripts/v3_model_round.py run --selection $SEL --base-url $URL $DESK \
+.venv/bin/python scripts/v3_model_round.py plan $SEL                                     # episodes, costs, what is missing
+.venv/bin/python scripts/v3_model_round.py run $SEL --base-url $URL $DESK                 # prints the commands, no model
+TSUNAMI_API_KEY="$(cat $KEY)" .venv/bin/python scripts/v3_model_round.py run $SEL --base-url $URL $DESK \
     --go --max-pairs 2                                                                    # the smoke pairs, then check
-TSUNAMI_API_KEY="$(cat $KEY)" .venv/bin/python scripts/v3_model_round.py run --selection $SEL --base-url $URL $DESK --go
+TSUNAMI_API_KEY="$(cat $KEY)" .venv/bin/python scripts/v3_model_round.py run $SEL --base-url $URL $DESK --go
 .venv/bin/python scripts/v3_model_round.py status                                        # spending, pairs, model_runs, real_runs
-.venv/bin/python scripts/v3_model_round.py exclude --selection $SEL --episode <id> --reason "<why>"
+.venv/bin/python scripts/v3_model_round.py exclude $SEL --episode <id> --reason "<why>"
 for S in <each season in status>; do for T in claude-opus-5-6 gpt-6.1-terra; do
-  .venv/bin/python scripts/v2_season_report.py score-logs --season $S --runs runs/$S-$T --tag $T --selection $SEL; done; done
+  .venv/bin/python scripts/v2_season_report.py score-logs --season <seasons>/$S --runs runs/$S-$T --tag $T \
+      --selection <hidden>/selection_v2.json; done; done
 .venv/bin/python scripts/v3_ptwc_warnings.py --runs runs/refs-v1c runs/v3real-claude-opus-5-6 runs/v3real-gpt-6.1-terra \
     --out runs/rounds/r1/ptwc_warnings.json --markdown
 ```

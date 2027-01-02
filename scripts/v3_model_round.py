@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """A paired round of model runs, under a hard spending cap (docs/v3/model-runs.md).
 
-    .venv/bin/python scripts/v3_model_round.py plan --selection <hidden>/selection.json [--config hub/v3/model_rounds.json]
-                                                     [--seasons runs/v2/seasons]
+    .venv/bin/python scripts/v3_model_round.py plan --selection <hidden>/selection.json --eval-set <hidden>/evalset.json
+                                                     [--config hub/v3/model_rounds.json] [--seasons <seasons>]
     TSUNAMI_API_KEY="$(cat <key file>)" .venv/bin/python scripts/v3_model_round.py run --selection <hidden>/selection.json \\
-        --base-url https://<endpoint>/v1 --desk-secret-file <secret> --wphase-gf <h5> --wphase-python <py> --go \\
-        [--max-pairs 2]
+        --eval-set <hidden>/evalset.json --seasons <seasons> --base-url https://<endpoint>/v1 \\
+        --desk-secret-file <secret> --wphase-gf <h5> --wphase-python <py> --go [--max-pairs 2]
     .venv/bin/python scripts/v3_model_round.py status
-    .venv/bin/python scripts/v3_model_round.py exclude --selection <hidden>/selection.json --episode <id> --reason "<why>"
+    .venv/bin/python scripts/v3_model_round.py exclude --selection <hidden>/selection.json --eval-set <hidden>/evalset.json \\
+        --episode <id> --reason "<why>"
 
 ``plan`` lists the episodes, the reserves, how many tasks of each kind each model plays, the projected cost against
 the part of the cap that new simulated episodes may use (from the ledger's measured costs once there are any, as after
@@ -18,7 +19,11 @@ plan's, so it is committed once the selection is made, and more pairs, if money 
 **The tasks.** A simulated pick plays only tasks of the task selection (scripts/v3_select_tasks.py, hidden): main-set
 tasks, and a quiet task where a pick says ``"set": "quiet"``, never a dropped one. Each pick takes the next tasks of its
 season, set and stratum (if it names one) in the season's index order that no earlier pick took, so the episodes depend
-on the selection and the order only, never on a score. A simulated episode is played in world v3s1 (prompt
+on the selection and the order only, never on a score. On a held-out season (the config's ``eval_set.seasons``) a pick
+takes the next tasks of the eval set (``--eval-set``, hidden) in its list order instead, and those tasks are scored on
+their eval key (``evalkey-1``), which ``run --go`` wants in the season folder before it plays one; the other seasons'
+tasks are scored on label A. The config pins the selection's and the eval set's SHA-256, and ``plan`` refuses other
+files and any drawn task that is not of its pick's set in the selection. A simulated episode is played in world v3s1 (prompt
 ``prompt_version``, the seismic desk) and asked the awareness probe after play. A real-event pick (``"track": "real"``)
 takes the next events of its ``split`` in ``data/v1/events.json`` order, or the ``events`` it names: V1's real-event
 track as V3 plays it (world v1, prompt ``real_prompt_version``, no seismic desk, no probe: its prompt says the event is
@@ -124,15 +129,48 @@ def real_events(path: Path | None = None) -> list[dict]:
     return json.loads((path or ROOT / "data" / "v1" / "events.json").read_text())
 
 
-def plan(cfg: dict, seasons: Path, selection: dict | None, events: list[dict] | None = None) -> list[dict]:
+def load_pinned(path: str | Path | None) -> dict | None:
+    """A hidden JSON file (the eval set's pick file) with the SHA-256 of its bytes."""
+    if not path:
+        return None
+    b = Path(path).read_bytes()
+    return {**json.loads(b), "sha256": hashlib.sha256(b).hexdigest()}
+
+
+def check_pins(cfg: dict, selection: dict | None, eval_set: dict | None) -> None:
+    """The config pins the files the task list comes from: the task selection (``selection.sha256``) and the eval set
+    (``eval_set.sha256``). Another file is refused, so the list cannot move with a file."""
+    for name, doc in (("selection", selection), ("eval_set", eval_set)):
+        want = (cfg.get(name) or {}).get("sha256")
+        if doc is not None and want and doc["sha256"] != want:
+            raise SystemExit(f"the {name.replace('_', ' ')} file's SHA-256 is {doc['sha256']}, the config pins {want}")
+
+
+def season_name(season_dir: Path, pick_season: str) -> str:
+    """The season's name: its manifest's where the season folder has one, else the pick's folder name."""
+    for name in ("manifest.json", "season_index.json"):
+        if (season_dir / name).exists():
+            return json.loads((season_dir / name).read_text())["season"]["season"]
+    return pick_season
+
+
+def plan(cfg: dict, seasons: Path, selection: dict | None, events: list[dict] | None = None,
+         eval_set: dict | None = None) -> list[dict]:
     """The round's episodes in play order. A simulated pick: the next tasks of its season, task set (``main`` unless
     the pick says ``quiet``) and stratum (if it names one; V1's threat / advisory / null from the play rows), in index
-    order, that no earlier pick took. A real-event pick (``"track": "real"``): the ``events`` it names, or the next
-    events of its ``split`` in events.json order. ``selection``: the task selection
-    (``v2_season_report.load_selection``)."""
+    order, that no earlier pick took. On a held-out season (the config's ``eval_set.seasons``) a pick takes the next
+    tasks of the eval set instead, in the eval set's list order, with no stratum: those tasks are scored on their eval
+    key (``evalkey-1``), the other seasons' on label A. Every task drawn is checked against the selection: a dropped
+    task, or an eval-set task of another set, stops the plan. A real-event pick (``"track": "real"``): the ``events``
+    it names, or the next events of its ``split`` in events.json order. ``selection``: the task selection
+    (``v2_season_report.load_selection``); ``eval_set``: the eval set's hidden pick file (``load_pinned``). The order
+    of a season comes from the selection's ``index`` where every task has one, so no season folder is needed to plan;
+    a stratum needs the season's play rows."""
     sys.path.insert(0, str(ROOT / "scripts"))
     import v2_season_report as rep
 
+    check_pins(cfg, selection, eval_set)
+    held = set((cfg.get("eval_set") or {}).get("seasons") or [])
     taken: set[tuple[str, str]] = set()
     out = []
     for p in cfg["picks"]:
@@ -160,15 +198,38 @@ def plan(cfg: dict, seasons: Path, selection: dict | None, events: list[dict] | 
         if want not in SETS:
             raise SystemExit(f"a pick's set is one of {SETS}, not {want!r}")
         sd = seasons / p["season"]
-        sets = rep.selection_sets(selection, rep.load_manifest(sd)["season"]["season"])
-        ids = [e for e in rep.pick(sd, sys.maxsize, [st] if st else None)
-               if sets.get(e) == want and (p["season"], e) not in taken][:p["n"]]
+        name = season_name(sd, p["season"])
+        sets = rep.selection_sets(selection, name)
+        if p["season"] in held:
+            if st:
+                raise SystemExit(f"{p['season']} is held out: its tasks come from the eval set in list order, with no "
+                                 "stratum")
+            if eval_set is None:
+                raise SystemExit(f"{p['season']} is held out: its tasks come from the eval set (--eval-set)")
+            listed = ((eval_set.get("seasons") or {}).get(name) or {}).get(want)
+            if listed is None:
+                raise SystemExit(f"the eval set has no {want} tasks for {name}")
+            for k, t in enumerate(listed):
+                if sets.get(t["episode_id"]) != want:
+                    raise SystemExit(f"the eval set's {name} {want} task at position {k} is "
+                                     f"{sets.get(t['episode_id'], 'not in the season')!r} in the selection")
+            order = [t["episode_id"] for t in listed]
+        elif not st and (tasks := selection["tasks"][name]) and all("index" in t for t in tasks):
+            order = [t["episode_id"] for t in sorted(tasks, key=lambda t: t["index"])]
+        else:
+            order = rep.pick(sd, sys.maxsize, [st] if st else None)
+        ids = [e for e in order if sets.get(e) == want and (p["season"], e) not in taken][:p["n"]]
         if len(ids) < p["n"]:
             raise SystemExit(f"{p['season']} has {len(ids)} {want}{' ' + st if st else ''} tasks left for a pick of "
-                             f"{p['n']}")
+                             f"{p['n']}{' in the eval set' if p['season'] in held else ''}")
         taken.update((p["season"], e) for e in ids)
-        out += [{"track": "sim", "season": p["season"], "stratum": st or stratum_of(sd, e), "episode": e, "set": want}
-                for e in ids]
+        label = "evalkey-1" if p["season"] in held else "label A"
+        out += [{"track": "sim", "season": p["season"], "stratum": st or stratum_of(sd, e), "episode": e, "set": want,
+                 "label": label} for e in ids]
+    bad = [e for e in out if e["track"] == "sim" and
+           rep.selection_sets(selection, season_name(seasons / e["season"], e["season"])).get(e["episode"]) != e["set"]]
+    if bad:                                           # never reached by the rules above: a guard, not a rule
+        raise SystemExit(f"{len(bad)} task(s) of the list are not of their pick's set in the selection")
     return out
 
 
@@ -415,6 +476,10 @@ def run(cfg: dict, eps: list[dict], seasons: Path, runs: Path, base_url: str, go
                   f"${limit:.2f} (cap ${cfg['cap_usd']:.2f})")
             break
         want = cfg["real_prompt_version"] if track == "real" else cfg["prompt_version"]
+        if go and ep.get("label") == "evalkey-1" and not (seasons / ep["season"] / "evalkey" /
+                                                          f"{ep['episode']}.npz").exists():
+            raise SystemExit(f"stop before {ep['season']}'s next episode: it is an eval-set task, and its eval key is "
+                             "not in the season folder, so it would be scored on label A. Put the keys in place first")
         for m in left:
             cmd = make(cfg, m, ep, seasons, runs, base_url, desk)
             if not go:
@@ -502,6 +567,8 @@ def main(argv=None) -> int:
                     help="end after this many pairs are complete in this call (the smoke run)")
     ap.add_argument("--selection", default=None,
                     help="the task selection (scripts/v3_select_tasks.py; hidden): simulated picks need it")
+    ap.add_argument("--eval-set", default=None,
+                    help="the eval set's pick file (hidden): picks on the config's held-out seasons need it")
     ap.add_argument("--desk-secret-file", help="run: the seismic desk's secret, passed to the runner by path")
     ap.add_argument("--wphase-gf", help="run: ga-wphase's Green's-function database")
     ap.add_argument("--wphase-python", help="run: the interpreter with ga-wphase installed")
@@ -519,7 +586,8 @@ def main(argv=None) -> int:
     import v2_season_report as rep
 
     selection = rep.load_selection(a.selection) if a.selection else None
-    eps = plan(cfg, seasons, selection)
+    eval_set = load_pinned(a.eval_set)
+    eps = plan(cfg, seasons, selection, eval_set=eval_set)
     if a.cmd == "exclude":
         if not (a.episode and a.reason):
             raise SystemExit("exclude needs --episode and --reason")
@@ -531,6 +599,8 @@ def main(argv=None) -> int:
         print(json.dumps({"episodes": eps, "tasks_per_model": per_model(cfg, eps),
                           "selection": None if selection is None else
                           {"version": selection.get("selection_version"), "sha256": selection["sha256"]},
+                          "eval_set": None if eval_set is None else
+                          {"sha256": eval_set["sha256"], "seasons": (cfg.get("eval_set") or {}).get("seasons")},
                           "cap_usd": cfg["cap_usd"], "spent_usd": round(led.spent(), 2), "missing": todo,
                           "reserve_usd": {m["tag"]: round(led.reserve(m, cfg["reserve_factor"]), 2) for m in priced},
                           "episodes_sha256": episodes_sha256(eps),
@@ -538,7 +608,8 @@ def main(argv=None) -> int:
                           "expected": expected(cfg, eps, led)}, indent=1))
         if a.out:
             Path(a.out).write_text(json.dumps({"round": cfg["round"], "episodes_sha256": episodes_sha256(eps),
-                                               "episodes": [{k: e[k] for k in ("track", "season", "episode")}
+                                               "episodes": [{k: e[k] for k in ("track", "season", "episode",
+                                                                               "label") if k in e}
                                                             for e in eps]}, indent=1) + "\n")
         return 1 if todo else 0
     if not a.base_url:

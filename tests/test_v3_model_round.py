@@ -211,6 +211,11 @@ def test_the_committed_config_is_the_release_round(M):
     real = M.command(c, opus, {"track": "real", "season": "v3real", "episode": "e"}, M.ROOT, M.ROOT, "http://x", desk)
     assert real[real.index("--world") + 1] == "v1" and "--awareness-probe" not in real
     assert not {"--data-root", "--desk-secret-file", "--seismic-fields"} & set(real)
+    # the final selection and the eval set are pinned; the held-out seasons take the eval set, scored on its key
+    assert c["selection"] == {"version": "v3-tasksel-2",
+                              "sha256": "cc934ce7607b3abcc7c73613bffea1e2b74177efe3c06c2dccfa9723b6b748b8"}
+    assert c["eval_set"] == {"seasons": ["m3al2", "m3pc2"], "label": "evalkey-1",
+                             "sha256": "aa2079bca8f58a8af702146a0f6cb7f1cbf7396b8bffd03ee7c089b15d44d397"}
 
 
 def toy_season(root, strata, sets, name="s"):
@@ -260,6 +265,57 @@ def test_the_round_never_plays_a_dropped_task_and_takes_quiet_tasks_only_where_a
         M.plan({"picks": pk}, tmp_path, {**sel, "tasks": {"other": []}})
     with pytest.raises(SystemExit, match="score version"):
         M.plan({"picks": pk}, tmp_path, {**sel, "score_version": "v0"})
+
+
+def test_held_out_seasons_take_the_eval_set_in_list_order_scored_on_its_key(M, cfg, tmp_path, capsys):
+    """No season folder is needed to plan: a training season's order is the selection's index, a held-out season's
+    the eval set's list. A listed task that is not of its set, another file, a stratum or no eval set stop the plan;
+    run --go stops before an eval-set task whose key is not in its season folder."""
+    sel = {"selection_version": "v3-tasksel-2", "score_version": RG.SCORE_VERSION,
+           "tasks": {"t": [{"episode_id": f"t{i}", "index": i, "set": s} for i, s in
+                           reversed(list(enumerate(["dropped", "main", "quiet", "main", "main"])))],
+                     "h": [{"episode_id": f"h{i}", "index": i, "set": s} for i, s in
+                           enumerate(["main", "dropped", "main", "main", "quiet"])]}}
+    ev = {"seasons": {"h": {"main": [{"episode_id": "h3"}, {"episode_id": "h0"}], "quiet": [{"episode_id": "h4"}]}}}
+    (tmp_path / "sel.json").write_text(json.dumps(sel))
+    (tmp_path / "ev.json").write_text(json.dumps(ev))
+    sel, ev = M.load_pinned(tmp_path / "sel.json"), M.load_pinned(tmp_path / "ev.json")
+    picks = [{"season": "t", "n": 1}, {"season": "h", "n": 1}, {"season": "t", "set": "quiet", "n": 1},
+             {"season": "h", "set": "quiet", "n": 1}, {"season": "t", "n": 1}, {"season": "h", "n": 1}]
+    c = {**cfg, "picks": picks, "selection": {"sha256": sel["sha256"]},
+         "eval_set": {"seasons": ["h"], "label": "evalkey-1", "sha256": ev["sha256"]}}
+    none = tmp_path / "no-seasons"
+    got = M.plan(c, none, sel, eval_set=ev)
+    assert [(e["episode"], e["set"], e["label"]) for e in got] == [
+        ("t1", "main", "label A"), ("h3", "main", "evalkey-1"), ("t2", "quiet", "label A"),
+        ("h4", "quiet", "evalkey-1"), ("t3", "main", "label A"), ("h0", "main", "evalkey-1")]
+    with pytest.raises(SystemExit, match="has 0 main tasks left for a pick of 1 in the eval set"):   # h2: not listed
+        M.plan({**c, "picks": [*picks, {"season": "h", "n": 1}]}, none, sel, eval_set=ev)
+    with pytest.raises(SystemExit, match="come from the eval set"):
+        M.plan(c, none, sel)
+    with pytest.raises(SystemExit, match="no stratum"):
+        M.plan({**c, "picks": [{"season": "h", "stratum": "threat", "n": 1}]}, none, sel, eval_set=ev)
+    bad = {**ev, "seasons": {"h": {"main": [{"episode_id": "h1"}], "quiet": []}}}
+    with pytest.raises(SystemExit, match="position 0 is 'dropped' in the selection"):
+        M.plan(c, none, sel, eval_set={**bad, "sha256": ev["sha256"]})
+    with pytest.raises(SystemExit, match="the eval set file's SHA-256"):
+        M.plan(c, none, sel, eval_set={**ev, "sha256": "c" * 64})
+    with pytest.raises(SystemExit, match="the selection file's SHA-256"):
+        M.plan(c, none, {**sel, "sha256": "c" * 64}, eval_set=ev)
+    (tmp_path / "round.json").write_text(json.dumps(c))
+    assert M.main(["plan", "--config", str(tmp_path / "round.json"), "--seasons", str(none), "--runs-dir",
+                   str(tmp_path / "runs"), "--selection", str(tmp_path / "sel.json"), "--eval-set",
+                   str(tmp_path / "ev.json")]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["eval_set"] == {"sha256": ev["sha256"], "seasons": ["h"]} and len(out["episodes"]) == 6
+    seasons, calls = tmp_path / "seasons", []
+    with pytest.raises(SystemExit, match="its eval key is not in the season folder"):
+        go(M, c, got[:2], seasons, tmp_path / "runs", "http://x", True, maker(calls))
+    assert [x[0] for x in calls] == ["t1", "t1"]
+    (seasons / "h" / "evalkey").mkdir(parents=True)
+    (seasons / "h" / "evalkey" / "h3.npz").write_bytes(b"")
+    go(M, c, got[:2], seasons, tmp_path / "runs", "http://x", True, maker(calls))
+    assert [x[0] for x in calls] == ["t1", "t1", "h3", "h3"]
 
 
 def test_the_plan_prints_each_models_tasks_and_neither_the_command_nor_the_ledger_carries_the_set(M, cfg, tmp_path,
@@ -358,7 +414,8 @@ def test_the_task_list_is_fixed_before_any_play(M, cfg, tmp_path):
     calls = []
     M.run(cfg, e, tmp_path, tmp_path / "runs", "http://x", False, maker(calls))   # printing commands needs no list
     assert len(calls) == 4 and not (tmp_path / "runs").exists()
-    assert M.load_config(M.CONFIG)["episodes_sha256"] is None                    # committed once selection is made
+    sha = M.load_config(M.CONFIG)["episodes_sha256"]                             # committed once the selection was made
+    assert isinstance(sha, str) and len(sha) == 64 and int(sha, 16) >= 0
 
 
 def test_after_the_smoke_pairs_the_projection_uses_their_measured_costs(M, cfg, tmp_path):
